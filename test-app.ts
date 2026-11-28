@@ -3203,3 +3203,80 @@ describe("Box Set Contents format", () => {
 		})
 	})
 })
+
+// the number of results of a page of a paginated response (A177r8 clause 6.9): "The DVB-I client shall be capable of
+// handling page sizes containing up to a maximum of 30 results" (VP031), unless the request asked for more with page_size
+describe("Page size", () => {
+	const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
+	const read = (dir: string, file: string) => readFileSync(join(import.meta.dirname, dir, file), "utf-8")
+	// the grouped example of Box Set Contents without its series groups: a single group, with 4 programmes
+	const BSCONTENTS = read("test-011", "0001r8 bsContents.xml")
+		.replace(/\s*<GroupInformation groupId="crid:\/\/mdata\.co\.uk\/collections\/boxsets\/stewart_lee\/series_\d"[\s\S]*?<\/GroupInformation>/g, "")
+		.replace(/\s*<MemberOf xsi:type="MemberOfType" index="\d+"\s*crid="crid:\/\/mdata\.co\.uk\/collections\/boxsets\/stewart_lee\/series_\d"\/>/g, "")
+	const PROGRAMME = /<ProgramInformation programId="[^"]*">[\s\S]*?<\/ProgramInformation>/g
+	// a group that is a member of the parent group (a box set of Box Set Lists, a category of Box Set Categories)
+	const MEMBER_GROUP = /<GroupInformation\b(?:(?!<\/GroupInformation>)[\s\S])*?<MemberOf[\s\S]*?<\/GroupInformation>/g
+	// a page with a number of results: the first result is copied, each copy with its own identifier and MemberOf index
+	const page = (text: string, entry: RegExp, results: number) => {
+		const entries = [...text.matchAll(entry)]
+		assert.ok(entries.length > 0 && entries.length <= results, `${entries.length} results`)
+		const copies = Array.from({ length: results - entries.length }, (_, i) =>
+			entries[0][0].replace(/(programId|groupId)="([^"]*)"/, `$1="$2-copy${i + 1}"`).replace(/index="\d+"/g, `index="${100 + i}"`)
+		)
+		const last = entries.at(-1)!
+		const end = last.index! + last[0].length
+		return text.slice(0, end) + copies.map((c) => `\n\t\t\t${c}`).join("") + text.slice(end)
+	}
+	const pageCodes = async (text: string, requestType: string, documentUrl?: string) => {
+		const errs = new ErrorList()
+		await services.cgcheck!.doValidateContentGuide(text, requestType, errs, { images: "no", report_schema_version: false, documentUrl })
+		return errs.errors.filter((e) => e.code == "VP031")
+	}
+	const CONTENTS_URL = "https://cg.example.com/groups/contents?groupId=crid://mdata.co.uk/collections/boxsets/stewart_lee"
+
+	test("the pages of the tests have the results they are made with", () => {
+		assert.equal([...page(BSCONTENTS, PROGRAMME, 31).matchAll(PROGRAMME)].length, 31)
+		assert.equal([...page(read("test-010", "0001r8 bsList.xml"), MEMBER_GROUP, 31).matchAll(MEMBER_GROUP)].length, 31)
+	})
+	for (const [requestType, dir, file, entry, kind] of [
+		["bsContents", "test-011", undefined, PROGRAMME, "programmes"],
+		["MoreEpisodes", "test-012", "0001r8 ME.xml", PROGRAMME, "programmes"],
+		["bsLists", "test-010", "0001r8 bsList.xml", MEMBER_GROUP, "box sets"],
+		["bsCategories", "test-009", "0001r8 bsCat.xml", MEMBER_GROUP, "categories"],
+	] as [string, string, string | undefined, RegExp, string][]) {
+		const text = file ? read(dir, file) : BSCONTENTS
+		describe(requestType, () => {
+			test("legitimate: 30 results (the boundary)", async () => assert.deepEqual(await pageCodes(page(text, entry, 30), requestType), []))
+			test("invalid: 31 results (VP031)", async () => {
+				const found = await pageCodes(page(text, entry, 31), requestType)
+				assert.equal(found.length, 1)
+				assert.equal(found[0].message, `this page has 31 ${kind}, more than the 30 results of a page that a DVB-I client is required to handle`)
+			})
+		})
+	}
+	describe("page_size in the request", () => {
+		const url = (query: string) => `${CONTENTS_URL}&format=paginated${query}`
+		test("page_size=all allows any number of results", async () => assert.deepEqual(await pageCodes(page(BSCONTENTS, PROGRAMME, 40), "bsContents", url("&page_size=all")), []))
+		test("page_size above 30 allows that many results", async () => {
+			assert.deepEqual(await pageCodes(page(BSCONTENTS, PROGRAMME, 40), "bsContents", url("&page_size=40")), [])
+			assert.equal((await pageCodes(page(BSCONTENTS, PROGRAMME, 41), "bsContents", url("&page_size=40"))).length, 1, "but not more")
+		})
+		test("page_size below 30 does not lower the limit", async () => {
+			assert.deepEqual(await pageCodes(page(BSCONTENTS, PROGRAMME, 30), "bsContents", url("&page_size=10")), [])
+			const found = await pageCodes(page(BSCONTENTS, PROGRAMME, 31), "bsContents", url("&page_size=10"))
+			assert.ok(found[0].message.endsWith("(the request has page_size=10)"), found[0].message)
+		})
+		test("an invalid page_size is the default", async () => assert.equal((await pageCodes(page(BSCONTENTS, PROGRAMME, 31), "bsContents", url("&page_size=lots"))).length, 1))
+		test("without page_size, the limit is 30", async () => assert.equal((await pageCodes(page(BSCONTENTS, PROGRAMME, 31), "bsContents", url(""))).length, 1))
+	})
+	describe("a grouped Box Set Contents response is not paginated", () => {
+		const GROUPED = read("test-011", "0001r8 bsContents.xml")
+		test("format=grouped", async () => assert.deepEqual(await pageCodes(page(GROUPED, PROGRAMME, 31), "bsContents", `${CONTENTS_URL}&format=grouped`), []))
+		test("series groups when the format is not known", async () => assert.deepEqual(await pageCodes(page(GROUPED, PROGRAMME, 31), "bsContents"), []))
+		test("but a paginated request is checked", async () => assert.equal((await pageCodes(page(GROUPED, PROGRAMME, 31), "bsContents", CONTENTS_URL)).length, 1))
+	})
+	test("other request types are not checked", async () => {
+		const schedule = read("test-014", readdirSync(join(import.meta.dirname, "test-014")).find((f) => f.startsWith("0001r8") && f.endsWith(".xml"))!)
+		assert.deepEqual(await pageCodes(page(schedule, PROGRAMME, 31), "Time"), [])
+	})
+})
