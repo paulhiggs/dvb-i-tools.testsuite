@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- dvb-i-tools.expect errors:[{"code":"GIB44"}] -->
-<!-- test for dvb-i-tools #157 -->
+<!-- dvb-i-tools.expect "no errors" -->
+<!-- test for dvb-i-tools #157: a MemberOf@index of 0 is allowed (unsignedInt) -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">
