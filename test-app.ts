@@ -29,6 +29,7 @@ import { createHash, createPrivateKey, randomBytes, sign, X509Certificate } from
 import { createServer as createHTTPSServer } from "node:https"
 import ErrorList, { DEBUG, INFORMATION, WARNING } from "../lib/error_list.mts"
 import { ScheduleCoverage } from "../lib/schedule_coverage.mts"
+import { boxSetFormat, boxSetRequest, withBoxSetFormat } from "../lib/box_set_format.mts"
 import { IMAGE_VARIANTS, isImageVariant, urlImageVariant, withImageVariant, withoutImageVariant } from "../lib/image_variants.mts"
 import { imageVariantOf } from "../lib/routes/request_handling.mts"
 import { jsonResult } from "../lib/json_results.mts"
@@ -3040,5 +3041,165 @@ describe("Pagination (A177 clause 6.9)", () => {
 	test("the next pages are not followed without traversal", async () => {
 		await validate(moreEpisodes(1, 3), "MoreEpisodes", { traverse: false })
 		assert.deepEqual(requested, [])
+	})
+})
+
+// the format of a Box Set Contents request (A177r8bis clause 6.8.4.2 and 6.8.4.3, dvb-i-tools #162): paginated (the
+// default) allows a single GroupInformation; grouped allows series groups, of one of which each ProgramInformation is a
+// member as well as of the Contents group
+describe("Box Set Contents format", () => {
+	const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true, allow_traversal: true }))
+	// the example of A177: a Contents group and two series groups (the grouped format)
+	const GROUPED = readFileSync(join(import.meta.dirname, "test-011", "0001r8 bsContents.xml"), "utf-8")
+	const SERIES_GROUP = /\s*<GroupInformation groupId="crid:\/\/mdata\.co\.uk\/collections\/boxsets\/stewart_lee\/series_\d"[\s\S]*?<\/GroupInformation>/g
+	const SERIES_MEMBER = /\s*<MemberOf xsi:type="MemberOfType" index="\d+"\s*crid="crid:\/\/mdata\.co\.uk\/collections\/boxsets\/stewart_lee\/series_\d"\/>/g
+	const CONTENTS_MEMBER = /\s*<MemberOf xsi:type="MemberOfType" index="\d+"\s*crid="crid:\/\/mdata\.co\.uk\/collections\/boxsets\/stewart_lee"\/>/
+	// the same Box Set as a paginated response: the Contents group only
+	const PAGINATED = GROUPED.replace(SERIES_GROUP, "").replace(SERIES_MEMBER, "")
+	const validate = async (text: string, documentUrl?: string) => {
+		const errs = new ErrorList()
+		await services.cgcheck!.doValidateContentGuide(text, "bsContents", errs, { images: "no", report_schema_version: false, documentUrl })
+		return errs
+	}
+	const formatCodes = async (text: string, documentUrl?: string) => [...(await validate(text, documentUrl)).errors].map((e) => e.code).filter((c) => /^GIC11[3678]$/.test(c)).sort()
+	const URL = "https://cg.example.com/groups/contents?groupId=crid://mdata.co.uk/collections/boxsets/stewart_lee"
+
+	describe("the format of a URL", () => {
+		test("boxSetFormat(): the default, paginated, grouped, and others", () => {
+			assert.equal(boxSetFormat(URL), "paginated", "the default")
+			assert.equal(boxSetFormat(`${URL}&format=paginated`), "paginated")
+			assert.equal(boxSetFormat(`${URL}&format=grouped`), "grouped")
+			for (const value of ["bogus", "Grouped", ""]) assert.equal(boxSetFormat(`${URL}&format=${value}`), undefined, value)
+		})
+		test("withBoxSetFormat() adds the default when there is no format", () => {
+			assert.equal(withBoxSetFormat(URL), `${URL}&format=paginated`)
+			assert.equal(withBoxSetFormat("https://cg.example.com/groups/contents"), "https://cg.example.com/groups/contents?format=paginated")
+			assert.equal(withBoxSetFormat(`${URL}&format=grouped`), `${URL}&format=grouped`)
+			assert.equal(withBoxSetFormat(`${URL}#top`), `${URL}&format=paginated#top`)
+		})
+		test("boxSetRequest() refuses a format that is not paginated or grouped", () => {
+			assert.deepEqual(boxSetRequest(URL), { url: `${URL}&format=paginated` })
+			assert.deepEqual(boxSetRequest(`${URL}&format=grouped`), { url: `${URL}&format=grouped` })
+			assert.deepEqual(boxSetRequest(`${URL}&format=bogus`).parseErr, ['the format "bogus" of the URL is not "paginated" or "grouped" (A177 clause 6.8.4.2)'])
+		})
+	})
+
+	describe("the rules of the response", () => {
+		test("the test documents", () => {
+			assert.equal(GROUPED.match(/<GroupInformation /g)?.length, 3)
+			assert.equal(PAGINATED.match(/<GroupInformation /g)?.length, 1)
+			assert.equal(PAGINATED.match(/series_/g), null)
+		})
+		test("legitimate: a grouped response for format=grouped, or without a URL", async () => {
+			assert.deepEqual(await formatCodes(GROUPED, `${URL}&format=grouped`), [])
+			assert.deepEqual(await formatCodes(GROUPED), [], "the format is not known")
+		})
+		test("legitimate: a single group for any format", async () => {
+			for (const url of [`${URL}&format=paginated`, URL, `${URL}&format=grouped`, undefined]) assert.deepEqual(await formatCodes(PAGINATED, url), [], String(url))
+		})
+		test("invalid: series groups in a paginated response (GIC113)", async () => {
+			const errs = await validate(GROUPED, `${URL}&format=paginated`)
+			const found = errs.errors.filter((e) => e.code == "GIC113")
+			assert.equal(found.length, 2, "for each group after the first")
+			assert.equal(found[0].message, "only a single <GroupInformation> is permitted in a paginated Box Set Contents response (the request has format=paginated, or no format), but 3 are given")
+			assert.deepEqual(await formatCodes(GROUPED, URL), ["GIC113", "GIC113"], "no format is the default")
+		})
+		test("invalid: a ProgramInformation that is not a member of the Contents group (GIC116)", async () => {
+			for (const [text, url] of [[GROUPED, `${URL}&format=grouped`], [PAGINATED, URL], [GROUPED, undefined]] as [string, string | undefined][]) {
+				const codes = await formatCodes(text.replace(CONTENTS_MEMBER, ""), url)
+				assert.deepEqual(codes, ["GIC116"], String(url))
+			}
+			const errs = await validate(PAGINATED.replace(CONTENTS_MEMBER, ""), URL)
+			assert.equal(errs.errors.find((e) => e.code == "GIC116")!.message, '<ProgramInformation> "crid://mybroadcaster.co.uk/mdata/episode/b00jd8gp" is not a member of the Contents group "crid://mdata.co.uk/collections/boxsets/stewart_lee"')
+		})
+		test("invalid: a ProgramInformation of a grouped response in no series group (GIC117)", async () => {
+			const noSeries = GROUPED.replace(/\s*<MemberOf xsi:type="MemberOfType" index="1"\s*crid="crid:\/\/mdata\.co\.uk\/collections\/boxsets\/stewart_lee\/series_1"\/>/, "")
+			assert.notEqual(noSeries, GROUPED)
+			assert.deepEqual(await formatCodes(noSeries, `${URL}&format=grouped`), ["GIC117"])
+			assert.deepEqual(await formatCodes(noSeries), ["GIC117"], "series groups are only allowed when grouped, so without a URL too")
+		})
+		test("invalid: a ProgramInformation in two series groups (GIC118)", async () => {
+			const twoSeries = GROUPED.replace(
+				'crid="crid://mdata.co.uk/collections/boxsets/stewart_lee/series_1"/>',
+				'crid="crid://mdata.co.uk/collections/boxsets/stewart_lee/series_1"/><MemberOf xsi:type="MemberOfType" index="9" crid="crid://mdata.co.uk/collections/boxsets/stewart_lee/series_2"/>'
+			)
+			assert.deepEqual(await formatCodes(twoSeries, `${URL}&format=grouped`), ["GIC118"])
+		})
+		test("the series membership is not checked for a paginated response, where GIC113 reports the groups", async () => {
+			const noSeries = GROUPED.replace(SERIES_MEMBER, "")
+			assert.deepEqual(await formatCodes(noSeries, URL), ["GIC113", "GIC113"])
+		})
+		test("an unknown format in the URL of a traversed document is not checked", async () =>
+			assert.deepEqual(await formatCodes(GROUPED, `${URL}&format=bogus`), []))
+	})
+
+	// the box set lists of a Box Set Lists response are traversed into with format=paginated, and the documents given by URL to
+	// /validate_cg and /check are requested with it. The local server records each request, and answers a Box Set Contents
+	// request with the grouped example
+	describe("the requests", () => {
+		const requested: string[] = []
+		const servers: Server[] = []
+		let base = "", app = ""
+		before(async () => {
+			configureFetchPolicy({ allowPrivateAddresses: true })
+			const server = createServer((req, res) => {
+				requested.push(req.url ?? "")
+				res.setHeader("Content-Type", "application/xml")
+				res.end(GROUPED)
+			})
+			const appServer = createServer(createApp(loadConfig({ ...defaults, nocsr: true }), services))
+			servers.push(server, appServer)
+			await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+			await new Promise<void>((resolve) => appServer.listen(0, "127.0.0.1", resolve))
+			base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+			app = `http://127.0.0.1:${(appServer.address() as AddressInfo).port}`
+		})
+		after(() => {
+			servers.forEach((s) => { s.closeAllConnections(); s.close() })
+			configureFetchPolicy({ allowPrivateAddresses: false })
+		})
+		test("the traversal asks for the default format, and checks the response with it", async () => {
+			const lists = readFileSync(join(import.meta.dirname, "test-010", "0001r8 bsList.xml"), "utf-8")
+			const errs = new ErrorList()
+			requested.length = 0
+			await services.cgcheck!.doValidateContentGuide(lists, "bsLists", errs, { traverse: true, maxTraversal: 1, images: "no", grpInfo_ep: `${base}/groups/` })
+			const nested = errs.nestedErrors.find((n) => n.type == "bsContents")!
+			assert.ok(nested, errs.nestedErrors.map((n) => `${n.type} ${n.source}`).join())
+			assert.ok(nested.source?.endsWith("&format=paginated"), String(nested.source))
+			assert.ok(requested.some((u) => u.startsWith("/groups/contents?groupId=") && u.endsWith("&format=paginated")), requested.join())
+			assert.deepEqual(nested.codesReported("errors").map(([code]) => code).filter((c) => c == "GIC113"), ["GIC113"], "the grouped response to a paginated request")
+		})
+		const cgJson = async (url: string, type = "bsContents") => {
+			requested.length = 0
+			const r = await fetch(`${app}/validate_cg_json?type=${type}&url=${encodeURIComponent(url)}`)
+			return { status: r.status, body: (await r.json()) as { parseErr?: string[] } }
+		}
+		test("/validate_cg requests a Box Set Contents URL with the default format, and keeps a format given", async () => {
+			assert.equal((await cgJson(`${base}/contents?groupId=g1`)).status, 200)
+			assert.deepEqual(requested, ["/contents?groupId=g1&format=paginated"])
+			await cgJson(`${base}/contents?groupId=g1&format=grouped`)
+			assert.deepEqual(requested, ["/contents?groupId=g1&format=grouped"])
+		})
+		test("/validate_cg refuses a format that is not paginated or grouped with 400, without a request", async () => {
+			const { status, body } = await cgJson(`${base}/contents?groupId=g1&format=bogus`)
+			assert.equal(status, 400)
+			assert.deepEqual(body.parseErr, ['the format "bogus" of the URL is not "paginated" or "grouped" (A177 clause 6.8.4.2)'])
+			assert.deepEqual(requested, [])
+		})
+		test("the format is only for Box Set Contents requests", async () => {
+			await cgJson(`${base}/schedule?sid=s1&format=bogus`, "Time")
+			assert.deepEqual(requested, ["/schedule?sid=s1&format=bogus"])
+		})
+		test("the /check form does the same", async () => {
+			const check = (XMLurl: string) => fetch(`${app}/check`, { method: "POST", body: new URLSearchParams({ testtype: "cg", requestType: "bsContents", doclocation: "url", XMLurl, images: "no" }) }).then((r) => r.text())
+			requested.length = 0
+			const page = await check(`${base}/contents?groupId=g1`)
+			assert.deepEqual(requested, ["/contents?groupId=g1&format=paginated"])
+			assert.ok(page.includes("GIC113"), "the grouped example in response to the default")
+			requested.length = 0
+			const bad = await check(`${base}/contents?groupId=g1&format=bogus`)
+			assert.ok(bad.includes("is not &quot;paginated&quot; or &quot;grouped&quot;") || bad.includes("is not &#34;paginated&#34; or &#34;grouped&#34;"))
+			assert.deepEqual(requested, [])
+		})
 	})
 })
