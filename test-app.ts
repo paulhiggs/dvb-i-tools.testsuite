@@ -3280,3 +3280,139 @@ describe("Page size", () => {
 		assert.deepEqual(await pageCodes(page(schedule, PROGRAMME, 31), "Time"), [])
 	})
 })
+
+// a POST to a /validate_* endpoint takes the same query string as a GET (dvb-i-tools #163): the choices, and url=, which is
+// the URL the document in the body was requested with: context only, never retrieved. The X- headers are deprecated aliases
+describe("POST requests", () => {
+	const config = loadConfig({ ...defaults, nocsr: true })
+	const services = createServices(config)
+	const SL = readFileSync(join(import.meta.dirname, "test-002", "SAT-IPr8.xml"), "utf-8")
+	// the grouped example of Box Set Contents (a Contents group and two series groups)
+	const GROUPED = readFileSync(join(import.meta.dirname, "test-011", "0001r8 bsContents.xml"), "utf-8")
+	const requested: string[] = []
+	const servers: Server[] = []
+	let app = "", docs = ""
+	before(async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		// a server for the URLs given as url=, which a POST never retrieves
+		const docServer = createServer((req, res) => {
+			requested.push(req.url ?? "")
+			res.setHeader("Content-Type", "application/xml")
+			res.end(SL)
+		})
+		const appServer = createServer(createApp(config, services))
+		servers.push(docServer, appServer)
+		await new Promise<void>((resolve) => docServer.listen(0, "127.0.0.1", resolve))
+		await new Promise<void>((resolve) => appServer.listen(0, "127.0.0.1", resolve))
+		docs = `http://127.0.0.1:${(docServer.address() as AddressInfo).port}`
+		app = `http://127.0.0.1:${(appServer.address() as AddressInfo).port}`
+	})
+	after(() => {
+		servers.forEach((s) => { s.closeAllConnections(); s.close() })
+		configureFetchPolicy({ allowPrivateAddresses: false })
+	})
+	type Result = { errors: number; informationals: number; market?: { id: string }; imageVariant?: string; parseErr?: string[]; document?: { codes: Record<string, Record<string, number>> } }
+	const post = async (path: string, body: string, headers: Record<string, string> = {}) => {
+		requested.length = 0
+		const r = await fetch(`${app}${path}`, { method: "POST", body, headers: { "Content-Type": "application/xml", ...headers } })
+		return { status: r.status, body: (await r.json()) as Result }
+	}
+	// the codes of the document, with results=tree
+	const codesOf = (result: Result) => Object.values(result.document?.codes ?? {}).flatMap((byCode) => Object.keys(byCode))
+	// the German market permits only A177r6
+	const SL6 = readFileSync(join(import.meta.dirname, "test-002", "SAT-IPr6.xml"), "utf-8")
+
+	describe("the choices in the query", () => {
+		test("market= in the query of a POST", async () => {
+			const { status, body } = await post("/validate_sl_json?market=DE", SL6)
+			assert.equal(status, 200)
+			assert.equal(body.market?.id, "DE")
+		})
+		test("X-market is still accepted, as a deprecated alias", async () => assert.equal((await post("/validate_sl_json", SL6, { "X-market": "DE" })).body.market?.id, "DE"))
+		test("the query wins over the header", async () => {
+			const { status, body } = await post("/validate_sl_json?market=DE", SL6, { "X-market": "NO-SUCH-MARKET" })
+			assert.equal(status, 200, "the header is not used")
+			assert.equal(body.market?.id, "DE")
+		})
+		test("an undefined market in the query is refused", async () => assert.equal((await post("/validate_sl_json?market=NO-SUCH-MARKET", SL)).status, 400))
+		test("traverse= in the query of a POST (traversal is not allowed on this server: TRAV004)", async () => {
+			assert.ok(codesOf((await post("/validate_sl_json?traverse=true&results=tree", SL)).body).includes("TRAV004"))
+		})
+		test("a header is not read for a GET", async () => {
+			requested.length = 0
+			const r = await fetch(`${app}/validate_sl_json?url=${encodeURIComponent(`${docs}/sl.xml`)}`, { headers: { "X-market": "DE" } })
+			assert.equal(((await r.json()) as Result).market, undefined)
+		})
+	})
+
+	describe("url= of a POST is the URL the document was requested with", () => {
+		test("it is not retrieved", async () => {
+			const { status } = await post(`/validate_sl_json?url=${encodeURIComponent(`${docs}/sl.xml`)}`, SL)
+			assert.equal(status, 200)
+			assert.deepEqual(requested, [], "the document is the body")
+		})
+		test("its image_variant is the variant of the validation", async () => {
+			const { body } = await post(`/validate_sl_json?url=${encodeURIComponent(`${docs}/sl.xml?image_variant=16x9_colour_dark`)}`, SL)
+			assert.equal(body.imageVariant, "16x9_colour_dark")
+			assert.deepEqual(requested, [])
+		})
+		test("an image_variant that is not in table 8 is refused", async () => {
+			const { status, body } = await post(`/validate_sl_json?url=${encodeURIComponent(`${docs}/sl.xml?image_variant=16x9_grey`)}`, SL)
+			assert.equal(status, 400)
+			assert.ok(body.parseErr?.[0].startsWith('the image_variant "16x9_grey" of the URL is not one of'))
+		})
+		test("a url= that is not an http(s) URL is refused", async () => {
+			const { status, body } = await post("/validate_sl_json?url=servicelist.xml", SL)
+			assert.equal(status, 400)
+			assert.deepEqual(body.parseErr, ['the url "servicelist.xml" of a POST must be the http(s) URL the document was requested with'])
+		})
+		test("without url=, there is no variant", async () => assert.equal((await post("/validate_sl_json", SL, { "X-image-variant": "16x9_colour" })).body.imageVariant, undefined))
+		describe("the format of a Box Set Contents request (#162)", () => {
+			const contents = (url?: string) => post(`/validate_cg_json?type=bsContents&results=tree${url ? `&url=${encodeURIComponent(url)}` : ""}`, GROUPED)
+			test("no format is the default, paginated: the grouped example gives GIC113", async () => assert.ok(codesOf((await contents(`${docs}/contents?groupId=g1`)).body).includes("GIC113")))
+			test("format=grouped", async () => assert.ok(!codesOf((await contents(`${docs}/contents?groupId=g1&format=grouped`)).body).includes("GIC113")))
+			test("without url=, the format is not known", async () => assert.ok(!codesOf((await contents()).body).includes("GIC113")))
+			test("an invalid format is refused", async () => assert.equal((await contents(`${docs}/contents?groupId=g1&format=bogus`)).status, 400))
+			test("nothing is retrieved", async () => {
+				await contents(`${docs}/contents?groupId=g1`)
+				assert.deepEqual(requested, [])
+			})
+		})
+		test("the page_size of a content guide request (#165)", async () => {
+			// a page of 31 programmes, from the Box Set Contents test documents
+			const page = readFileSync(join(import.meta.dirname, "test-011", "0048r8 bsContents page of 31 programmes.xml"), "utf-8")
+			const vp031 = async (query: string) => codesOf((await post(`/validate_cg_json?type=bsContents&results=tree${query}`, page)).body).includes("VP031")
+			assert.ok(await vp031(""), "without url=, the limit is 30")
+			assert.ok(!(await vp031(`&url=${encodeURIComponent(`${docs}/contents?groupId=g1&page_size=all`)}`)), "page_size=all")
+		})
+	})
+
+	describe("an uploaded file on the /check form", () => {
+		const upload = async (fields: Record<string, string>) => {
+			const form = new FormData()
+			form.append("testtype", "sl")
+			form.append("doclocation", "file")
+			form.append("images", "no")
+			for (const [name, value] of Object.entries(fields)) form.append(name, value)
+			form.append("XMLfile", new Blob([SL], { type: "application/xml" }), "servicelist.xml")
+			requested.length = 0
+			return (await fetch(`${app}/check`, { method: "POST", body: form })).text()
+		}
+		test("the form has the field, with the file", async () => {
+			const page = await (await fetch(`${app}/check`)).text()
+			assert.ok(page.includes('<input type="url" id="requestedFrom" name="requestedFrom"'))
+		})
+		test("the URL it was requested from gives the variant, and is not retrieved", async () => {
+			const page = await upload({ requestedFrom: `${docs}/sl.xml?image_variant=square_colour` })
+			assert.ok(page.includes("with image variant square_colour"))
+			assert.deepEqual(requested, [])
+			assert.ok(page.includes(`value="${docs}/sl.xml?image_variant=square_colour"`), "the form keeps it")
+		})
+		test("without it, there is no variant", async () => assert.ok(!(await upload({})).includes("with image variant")))
+		test("a URL that is not http(s), or with an invalid variant, is refused", async () => {
+			assert.ok((await upload({ requestedFrom: "servicelist.xml" })).includes("that the file was requested from must be an http(s) URL"))
+			const bad = await upload({ requestedFrom: `${docs}/sl.xml?image_variant=dark` })
+			assert.ok(bad.includes("the image_variant &quot;dark&quot; of the URL is not one of") || bad.includes("the image_variant &#34;dark&#34; of the URL is not one of"))
+		})
+	})
+})
