@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- dvb-i-tools.expect errors:[{"code":"VP031"}] -->
+<!-- dvb-i-tools.expect errors:[{"code":"VP031"}], informationals:[{"code":"REQ001"}] -->
 <!-- a page of 31 programmes (A177r8 clause 6.9: "The DVB-I client shall be capable of handling page sizes containing up to a maximum of 30 results") -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
 	<ProgramDescription>
