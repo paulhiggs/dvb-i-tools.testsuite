@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- dvb-i-tools.expect errors:[{"code":"GIC116"}] -->
+<!-- dvb-i-tools.expect errors:[{"code":"GIC116"}], informationals:[{"code":"REQ001"}] -->
 <!-- the first ProgramInformation is not a member of the Contents group (A177r8bis clause 6.8.4.3, dvb-i-tools #162) -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
 	<ProgramDescription>

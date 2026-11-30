@@ -2857,13 +2857,16 @@ describe("Image variants required by a market", () => {
 		await validate({ documentUrl: `${base}/sl.xml?image_variant=16x9_colour_dark` })
 		assert.deepEqual(listRequests(), ["/sl.xml?image_variant=16x9_colour_light"])
 	})
-	test("a service list without a URL is not compared (MKT017), unless it has no service logo", async () => {
+	test("a service list without a URL is not compared (REQ001, #163), unless it has no service logo", async () => {
 		const errs = new ErrorList()
 		await services.slcheck!.doValidateServiceList(withLogo(`${base}/logo.png`), errs, { market: "VARIANTS", images: "no", report_schema_version: false })
-		assert.deepEqual(codes(errs), ["MKT017"])
+		assert.deepEqual(codes(errs), [])
+		const req = errs.informationals.filter((e) => e.code == "REQ001")
+		assert.equal(req.length, 1)
+		assert.ok(req[0].message.includes('the service list in the image variants "16x9_colour_light", "16x9_colour_dark" that the market VARIANTS requires (MKT014-MKT016)'), req[0].message)
 		const noLogo = new ErrorList()
 		await services.slcheck!.doValidateServiceList(SL, noLogo, { market: "VARIANTS", images: "no", report_schema_version: false })
-		assert.deepEqual(codes(noLogo), [])
+		assert.deepEqual(noLogo.informationals.filter((e) => e.code == "REQ001"), [])
 	})
 	test("without the market, no variant is requested", async () => {
 		const errs = await validate({ market: "" })
@@ -3414,5 +3417,76 @@ describe("POST requests", () => {
 			const bad = await upload({ requestedFrom: `${docs}/sl.xml?image_variant=dark` })
 			assert.ok(bad.includes("the image_variant &quot;dark&quot; of the URL is not one of") || bad.includes("the image_variant &#34;dark&#34; of the URL is not one of"))
 		})
+	})
+})
+
+// the request of a document (dvb-i-tools #163): without the URL it was requested with, the checks that depend on it and
+// apply to the document are reported as not made (REQ001); with it, the request type is compared with the URL (REQ002)
+describe("The request of a document", () => {
+	const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
+	const read = (dir: string, file: string) => readFileSync(join(import.meta.dirname, dir, file), "utf-8")
+	const first = (dir: string) => read(dir, readdirSync(join(import.meta.dirname, dir)).find((f) => f.startsWith("0001r8") && f.endsWith(".xml"))!)
+	const validate = async (text: string, requestType: string, documentUrl?: string) => {
+		const errs = new ErrorList()
+		await services.cgcheck!.doValidateContentGuide(text, requestType, errs, { images: "no", report_schema_version: false, documentUrl })
+		return errs
+	}
+	const reqCodes = async (text: string, requestType: string, documentUrl?: string) =>
+		[...(await validate(text, requestType, documentUrl)).warnings, ...(await validate(text, requestType, documentUrl)).informationals].map((e) => e.code).filter((c) => c.startsWith("REQ")).sort()
+
+	describe("REQ001: the checks not made without the URL", () => {
+		const GROUPED = read("test-011", "0001r8 bsContents.xml")
+		const SINGLE = GROUPED.replace(/\s*<GroupInformation groupId="crid:\/\/mdata\.co\.uk\/collections\/boxsets\/stewart_lee\/series_\d"[\s\S]*?<\/GroupInformation>/g, "").replace(
+			/\s*<MemberOf xsi:type="MemberOfType" index="\d+"\s*crid="crid:\/\/mdata\.co\.uk\/collections\/boxsets\/stewart_lee\/series_\d"\/>/g,
+			""
+		)
+		const URL = "https://cg.example.tv/groups/contents?groupId=crid://mdata.co.uk/collections/boxsets/stewart_lee"
+		test("a Box Set Contents response with several groups: its format", async () => {
+			const found = (await validate(GROUPED, "bsContents")).informationals.filter((e) => e.code == "REQ001")
+			assert.equal(found.length, 1)
+			assert.ok(found[0].message.includes("the format of the Box Set Contents request, of which a paginated response has only one <GroupInformation> (GIC113)"), found[0].message)
+			assert.deepEqual(await reqCodes(GROUPED, "bsContents", `${URL}&format=grouped`), [], "with the URL")
+		})
+		test("a single group: nothing depends on the format", async () => assert.deepEqual(await reqCodes(SINGLE, "bsContents"), []))
+		test("a page of more than 30 results: its page_size", async () => {
+			const page = read("test-012", "0022r8 ME page of 31 programmes.xml")
+			const found = (await validate(page, "MoreEpisodes")).informationals.filter((e) => e.code == "REQ001")
+			assert.ok(found[0]?.message.endsWith("the page_size of the request: the limit of 30 results is applied (VP031)"), found[0]?.message)
+			assert.deepEqual(await reqCodes(read("test-012", "0021r8 ME page of 30 programmes.xml"), "MoreEpisodes"), [], "30 results")
+		})
+		test("other request types: nothing", async () => assert.deepEqual(await reqCodes(first("test-008"), "NowNext"), []))
+	})
+
+	describe("REQ002: the request type against the URL", () => {
+		const CG = "https://cg.example.tv"
+		const cases: [string, string, string, string[]][] = [
+			// type, test document directory, URL, expected
+			["NowNext", "test-008", `${CG}/schedule?sid=s1&now_next=true`, []],
+			["NowNext", "test-008", `${CG}/schedule?sid=s1&start=1&end=2`, ["REQ002"]],
+			["NowNext", "test-008", `${CG}/schedule?sid=s1&now_next=window`, ["REQ002"]],
+			["Window", "test-013", `${CG}/schedule?sid=s1&now_next=window`, []],
+			["Window", "test-013", `${CG}/schedule?sid=s1&now_next=true`, ["REQ002"]],
+			["Time", "test-014", `${CG}/schedule?sid=s1&start=1&end=2&inclusive=true`, []],
+			["Time", "test-014", `${CG}/schedule?sid=s1&now_next=true`, ["REQ002"]],
+			["Time", "test-014", `${CG}/schedule?sid=s1&start=1`, ["REQ002"]],
+			["ProgInfo", "test-004", `${CG}/program?pid=crid://example.tv/p1`, []],
+			["ProgInfo", "test-004", `${CG}/program?sid=s1`, ["REQ002"]],
+			["MoreEpisodes", "test-012", `${CG}/more?pid=crid://example.tv/p1`, []],
+			["bsCategories", "test-009", `${CG}/groups/categories`, []],
+			["bsCategories", "test-009", `${CG}/groups/categories/`, []],
+			["bsCategories", "test-009", `${CG}/groups/contents?groupId=g1`, ["REQ002"]],
+			["bsLists", "test-010", `${CG}/groups/?groupId=g1`, []],
+			["bsLists", "test-010", `${CG}/groups/contents?groupId=g1`, ["REQ002"]],
+			["bsLists", "test-010", `${CG}/groups/`, ["REQ002"]],
+			["bsContents", "test-011", `${CG}/groups/contents?groupId=g1&format=grouped`, []],
+			["bsContents", "test-011", `${CG}/groups/?groupId=g1&format=grouped`, ["REQ002"]],
+		]
+		for (const [type, dir, url, expected] of cases)
+			test(`${type}: ${url.replace(CG, "")}${expected.length ? " (REQ002)" : ""}`, async () => assert.deepEqual(await reqCodes(first(dir), type, url), expected))
+		test("the message", async () => {
+			const found = (await validate(first("test-008"), "NowNext", `${CG}/schedule?sid=s1&start=1&end=2`)).warnings.find((e) => e.code == "REQ002")!
+			assert.equal(found.message, `the request type "NowNext" does not match the URL that the document was requested with (${CG}/schedule?sid=s1&start=1&end=2): it has start and end, which is a timestamp (Time) request`)
+		})
+		test("not checked without a URL", async () => assert.deepEqual(await reqCodes(first("test-008"), "NowNext"), []))
 	})
 })
