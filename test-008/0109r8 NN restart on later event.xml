@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
 <!-- restart is only permitted for the current (now) programme -->
 <!-- dvb-i-tools.expect errors: [{"code":"ID061"},{"code":"ID062"}] -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xml:lang="en" xsi:schemaLocation="urn:tva:metadata:2027 ../../schemas/tva_metadata_3-1_v1151.xsd">
