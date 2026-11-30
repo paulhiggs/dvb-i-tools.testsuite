@@ -35,6 +35,8 @@ import { imageVariantOf } from "../lib/routes/request_handling.mts"
 import { jsonResult } from "../lib/json_results.mts"
 import { MARKET_DEFAULTS, MarketsError, NOT_OVERRIDABLE, addMarkets, definedMarkets, findMarket, marketSettings, marketSeverity, parseMarkets } from "../lib/markets.mts"
 import { A177Revision } from "../lib/revisions.mts"
+import { offeringMismatch, registryQueryOfURL } from "../lib/slr_query.mts"
+import { XmlDocument, type XmlElement } from "libxml2-wasm"
 
 // an 8-bit RGBA (or RGB) PNG of a size, filled with one colour, or with pseudo-random pixels so that it does not compress (for the
 // image size checks of markets, dvb-i-tools #119)
@@ -3798,5 +3800,150 @@ describe("The response of a document", () => {
 			const text = await (await fetch(`${app}/validate_ait_json?role=template&results=all`, { method: "POST", body: TEMPLATE, headers: { "Content-Type": "text/plain" } })).text()
 			assert.ok(!text.includes('"AIT020"') && !text.includes('"AIT021"'))
 		})
+	})
+})
+
+// a service list registry response against the query it was requested with (dvb-i-tools #173): REQ010-REQ012, with the
+// matching shared with the validator's own registry (slr_query.mts)
+describe("The query of a service list registry response", () => {
+	const services = createServices(loadConfig({ ...defaults, nopl: true, nocg: true, nocsr: true }))
+	// the response to TargetCountry[]=AUT&TargetCountry[]=DEU&Language=en: TVfromTheWorld has an offering in English for
+	// any country and one in German and English for DEU, and British DVB-I one in English for GBR, FRA, ITA, DEU and AUT. All
+	// have DASH delivery, and British DVB-I's application delivery too. None has regulatorListFlag (false) or a Genre
+	const SLR = readFileSync(join(import.meta.dirname, "test-006", "SLR", "0001r8 Service List Registry Response (DE or AT and English).xml"), "utf-8")
+	const QUERY = "https://slr.example.tv/query"
+	const codesOf = async (text: string, query: string | undefined, codes = ["REQ010", "REQ011", "REQ012"]) => {
+		const errs = new ErrorList()
+		await services.slrcheck!.doValidateServiceListRegistry(text, errs, { report_schema_version: false, documentUrl: query == undefined ? undefined : `${QUERY}${query}` })
+		return { codes: [...errs.errors, ...errs.warnings, ...errs.informationals].map((e) => e.code).filter((c) => codes.includes(c)).sort(), errs }
+	}
+	const req010 = async (query: string) => (await codesOf(SLR, query, ["REQ010"])).codes.length
+
+	describe("REQ010: the offerings against the query", () => {
+		test("legitimate: the query of the response", async () => assert.equal(await req010("?TargetCountry%5B%5D=AUT&TargetCountry%5B%5D=DEU&Language=en"), 0))
+		test("legitimate: no query", async () => assert.equal(await req010(""), 0))
+		test("TargetCountry: an offering for another country, and one with none", async () => assert.equal(await req010("?TargetCountry=ITA"), 1, "the DEU offering"))
+		test("TargetCountry: without regard to case", async () => assert.equal(await req010("?TargetCountry=deu"), 0))
+		test("Language: alternatives, and without regard to case", async () => {
+			assert.equal(await req010("?Language=fr"), 3)
+			assert.equal(await req010("?Language=de"), 2, "the English-only offerings")
+			assert.equal(await req010("?Language%5B%5D=de&Language%5B%5D=en"), 0)
+			assert.equal(await req010("?Language=EN"), 0)
+		})
+		test("Delivery", async () => {
+			assert.equal(await req010("?Delivery=dvb-t"), 3)
+			assert.equal(await req010("?Delivery=application"), 2)
+			assert.equal(await req010("?Delivery%5B%5D=application&Delivery%5B%5D=dvb-dash"), 0)
+		})
+		test("regulatorListFlag (false when not given)", async () => {
+			assert.equal(await req010("?regulatorListFlag=true"), 3)
+			assert.equal(await req010("?regulatorListFlag=false"), 0)
+		})
+		test("ProviderName: the provider offering", async () => {
+			assert.equal(await req010("?ProviderName=British%20DVB-I"), 1, "TVfromTheWorld")
+			assert.equal(await req010("?ProviderName%5B%5D=British%20DVB-I&ProviderName%5B%5D=TVfromTheWorld"), 0)
+		})
+		test("the message", async () => {
+			const e = (await codesOf(SLR, "?TargetCountry=ITA")).errs.errors.find((e) => e.code == "REQ010")!
+			assert.match(e.message, /^the service list offering .* does not match the TargetCountry of the query \(TargetCountry=ITA\) \(requested with https:\/\/slr\.example\.tv\/query\?TargetCountry=ITA\)$/)
+		})
+	})
+
+	describe("REQ011: inline images", () => {
+		const withImage = SLR.replace(
+			"<dvbi-types:Language>de</dvbi-types:Language>",
+			'<dvbi-types:Language>de</dvbi-types:Language><dvbi-types:RelatedMaterial xmlns:tva="urn:tva:metadata:2027"><tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.1"/><tva:MediaLocator><tva:MediaUri contentType="image/png">data:image/png;base64,iVBORw0KGgo=</tva:MediaUri></tva:MediaLocator></dvbi-types:RelatedMaterial>'
+		)
+		test("the document has an inline image", () => assert.notEqual(withImage, SLR))
+		test("invalid: without inlineImages", async () => assert.deepEqual((await codesOf(withImage, "", ["REQ011"])).codes, ["REQ011"]))
+		test("invalid: with inlineImages=false", async () => assert.deepEqual((await codesOf(withImage, "?inlineImages=false", ["REQ011"])).codes, ["REQ011"]))
+		test("legitimate: with inlineImages=true", async () => assert.deepEqual((await codesOf(withImage, "?inlineImages=true", ["REQ011"])).codes, []))
+		test("legitimate: no inline image", async () => assert.deepEqual((await codesOf(SLR, "", ["REQ011"])).codes, []))
+	})
+
+	describe("REQ012: the query itself", () => {
+		const req012 = async (query: string) => (await codesOf(SLR, query, ["REQ012"])).codes
+		test("legitimate: defined parameters and values", async () => assert.deepEqual(await req012("?TargetCountry=DEU&regulatorListFlag=false&Delivery%5B%5D=dvb-dash&Language=en&inlineImages=true&image_variant=16x9_colour_dark"), []))
+		test("invalid: an undefined parameter", async () => assert.deepEqual(await req012("?Colour=red"), ["REQ012"]))
+		test("invalid: a value that is not valid", async () => {
+			assert.deepEqual(await req012("?TargetCountry=XXX"), ["REQ012"])
+			assert.deepEqual(await req012("?regulatorListFlag=maybe"), ["REQ012"])
+			assert.deepEqual(await req012("?Delivery=dvb-x"), ["REQ012"])
+			assert.deepEqual(await req012("?Genre=urn:example:genre"), ["REQ012"])
+		})
+		test("invalid: two regulatorListFlag", async () => assert.deepEqual(await req012("?regulatorListFlag=true&regulatorListFlag=false"), ["REQ012"]))
+		test("the message lists each problem", async () => {
+			const e = (await codesOf(SLR, "?Colour=red&TargetCountry=XXX")).errs.warnings.find((e) => e.code == "REQ012")!
+			assert.match(e.message, /invalid argument - Colour; invalid TargetCountry \[XXX\], so a Service List Registry should answer it with 400/)
+		})
+	})
+
+	describe("REQ001: without the URL", () => {
+		test("the offerings", async () => {
+			const e = (await codesOf(SLR, undefined, ["REQ001"])).errs.informationals.find((e) => e.code == "REQ001")!
+			assert.ok(e.message.endsWith("the offerings against the query of the request (REQ010)"), e.message)
+		})
+		test("none of REQ010-REQ012", async () => assert.deepEqual((await codesOf(SLR, undefined)).codes, []))
+	})
+
+	// the matching itself, which the validator's own registry uses to answer a query
+	describe("the shared matching (slr_query.mts)", () => {
+		const offering = (children: string, attributes = "") =>
+			XmlDocument.fromString(
+				`<ServiceListOffering xmlns="urn:dvb:metadata:servicelistdiscovery:2026" xmlns:tva="urn:tva:metadata:2027"${attributes}><Delivery><DASHDelivery/></Delivery>${children}</ServiceListOffering>`
+			)
+		const mismatch = (children: string, query: string, attributes = "") => {
+			using doc = offering(children, attributes)
+			return offeringMismatch(doc.root as XmlElement, registryQueryOfURL(new URL(`${QUERY}?${query}`)).values)
+		}
+		test("Genre is matched with its @href", () => {
+			const GENRE = '<Genre href="urn:tva:metadata:cs:ContentCS:2011:3.1.1"/>'
+			assert.equal(mismatch(GENRE, "Genre=urn:tva:metadata:cs:ContentCS:2011:3.1.1"), undefined)
+			assert.equal(mismatch(GENRE, "Genre=urn:tva:metadata:cs:ContentCS:2011:3.1.2"), "Genre")
+			assert.equal(mismatch("", "Genre=urn:tva:metadata:cs:ContentCS:2011:3.1.2"), undefined, "no Genre matches")
+		})
+		test("a TargetCountry with several countries", () => {
+			assert.equal(mismatch("<TargetCountry>GBR,FRA</TargetCountry>", "TargetCountry=FRA"), undefined)
+			assert.equal(mismatch("<TargetCountry>GBR,FRA</TargetCountry>", "TargetCountry=DEU"), "TargetCountry")
+		})
+		test("regulatorListFlag", () => {
+			assert.equal(mismatch("", "regulatorListFlag=true", ' regulatorListFlag="true"'), undefined)
+			assert.equal(mismatch("", "regulatorListFlag=true"), "regulatorListFlag")
+		})
+		test("the parameters, in either form", () => {
+			const { values, unknown } = registryQueryOfURL(new URL(`${QUERY}?Delivery=dvb-t&Delivery%5B%5D=dvb-c&Other=1`))
+			assert.deepEqual([values.Delivery, unknown], [["dvb-t", "dvb-c"], ["Other"]])
+		})
+	})
+	// the validator's own registry answers each query with only the offerings that match it, so its responses have none of
+	// REQ010 and REQ011 for the same query
+	describe("the validator's own registry agrees with the check", () => {
+		const withCSR = createServices(loadConfig({ ...defaults, nopl: true, nocg: true, nosl: true }))
+		const csr = withCSR.csr!
+		before(async () => {
+			csr.loadServiceListRegistry(Default_SLEPR.file)
+			for (let i = 0; i < 100 && !csr.processServiceListRequest({}, undefined).body.includes("satip-spacer"); i++) await sleep(20)
+		})
+		const queries: Record<string, string | string[]>[] = [
+			{},
+			{ TargetCountry: "DEU" },
+			{ TargetCountry: "ita" },
+			{ "TargetCountry[]": ["AUT", "DEU"], Language: "en" },
+			{ Language: "EN" },
+			{ "Delivery[]": ["dvb-s", "dvb-t"] },
+			{ regulatorListFlag: "true" },
+			{ inlineImages: "true" },
+		]
+		for (const query of queries) {
+			const search = new URLSearchParams(Object.entries(query).flatMap(([name, value]) => (Array.isArray(value) ? value : [value]).map((v) => [name, v]))).toString()
+			test(`?${search}`, async () => {
+				const response = csr.processServiceListRequest(query, undefined)
+				assert.equal(response.status, 200)
+				const { codes } = await codesOf(response.body, search ? `?${search}` : "", ["REQ010", "REQ011"])
+				assert.deepEqual(codes, [])
+			})
+		}
+		test("Language without regard to case", () =>
+			assert.equal(csr.processServiceListRequest({ Language: "EN" }, undefined).body, csr.processServiceListRequest({ Language: "en" }, undefined).body))
 	})
 })
