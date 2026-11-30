@@ -3490,3 +3490,182 @@ describe("The request of a document", () => {
 		test("not checked without a URL", async () => assert.deepEqual(await reqCodes(first("test-008"), "NowNext"), []))
 	})
 })
+
+// the response of a document (dvb-i-tools #172): its Content-Type, and for a Template XML AIT its caching, checked for a document
+// given by URL as for the same document reached by traversal or reference. A POSTed document has no response to check
+describe("The response of a document", () => {
+	const config = loadConfig({ ...defaults, nopl: true, nocsr: true })
+	const services = createServices(config)
+	const read = (dir: string, file: string) => readFileSync(join(import.meta.dirname, dir, file), "utf-8")
+	const first = (dir: string) => read(dir, readdirSync(join(import.meta.dirname, dir)).find((f) => f.startsWith("0001r8") && f.endsWith(".xml"))!)
+	const SL = read("test-002", "SAT-IPr8.xml")
+	const SLR = first("test-005")
+	const LINKED = read("test-018/linked", "0001 HbbTV application.xml")
+	const TEMPLATE = read("test-018/template", "0001 HbbTV template.xml")
+	const SCHEDULE = first("test-008")
+	const AIT_TYPE = "application/vnd.dvb.ait+xml"
+	// the local server: /<document>?type=<Content-Type> ("none" for no Content-Type) and &cache=<Cache-Control>
+	const documents: Record<string, () => string> = {
+		"/sl.xml": () => SL,
+		"/slr.xml": () => SLR,
+		"/linked.aitx": () => LINKED,
+		"/template.aitx": () => TEMPLATE,
+		"/schedule": () => SCHEDULE,
+	}
+	let docs = "", app = ""
+	const servers: Server[] = []
+	before(async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		const listen = async (s: Server) => {
+			servers.push(s)
+			await new Promise<void>((resolve) => s.listen(0, "127.0.0.1", resolve))
+			return `http://127.0.0.1:${(s.address() as AddressInfo).port}`
+		}
+		docs = await listen(
+			createServer((req, res) => {
+				const url = new URL(req.url ?? "", "http://localhost")
+				// or /as/<Content-Type>/<document>, for a URL that the validator adds a query to
+				const as = /^\/as\/([^/]+)(\/.*)$/.exec(url.pathname)
+				if (as) url.searchParams.set("type", decodeURIComponent(as[1]))
+				const doc = documents[as ? as[2] : url.pathname]
+				if (!doc) {
+					res.statusCode = 404
+					return res.end()
+				}
+				const type = url.searchParams.get("type") ?? "application/xml"
+				if (type != "none") res.setHeader("Content-Type", type)
+				const cache = url.searchParams.get("cache")
+				if (cache) res.setHeader("Cache-Control", cache)
+				res.end(doc())
+			})
+		)
+		app = await listen(createServer(createApp(config, services)))
+	})
+	after(() => {
+		servers.forEach((s) => {
+			s.closeAllConnections()
+			s.close()
+		})
+		configureFetchPolicy({ allowPrivateAddresses: false })
+	})
+	const response = (contentType: string | null, cacheControl: string | null = null) => ({ contentType, expires: null, cacheControl })
+	// the codes of a list of results, with their list, that start with a prefix
+	const codesOf = (errs: ErrorList, prefix: RegExp) =>
+		(["errors", "warnings", "informationals"] as const).flatMap((list) => errs.codesReported(list).map(([code]) => `${code} (${list})`)).filter((c) => prefix.test(c)).sort()
+	// the codes the JSON results of a GET give the outermost document
+	const getCodes = async (endpoint: string, url: string, query = "") => {
+		const body = (await (await fetch(`${app}/${endpoint}?results=tree&images=no&url=${encodeURIComponent(url)}${query}`)).json()) as { document?: { codes?: Record<string, Record<string, number>> } }
+		return Object.entries(body.document?.codes ?? {}).flatMap(([list, byCode]) => Object.keys(byCode).map((code) => `${code} (${list})`))
+	}
+	const only = (found: string[], prefix: RegExp) => found.filter((c) => prefix.test(c)).sort()
+
+	describe("RSP001: a service list's Content-Type (A177r8 clause 5.1.2)", () => {
+		const slCodes = async (contentType: string | null) => {
+			const errs = new ErrorList()
+			await services.slcheck!.doValidateServiceList(SL, errs, { images: "no", report_schema_version: false, documentUrl: "https://sl.example.tv/sl.xml", documentResponse: response(contentType) })
+			return codesOf(errs, /^RSP/)
+		}
+		for (const type of ["application/xml", "application/vnd.dvb.dvbisl+xml", "application/xml; charset=utf-8", "Application/XML"])
+			test(`legitimate: ${type}`, async () => assert.deepEqual(await slCodes(type), []))
+		for (const type of ["text/plain", "text/xml", "application/vnd.dvb.dvbisd+xml", null])
+			test(`invalid: ${type ?? "no Content-Type"} (an error)`, async () => assert.deepEqual(await slCodes(type), ["RSP001 (errors)"]))
+		test("the message", async () => {
+			const errs = new ErrorList()
+			await services.slcheck!.doValidateServiceList(SL, errs, { images: "no", report_schema_version: false, documentUrl: "https://sl.example.tv/sl.xml", documentResponse: response("text/plain") })
+			const found = errs.errors.find((e) => e.code == "RSP001")!
+			assert.match(found.message, /text\/plain/)
+			assert.match(found.message, /application\/vnd\.dvb\.dvbisl\+xml/)
+		})
+		test("not checked without a response", async () => {
+			const errs = new ErrorList()
+			await services.slcheck!.doValidateServiceList(SL, errs, { images: "no", report_schema_version: false, documentUrl: "https://sl.example.tv/sl.xml" })
+			assert.deepEqual(codesOf(errs, /^RSP/), [])
+		})
+		test("by GET to /validate_sl_json", async () => {
+			assert.deepEqual(only(await getCodes("validate_sl_json", `${docs}/sl.xml?type=text/plain`), /^RSP/), ["RSP001 (errors)"])
+			assert.deepEqual(only(await getCodes("validate_sl_json", `${docs}/sl.xml?type=none`), /^RSP/), ["RSP001 (errors)"])
+			assert.deepEqual(only(await getCodes("validate_sl_json", `${docs}/sl.xml`), /^RSP/), [])
+		})
+		test("not for a POST, which has no response", async () => {
+			const url = `${app}/validate_sl_json?results=all&images=no&url=${encodeURIComponent(`${docs}/sl.xml?type=text/plain`)}`
+			const text = await (await fetch(url, { method: "POST", body: SL, headers: { "Content-Type": "text/plain" } })).text()
+			assert.ok(!text.includes('"RSP001"'))
+		})
+		test("by URL on the /check form", async () => {
+			const check = async (type: string) =>
+				(await fetch(`${app}/check`, { method: "POST", body: new URLSearchParams({ testtype: "sl", doclocation: "url", XMLurl: `${docs}/sl.xml?type=${type}`, images: "no" }) })).text()
+			assert.ok((await check("text/plain")).includes("RSP001"))
+			assert.ok(!(await check("application/xml")).includes("RSP001"))
+		})
+		test("a service list traversed from a registry response", async () => {
+			const slr = (type: string) => SLR.replace(/(<(?:\w+:)?ServiceListURI\b[^>]*>\s*<(?:\w+:)?URI\b[^>]*>)[^<]*(<\/(?:\w+:)?URI>)/g, `$1${docs}/sl.xml?type=${type}$2`)
+			const traversed = async (type: string) => {
+				const errs = new ErrorList()
+				await services.slrcheck!.doValidateServiceListRegistry(slr(type), errs, { traverse: true, maxTraversal: 1, images: "no", report_schema_version: false })
+				assert.ok(errs.nestedErrors.length > 0, "a service list is traversed")
+				return errs.nestedErrors.flatMap((n) => codesOf(n, /^RSP/))
+			}
+			assert.ok((await traversed("text/plain")).includes("RSP001 (errors)"))
+			assert.deepEqual(await traversed("application/xml"), [])
+		})
+	})
+
+	describe("RSP003: a service list registry response's Content-Type (A177r8 clause 5.1.3.2)", () => {
+		const slrCodes = async (contentType: string | null) => {
+			const errs = new ErrorList()
+			await services.slrcheck!.doValidateServiceListRegistry(SLR, errs, { images: "no", report_schema_version: false, documentUrl: "https://slr.example.tv/query", documentResponse: response(contentType) })
+			return codesOf(errs, /^RSP/)
+		}
+		for (const type of ["application/xml", "text/xml", "application/vnd.dvb.dvbisd+xml", "application/xml; charset=UTF-8"])
+			test(`legitimate: ${type}`, async () => assert.deepEqual(await slrCodes(type), []))
+		for (const type of ["text/plain", "application/json", "text/html", null])
+			test(`invalid: ${type ?? "no Content-Type"} (a warning)`, async () => assert.deepEqual(await slrCodes(type), ["RSP003 (warnings)"]))
+		test("by GET to /validate_slr_json", async () => {
+			assert.deepEqual(only(await getCodes("validate_slr_json", `${docs}/slr.xml?type=application/json`), /^RSP/), ["RSP003 (warnings)"])
+			assert.deepEqual(only(await getCodes("validate_slr_json", `${docs}/slr.xml`), /^RSP/), [])
+		})
+	})
+
+	describe("RSP002: a content guide response against the @contentType of its endpoint", () => {
+		const withSchedule = (type: string, endpointType = "application/xml") =>
+			SL.replace(
+				'\t<Service version="1">',
+				`\t<ContentGuideSource CGSID="cgs1"><ProviderName>Example</ProviderName><ScheduleInfoEndpoint contentType="${endpointType}"><URI>${docs}/as/${encodeURIComponent(type)}/schedule</URI></ScheduleInfoEndpoint></ContentGuideSource>\n\t<Service version="1">`
+			)
+		const traversed = async (text: string) => {
+			const errs = new ErrorList()
+			await services.slcheck!.doValidateServiceList(text, errs, { traverse: true, maxTraversal: 1, images: "no", report_schema_version: false })
+			assert.ok(errs.nestedErrors.length > 0, "a schedule is traversed")
+			return [...new Set(errs.nestedErrors.flatMap((n) => codesOf(n, /^RSP/)))]
+		}
+		test("legitimate: the endpoint's type", async () => assert.deepEqual(await traversed(withSchedule("application/xml")), []))
+		test("legitimate: with a parameter, in another case", async () => assert.deepEqual(await traversed(withSchedule("Application/XML; charset=utf-8")), []))
+		test("invalid: another type (a warning)", async () => assert.deepEqual(await traversed(withSchedule("text/plain")), ["RSP002 (warnings)"]))
+		test("invalid: no Content-Type (a warning)", async () => assert.deepEqual(await traversed(withSchedule("none")), ["RSP002 (warnings)"]))
+	})
+
+	describe("AIT020 and AIT021: an XML AIT given by URL, as when it is referenced", () => {
+		const aitCodes = async (text: string, role: string, contentType: string | null, cacheControl: string | null = null) => {
+			const errs = new ErrorList()
+			await services.aitcheck!.doValidateXmlAit(text, role, errs, { report_schema_version: false, documentUrl: "https://ait.example.tv/app.aitx", documentResponse: response(contentType, cacheControl) })
+			return codesOf(errs, /^AIT02[01]/)
+		}
+		test("legitimate: application/vnd.dvb.ait+xml", async () => assert.deepEqual(await aitCodes(LINKED, "linked", AIT_TYPE), []))
+		test("invalid: another Content-Type (AIT020)", async () => assert.deepEqual(await aitCodes(LINKED, "linked", "application/xml"), ["AIT020 (warnings)"]))
+		test("a Template AIT without Expires or max-age (AIT021)", async () => assert.deepEqual(await aitCodes(TEMPLATE, "template", AIT_TYPE), ["AIT021 (informationals)"]))
+		test("legitimate: a Template AIT with Cache-Control: max-age", async () => assert.deepEqual(await aitCodes(TEMPLATE, "template", AIT_TYPE, "max-age=3600"), []))
+		test("not checked without a response", async () => {
+			const errs = new ErrorList()
+			await services.aitcheck!.doValidateXmlAit(TEMPLATE, "template", errs, { report_schema_version: false })
+			assert.deepEqual(codesOf(errs, /^AIT02[01]/), [])
+		})
+		test("by GET to /validate_ait_json", async () => {
+			assert.deepEqual(only(await getCodes("validate_ait_json", `${docs}/linked.aitx?type=text/xml`, "&role=linked"), /^AIT02[01]/), ["AIT020 (warnings)"])
+			assert.deepEqual(only(await getCodes("validate_ait_json", `${docs}/template.aitx?type=${encodeURIComponent(AIT_TYPE)}&cache=max-age%3D60`, "&role=template"), /^AIT02[01]/), [])
+		})
+		test("not for a POST", async () => {
+			const text = await (await fetch(`${app}/validate_ait_json?role=template&results=all`, { method: "POST", body: TEMPLATE, headers: { "Content-Type": "text/plain" } })).text()
+			assert.ok(!text.includes('"AIT020"') && !text.includes('"AIT021"'))
+		})
+	})
+})
