@@ -3947,3 +3947,152 @@ describe("The query of a service list registry response", () => {
 			assert.equal(csr.processServiceListRequest({ Language: "EN" }, undefined).body, csr.processServiceListRequest({ Language: "en" }, undefined).body))
 	})
 })
+
+// playlists (dvb-i-tools #174): a service list validated with traversal validates the playlists its DASH service instances
+// refer to; the Content-Type of a playlist is checked (RSP004); and its entries have their content digests and signature
+// policies checked
+describe("Playlists", () => {
+	const services = createServices(loadConfig({ ...defaults, nocg: true, noslr: true, nocsr: true }))
+	const PLAYLIST_TYPE_R8 = "application/vnd.dvb.dash-playlist+xml"
+	const MPD = "<MPD/>"
+	// a playlist of the local server's MPD, with the attributes of its entry
+	const playlist = (entry = "", ns = "urn:dvb:metadata:servicediscovery:2026") =>
+		`<?xml version="1.0" encoding="UTF-8"?>\n<Playlist xmlns="${ns}">\n\t<PlaylistEntry${entry}>{base}/clip.mpd</PlaylistEntry>\n</Playlist>`
+	// the local server: /<document>?type=<Content-Type>
+	const documents: Record<string, () => string> = {
+		"/playlist.xml": () => playlist(),
+		"/bad-entry.xml": () => playlist().replace("{base}/clip.mpd", "not a URL"),
+		"/clip.mpd": () => MPD,
+	}
+	let base = ""
+	let server: Server
+	before(async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		server = createServer((req, res) => {
+			const url = new URL(req.url ?? "", "http://localhost")
+			const doc = documents[url.pathname]
+			if (!doc) {
+				res.statusCode = 404
+				return res.end()
+			}
+			res.setHeader("Content-Type", url.searchParams.get("type") ?? (url.pathname.endsWith(".mpd") ? "application/dash+xml" : PLAYLIST_TYPE_R8))
+			res.end(doc().replaceAll("{base}", base))
+		})
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+		base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+	})
+	after(() => {
+		server.closeAllConnections()
+		server.close()
+		configureFetchPolicy({ allowPrivateAddresses: false })
+	})
+	// a service list with a DASH service instance that refers to a playlist, and a signature policy "urn:example:policy:1"
+	const serviceList = (path: string, contentType = PLAYLIST_TYPE_R8) => `<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" id="tag:dvb.org,2026:playlists" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Playlists</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<SignaturePolicies>
+		<dt:SignaturePolicy policyId="urn:example:policy:1">
+			<dt:Enforcement>warn</dt:Enforcement>
+			<dt:TrustAnchor><dt:CAFingerprint algorithm="sha256">12:34:56:78:90:ab:cd:ef:12:34:56:78:90:ab:cd:ef:12:34:56:78:90:ab:cd:ef:12:34:56:78:90:ab:cd:ef</dt:CAFingerprint></dt:TrustAnchor>
+			<dt:SubjectConstraint><dt:CN>www.example.tv</dt:CN></dt:SubjectConstraint>
+		</dt:SignaturePolicy>
+	</SignaturePolicies>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:playlist:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Playlist</DisplayName>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="${contentType}">
+					<dt:URI>${base}${path}</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Playlist</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>`
+	const validateSL = async (text: string, traverse = true) => {
+		const errs = new ErrorList()
+		await services.slcheck!.doValidateServiceList(text, errs, { traverse, images: "no", report_schema_version: false })
+		return errs
+	}
+	const playlistsOf = (errs: ErrorList) => errs.nestedErrors.filter((e) => e.type == "PL")
+	const codesOf = (errs: ErrorList) => (["errors", "warnings", "informationals"] as const).flatMap((list) => errs.codesReported(list).map(([code]) => code)).sort()
+
+	describe("traversal from a service list", () => {
+		test("the playlist is validated as a traversed document", async () => {
+			const found = playlistsOf(await validateSL(serviceList("/playlist.xml")))
+			assert.equal(found.length, 1)
+			assert.equal(found[0].source, `${base}/playlist.xml`)
+			assert.equal(found[0].description, "Playlist of service tag:dvb.org,2026:playlist:1")
+			assert.deepEqual(codesOf(found[0]), [])
+		})
+		test("its findings are with its results", async () => assert.deepEqual(codesOf(playlistsOf(await validateSL(serviceList("/bad-entry.xml")))[0]), ["PL012"]))
+		test("not without traverse", async () => assert.equal(playlistsOf(await validateSL(serviceList("/playlist.xml"), false)).length, 0))
+		test("not for an MPD", async () => assert.equal(playlistsOf(await validateSL(serviceList("/clip.mpd", "application/dash+xml"))).length, 0))
+		test("a playlist that cannot be retrieved (VPL002)", async () => assert.deepEqual(codesOf(playlistsOf(await validateSL(serviceList("/missing.xml")))[0]), ["VPL002"]))
+		test("the HTML results link to its validation", async () => {
+			const app = createServer(createApp(loadConfig({ ...defaults, nocg: true, noslr: true, nocsr: true, allow_traversal: true }), services))
+			await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
+			try {
+				const url = `http://127.0.0.1:${(app.address() as AddressInfo).port}/validate_sl?traverse=true&images=no`
+				const page = await (await fetch(url, { method: "POST", body: serviceList("/playlist.xml"), headers: { "Content-Type": "application/xml" } })).text()
+				assert.ok(page.includes(`/validate_pl?url=${encodeURIComponent(`${base}/playlist.xml`)}`), "a link to validate the playlist")
+			} finally {
+				app.close()
+			}
+		})
+	})
+
+	describe("RSP004: the Content-Type of a playlist", () => {
+		const traversed = async (type: string) => codesOf(playlistsOf(await validateSL(serviceList(`/playlist.xml?type=${encodeURIComponent(type)}`)))[0]).filter((c) => c == "RSP004")
+		test("legitimate: the @contentType of the reference", async () => assert.deepEqual(await traversed(PLAYLIST_TYPE_R8), []))
+		test("legitimate: with a parameter", async () => assert.deepEqual(await traversed(`${PLAYLIST_TYPE_R8}; charset=utf-8`), []))
+		test("invalid: another type", async () => assert.deepEqual(await traversed("application/xml"), ["RSP004"]))
+		const given = async (text: string, contentType: string | null) => {
+			const errs = new ErrorList()
+			await services.plcheck!.doValidatePlaylist(text.replaceAll("{base}", base), errs, { report_schema_version: false, documentUrl: "https://pl.example.tv/playlist.xml", documentResponse: { contentType, expires: null, cacheControl: null } })
+			return { codes: codesOf(errs).filter((c) => c == "RSP004"), errs }
+		}
+		test("given by URL: application/vnd.dvb.dash-playlist+xml for A177r8", async () => {
+			assert.deepEqual((await given(playlist(), PLAYLIST_TYPE_R8)).codes, [])
+			assert.deepEqual((await given(playlist(), "application/xml")).codes, ["RSP004"], "application/xml is deprecated")
+			assert.deepEqual((await given(playlist(), null)).codes, ["RSP004"], "no Content-Type")
+		})
+		test("given by URL: application/xml before A177r8", async () => {
+			const r6 = playlist("", "urn:dvb:metadata:servicediscovery:2024")
+			assert.deepEqual((await given(r6, "application/xml")).codes, [])
+			assert.deepEqual((await given(r6, PLAYLIST_TYPE_R8)).codes, ["RSP004"])
+		})
+		test("the message", async () => {
+			const e = (await given(playlist(), "text/plain")).errs.warnings.find((e) => e.code == "RSP004")!
+			assert.equal(e.message, `the playlist "https://pl.example.tv/playlist.xml" is delivered with Content-Type "text/plain", not "${PLAYLIST_TYPE_R8}"`)
+		})
+		test("not for a POST", async () => {
+			const errs = new ErrorList()
+			await services.plcheck!.doValidatePlaylist(playlist().replaceAll("{base}", base), errs, { report_schema_version: false })
+			assert.deepEqual(codesOf(errs), [])
+		})
+	})
+
+	// a PlaylistEntry is a uriWithVerificationPolicy in A177r8bis (A.3), whose @verificationPolicy names a signature policy of
+	// the service list that refers to the playlist. The A177r8 schema the validator has (dvbi_v8.0.xsd) does not yet allow it, so
+	// only the PL014 codes are compared here
+	describe("the entries: signature policies (PL014)", () => {
+		const policyCodes = (errs: ErrorList) => codesOf(errs).filter((c) => c.startsWith("PL014"))
+		test("a policy on its own: not known without the service list (PL014-1)", async () => {
+			const errs = new ErrorList()
+			await services.plcheck!.doValidatePlaylist(playlist(' verificationPolicy="urn:example:policy:1"').replaceAll("{base}", base), errs, { report_schema_version: false })
+			assert.deepEqual(policyCodes(errs), ["PL014-1"])
+		})
+		const traversed = async (policy: string) => {
+			documents["/policy.xml"] = () => playlist(` verificationPolicy="${policy}"`)
+			return policyCodes(playlistsOf(await validateSL(serviceList("/policy.xml")))[0])
+		}
+		test("a policy of the service list that refers to it", async () => assert.deepEqual(await traversed("urn:example:policy:1"), ["PL014-3"], "only that the entry is not https"))
+		test("invalid: a policy the service list does not define (PL014-2)", async () => assert.deepEqual(await traversed("urn:example:policy:2"), ["PL014-2", "PL014-3"]))
+		test("no policy: nothing", async () => assert.deepEqual(policyCodes(playlistsOf(await validateSL(serviceList("/playlist.xml")))[0]), []))
+	})
+})
