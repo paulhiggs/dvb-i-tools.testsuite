@@ -3447,14 +3447,32 @@ describe("The request of a document", () => {
 			assert.ok(found[0].message.includes("the format of the Box Set Contents request, of which a paginated response has only one <GroupInformation> (GIC113)"), found[0].message)
 			assert.deepEqual(await reqCodes(GROUPED, "bsContents", `${URL}&format=grouped`), [], "with the URL")
 		})
-		test("a single group: nothing depends on the format", async () => assert.deepEqual(await reqCodes(SINGLE, "bsContents"), []))
+		test("a single group: nothing depends on the format", async () => {
+			const found = (await validate(SINGLE, "bsContents")).informationals.filter((e) => e.code == "REQ001")
+			assert.ok(!found[0].message.includes("GIC113"), found[0].message)
+		})
 		test("a page of more than 30 results: its page_size", async () => {
 			const page = read("test-012", "0022r8 ME page of 31 programmes.xml")
 			const found = (await validate(page, "MoreEpisodes")).informationals.filter((e) => e.code == "REQ001")
 			assert.ok(found[0]?.message.endsWith("the page_size of the request: the limit of 30 results is applied (VP031)"), found[0]?.message)
 			assert.deepEqual(await reqCodes(read("test-012", "0021r8 ME page of 30 programmes.xml"), "MoreEpisodes"), [], "30 results")
 		})
-		test("other request types: nothing", async () => assert.deepEqual(await reqCodes(first("test-008"), "NowNext"), []))
+		test("Box Set Categories: nothing", async () => assert.deepEqual(await reqCodes(first("test-009"), "bsCategories"), []))
+		// the response against the parameters of its request (issue #173), for the checks with something to check
+		const message = async (text: string, requestType: string) => (await validate(text, requestType)).informationals.find((e) => e.code == "REQ001")?.message ?? ""
+		test("the service and the window of a schedule (REQ003-REQ005)", async () => {
+			assert.ok((await message(first("test-014"), "Time")).endsWith("the service and the window of the request (REQ003, REQ004, REQ005)"))
+			assert.ok((await message(first("test-008"), "NowNext")).endsWith("the service of the request (REQ003)"))
+		})
+		test("the programme of a Programme Information response (REQ006)", async () => assert.ok((await message(first("test-004"), "ProgInfo")).endsWith("the programme of the request (REQ006)")))
+		test("the category and services of a Box Set Lists response (REQ007, REQ008)", async () =>
+			assert.ok((await message(first("test-010"), "bsLists")).endsWith("the category and the services of the request (REQ007, REQ008)")))
+		test("the box set and type of a Box Set Contents response (REQ007, REQ009)", async () =>
+			assert.ok((await message(GROUPED, "bsContents")).endsWith("the box set and the type of the request (REQ007, REQ009)")))
+		test("an empty Programme Information response: nothing", async () => {
+			const empty = first("test-004").replace(/<ProgramInformationTable([^>]*)>[\s\S]*<\/ProgramInformationTable>/, "<ProgramInformationTable$1></ProgramInformationTable>")
+			assert.ok(!(await message(empty, "ProgInfo")).includes("REQ006"))
+		})
 	})
 
 	describe("REQ002: the request type against the URL", () => {
@@ -3482,12 +3500,125 @@ describe("The request of a document", () => {
 			["bsContents", "test-011", `${CG}/groups/?groupId=g1&format=grouped`, ["REQ002"]],
 		]
 		for (const [type, dir, url, expected] of cases)
-			test(`${type}: ${url.replace(CG, "")}${expected.length ? " (REQ002)" : ""}`, async () => assert.deepEqual(await reqCodes(first(dir), type, url), expected))
+			test(`${type}: ${url.replace(CG, "")}${expected.length ? " (REQ002)" : ""}`, async () => assert.deepEqual((await reqCodes(first(dir), type, url)).filter((c) => c == "REQ002"), expected))
 		test("the message", async () => {
 			const found = (await validate(first("test-008"), "NowNext", `${CG}/schedule?sid=s1&start=1&end=2`)).warnings.find((e) => e.code == "REQ002")!
 			assert.equal(found.message, `the request type "NowNext" does not match the URL that the document was requested with (${CG}/schedule?sid=s1&start=1&end=2): it has start and end, which is a timestamp (Time) request`)
 		})
-		test("not checked without a URL", async () => assert.deepEqual(await reqCodes(first("test-008"), "NowNext"), []))
+		test("not checked without a URL", async () => assert.deepEqual((await reqCodes(first("test-008"), "NowNext")).filter((c) => c == "REQ002"), []))
+	})
+	// the response against the parameters of its request (issue #173)
+	describe("REQ003-REQ009: the response against the parameters of its request", () => {
+		const CG = "https://cg.example.tv"
+		// the codes of a response requested with a URL, of those given
+		const found = async (text: string, requestType: string, url: string | undefined, codes: string[]) => {
+			const errs = await validate(text, requestType, url)
+			return [...errs.errors, ...errs.warnings].map((e) => e.code).filter((c) => codes.includes(c)).sort()
+		}
+		const SCHEDULE = read("test-014", "0001r8 Schedule.xml") // events at 2013-09-25T11:15Z (45 minutes) and 12:00Z (30 minutes)
+		const SID = "tag:broadcaster.com,2025:3039"
+		const DAY = Date.UTC(2013, 8, 25) / 1000
+		const at = (hours: number) => DAY + hours * 3600
+		const window = (from: number, to: number, extra = "") => `${CG}/schedule?sid=${encodeURIComponent(SID)}&start=${at(from)}&end=${at(to)}${extra}`
+
+		describe("REQ003: the service of a schedule", () => {
+			test("legitimate: the sid", async () => assert.deepEqual(await found(SCHEDULE, "Time", window(9, 15), ["REQ003"]), []))
+			test("invalid: another sid", async () =>
+				assert.deepEqual(await found(SCHEDULE, "Time", `${CG}/schedule?sid=tag:example.tv,2026:other&start=${at(9)}&end=${at(15)}`, ["REQ003"]), ["REQ003"]))
+			test("now/next", async () => {
+				const NN = first("test-008")
+				assert.deepEqual(await found(NN, "NowNext", `${CG}/schedule?sid=tag:dvb.org,2023:example-cgsid_1&now_next=true`, ["REQ003"]), [])
+				assert.deepEqual(await found(NN, "NowNext", `${CG}/schedule?sid=tag:dvb.org,2023:example-cgsid_2&now_next=true`, ["REQ003"]), ["REQ003"])
+			})
+			test("no sid: not checked", async () => assert.deepEqual(await found(SCHEDULE, "Time", `${CG}/schedule?start=${at(9)}&end=${at(15)}`, ["REQ003"]), []))
+			test("the message", async () => {
+				const url = `${CG}/schedule?sid=other&start=${at(9)}&end=${at(15)}`
+				const e = (await validate(SCHEDULE, "Time", url)).errors.find((e) => e.code == "REQ003")!
+				assert.equal(e.message, `Schedule@serviceIDRef "${SID}" is not the service requested (sid=other) (requested with ${url})`)
+			})
+		})
+
+		describe("REQ004: the events of a timestamp filtered schedule", () => {
+			test("legitimate: every event in the window", async () => assert.deepEqual(await found(SCHEDULE, "Time", window(9, 15), ["REQ004"]), []))
+			test("boundary: an event at the start of the window", async () => assert.deepEqual(await found(SCHEDULE, "Time", window(12, 18), ["REQ004"]).then((c) => c.length), 1, "only the 11:15 event"))
+			test("boundary: an event at the end of the window is outside it", async () => assert.deepEqual(await found(SCHEDULE, "Time", window(6, 12), ["REQ004"]), ["REQ004"], "the 12:00 event"))
+			test("invalid: every event outside the window", async () => assert.deepEqual(await found(SCHEDULE, "Time", window(0, 6), ["REQ004"]), ["REQ004", "REQ004"]))
+			test("inclusive=true: an event that overlaps the start", async () => {
+				const overlapping = SCHEDULE.replace("<PublishedDuration>PT45M</PublishedDuration>", "<PublishedDuration>PT1H</PublishedDuration>")
+				assert.deepEqual(await found(overlapping, "Time", window(12, 18, "&inclusive=true"), ["REQ004"]), [], "11:15 to 12:15 overlaps 12:00")
+				assert.deepEqual(await found(overlapping, "Time", window(12, 18), ["REQ004"]), ["REQ004"], "but is not in the window without inclusive")
+				assert.deepEqual(await found(SCHEDULE, "Time", window(12, 18, "&inclusive=true"), ["REQ004"]), ["REQ004"], "11:15 to 12:00 ends at the start")
+			})
+			test("inclusive=true: a server that does not support it", async () => assert.deepEqual(await found(SCHEDULE, "Time", window(9, 15, "&inclusive=true"), ["REQ004"]), []))
+			test("not for now/next", async () => assert.deepEqual(await found(first("test-008"), "NowNext", `${CG}/schedule?sid=tag:dvb.org,2023:example-cgsid_1&now_next=true`, ["REQ004"]), []))
+		})
+
+		describe("REQ005: the start and end of the request", () => {
+			const today = Math.floor(Date.now() / 86400000) * 86400
+			const request = (start: number, end: number) => `${CG}/schedule?sid=s1&start=${start}&end=${end}`
+			const warned = (start: number, end: number) => found(first("test-014"), "Time", request(start, end), ["REQ005"])
+			test("legitimate: 6 and 12 hours on a 3 hour boundary", async () => {
+				assert.deepEqual(await warned(today + 3 * 3600, today + 9 * 3600), [])
+				assert.deepEqual(await warned(today, today + 12 * 3600), [])
+			})
+			test("boundary: 28 days either side of today", async () => {
+				assert.deepEqual(await warned(today - 28 * 86400, today - 28 * 86400 + 21600), [])
+				assert.deepEqual(await warned(today + 29 * 86400 - 21600, today + 29 * 86400), [])
+			})
+			test("invalid: not on a 3 hour boundary", async () => assert.deepEqual(await warned(today + 3600, today + 3600 + 21600), ["REQ005"]))
+			test("invalid: 9 hours", async () => assert.deepEqual(await warned(today, today + 9 * 3600), ["REQ005"]))
+			test("invalid: more than 28 days before or after", async () => {
+				assert.deepEqual(await warned(today - 28 * 86400 - 10800, today - 28 * 86400 - 10800 + 21600), ["REQ005"])
+				assert.deepEqual(await warned(today + 29 * 86400 - 10800, today + 29 * 86400 + 10800), ["REQ005"])
+			})
+			test("the message lists each problem", async () => {
+				const e = (await validate(first("test-014"), "Time", request(today + 3600, today + 3600 + 9 * 3600))).warnings.find((e) => e.code == "REQ005")!
+				assert.match(e.message, /start is not a multiple of 10 800.*end is not a multiple of 10 800.*end is not 6 or 12 hours after start/)
+			})
+		})
+
+		describe("REQ006: the programme of a Programme Information response", () => {
+			const DPI = read("test-004", "0001r8 DPI.xml")
+			test("legitimate: the pid", async () => assert.deepEqual(await found(DPI, "ProgInfo", `${CG}/program?pid=crid://channel7.co.uk/b01myjsy`, ["REQ006"]), []))
+			test("legitimate: the pid, percent-encoded and in another case", async () =>
+				assert.deepEqual(await found(DPI, "ProgInfo", `${CG}/program?pid=${encodeURIComponent("CRID://channel7.co.uk/b01myjsy")}`, ["REQ006"]), []))
+			test("invalid: another pid", async () => assert.deepEqual(await found(DPI, "ProgInfo", `${CG}/program?pid=crid://channel7.co.uk/other`, ["REQ006"]), ["REQ006"]))
+		})
+
+		describe("REQ007: the group of a Box Set Lists or Contents response", () => {
+			const LISTS = read("test-010", "0001r8 bsList.xml"),
+				CONTENTS = read("test-011", "0001r8 bsContents.xml")
+			test("legitimate: Box Set Lists for the category", async () =>
+				assert.deepEqual(await found(LISTS, "bsLists", `${CG}/groups/?groupId=crid://mdata.co.uk/collections/boxsets/categories/decent_comedy`, ["REQ007"]), []))
+			test("invalid: Box Set Lists for another category", async () =>
+				assert.deepEqual(await found(LISTS, "bsLists", `${CG}/groups/?groupId=crid://mdata.co.uk/collections/boxsets/categories/other`, ["REQ007"]), ["REQ007"]))
+			test("legitimate: Box Set Contents for the box set", async () =>
+				assert.deepEqual(await found(CONTENTS, "bsContents", `${CG}/groups/contents?groupId=crid://mdata.co.uk/collections/boxsets/stewart_lee&format=grouped`, ["REQ007"]), []))
+			test("invalid: Box Set Contents for another box set", async () =>
+				assert.deepEqual(await found(CONTENTS, "bsContents", `${CG}/groups/contents?groupId=crid://mdata.co.uk/collections/boxsets/other&format=grouped`, ["REQ007"]), ["REQ007"]))
+		})
+
+		describe("REQ008: the services of a Box Set Lists response", () => {
+			const LISTS = read("test-010", "0001r8 bsList.xml") // box sets for tag:broadcasters.org,2025:broadcast_two and c4
+			const url = (sids: string[]) => `${CG}/groups/?groupId=crid://mdata.co.uk/collections/boxsets/categories/decent_comedy${sids.map((s) => `&sid[]=${s}`).join("")}`
+			test("legitimate: no sid[]", async () => assert.deepEqual(await found(LISTS, "bsLists", url([]), ["REQ008"]), []))
+			test("legitimate: both services", async () => assert.deepEqual(await found(LISTS, "bsLists", url(["tag:broadcasters.org,2025:broadcast_two", "tag:broadcasters.org,2025:c4"]), ["REQ008"]), []))
+			test("invalid: one service", async () => assert.deepEqual(await found(LISTS, "bsLists", url(["tag:broadcasters.org,2025:c4"]), ["REQ008"]), ["REQ008"]))
+		})
+
+		describe("REQ009: the type of a Box Set Contents request", () => {
+			const CONTENTS = read("test-011", "0001r8 bsContents.xml") // two BroadcastEvents and two OnDemandPrograms
+			const url = (type?: string) => `${CG}/groups/contents?groupId=crid://mdata.co.uk/collections/boxsets/stewart_lee&format=grouped${type ? `&type=${type}` : ""}`
+			test("legitimate: no type", async () => assert.deepEqual(await found(CONTENTS, "bsContents", url(), ["REQ009"]), []))
+			test("invalid: type=ondemand with broadcast events", async () => assert.deepEqual(await found(CONTENTS, "bsContents", url("ondemand"), ["REQ009"]), ["REQ009", "REQ009"]))
+			test("invalid: type=linear with on demand programmes", async () => assert.deepEqual(await found(CONTENTS, "bsContents", url("linear"), ["REQ009"]), ["REQ009", "REQ009"]))
+		})
+
+		test("none of these without a URL", async () => {
+			const codes = ["REQ003", "REQ004", "REQ005", "REQ006", "REQ007", "REQ008", "REQ009"]
+			assert.deepEqual(await found(SCHEDULE, "Time", undefined, codes), [])
+			assert.deepEqual(await found(read("test-011", "0001r8 bsContents.xml"), "bsContents", undefined, codes), [])
+		})
 	})
 })
 

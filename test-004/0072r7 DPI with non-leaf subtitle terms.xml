@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
 <!-- dvb-i-tools.expect  warnings: [{"code":"AV051-53a"},{"code":"AV051-54a"}] -->
 <!-- SubtitleCarriageCS:2 and SubtitleCodingFormatCS:2.1 are not leaf terms: before A177r8 a term that is not a leaf is permitted, with a warning (dvb-i-tools #124) -->
 <TVAMain xmlns="urn:tva:metadata:2024" xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xml:lang="en" xsi:schemaLocation="urn:tva:metadata:2024 ../../schemas/tva_metadata_3-1_2024.xsd">
