@@ -2419,7 +2419,11 @@ describe("Image variants", () => {
 		test("the 13 variants of table 8, with the revision, shape and transparency of each", () => {
 			assert.equal(IMAGE_VARIANTS.length, 13)
 			assert.deepEqual(IMAGE_VARIANTS.filter((v) => v.since == A177Revision.r8).map((v) => v.value), ["2x3_colour", "2x3_white", "2x3_colour_light", "2x3_colour_dark"], "the 2:3 variants are from A177r8")
-			assert.ok(IMAGE_VARIANTS.filter((v) => !v.value.startsWith("2x3")).every((v) => v.since == A177Revision.r3))
+			assert.deepEqual(
+				IMAGE_VARIANTS.filter((v) => v.since == A177Revision.r0).map((v) => v.value),
+				["16x9_colour", "square_colour", "4x3_colour", "16x9_white", "square_white", "16x9_colour_light", "square_colour_light", "16x9_colour_dark", "square_colour_dark"],
+				"the variants of the first version of A177 (table 35, and 4x3_colour of its ImageVariantCS)"
+			)
 			const of = (value: string) => IMAGE_VARIANTS.find((v) => v.value == value)!
 			assert.deepEqual([of("16x9_colour").shape, of("square_white").shape, of("4x3_colour").shape, of("2x3_colour_dark").shape], [{ width: 16, height: 9 }, { width: 1, height: 1 }, { width: 4, height: 3 }, { width: 2, height: 3 }])
 			assert.deepEqual(IMAGE_VARIANTS.filter((v) => !v.transparent).map((v) => v.value), ["16x9_colour", "square_colour", "4x3_colour", "2x3_colour"], "only the colour variants are not on transparent")
@@ -2563,6 +2567,16 @@ describe("Image variants", () => {
 			assert.equal(found[0].message, 'the image variant "2x3_colour" is not defined in A177r6 (it is from A177r8), so a server of this revision may refuse it')
 			assert.deepEqual(await validate(r6, "16x9_colour"), [], "the 16:9 variants are in A177r6")
 			assert.deepEqual(await validate(slText, "2x3_colour"), [], "an A177r8 list")
+		})
+		test("the variants of the first version of A177", async () => {
+			const r0 = readFileSync(join(import.meta.dirname, "test-003", "12-Service Instances", "0104r0 deprecated SourceType.xml"), "utf-8")
+			const validate = async (imageVariant: string) => {
+				const errs = new ErrorList()
+				await services.slcheck!.doValidateServiceList(r0, errs, { imageVariant, images: "no", report_schema_version: false })
+				return errs.informationals.filter((e) => e.code == "IMV002").map((e) => e.message)
+			}
+			for (const variant of ["16x9_colour", "4x3_colour", "square_white", "16x9_colour_light", "square_colour_dark"]) assert.deepEqual(await validate(variant), [], variant)
+			assert.deepEqual(await validate("2x3_colour"), ['the image variant "2x3_colour" is not defined in A177 (it is from A177r8), so a server of this revision may refuse it'])
 		})
 		test("the service lists of a registry response are requested with the variant", async () => {
 			// every service list of the response is on the local server, a different one for each (the elements of the response have
