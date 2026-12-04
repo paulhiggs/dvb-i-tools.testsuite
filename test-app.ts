@@ -36,9 +36,11 @@ import { measurePixels } from "../lib/image_pixels.mts"
 import { jsonResult } from "../lib/json_results.mts"
 import { MARKET_DEFAULTS, MarketsError, NOT_OVERRIDABLE, addMarkets, definedMarkets, findMarket, marketSettings, marketSeverity, parseMarkets } from "../lib/markets.mts"
 import { describeMarket } from "../lib/market_description.mts"
+import { BAN_FILE, DEFAULT_SPAM_ENDPOINTS, LOG_FILE, SpamBlocker, endpointMatches, endpointProblem } from "../lib/spam_disruptions.mts"
 import { A177Revision } from "../lib/revisions.mts"
 import { offeringMismatch, registryQueryOfURL } from "../lib/slr_query.mts"
 import { XmlDocument, type XmlElement } from "libxml2-wasm"
+import express from "express"
 
 // an 8-bit RGBA (or RGB) PNG of a size, filled with one colour, or with pseudo-random pixels so that it does not compress (for the
 // image size checks of markets, dvb-i-tools #119)
@@ -142,8 +144,8 @@ describe("Web application", () => {
 				const { options, given } = readConfigFile(config, settings)
 				assert.deepEqual(options, Object.fromEntries(Object.entries(defaultOptions(settings)).filter(([option]) => HasProperty(options, option))), config)
 				assert.equal(options.user_agent, "DVB-I validator", config)
-				// every setting, except the spam blocker's endpoints, which belong to a deployment
-				for (const setting of settings.filter((s) => !["spamBlocker.endpoints", "spamBlocker.protocol", "spamBlocker.redirections"].includes(s.path))) assert.ok(given.has(setting.path), `${config} ${setting.path}`)
+				// every setting, including the spam blocker's default endpoints (dvb-i-tools #198)
+				for (const setting of settings) assert.ok(given.has(setting.path), `${config} ${setting.path}`)
 			}
 		})
 		test("a configuration from the repository's file is the same as one from the coded values", () => {
@@ -238,11 +240,12 @@ describe("Web application", () => {
 			assert.deepEqual([loadConfig({ ...defaults }).fetch.userAgent, loadConfig({ ...defaults }).maxDocumentBytes], ["DVB-I validator", 10 * 1024 * 1024], "the coded values")
 		})
 		test("the spam blocker's section", () => {
-			const section = { enabled: true, endpoints: ["/api", "/app"], protocol: "https", redirections: ["192.0.2.1", "2001:db8::1"] }
+			const section = { enabled: true, endpoints: ["/api", "/wp-*"], banDays: 2 }
 			const config = loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: section })) })
-			assert.deepEqual(config.spamBlocker, { endpoints: ["/api", "/app"], protocol: "https", redirections: ["192.0.2.1", "2001:db8::1"] })
+			assert.deepEqual(config.spamBlocker, { endpoints: ["/api", "/wp-*"], banDays: 2 })
 			assert.equal(loadConfig({ ...defaults }).spamBlocker, undefined, "off")
-			assert.deepEqual(loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: { enabled: true } })) }).spamBlocker, { endpoints: [], protocol: "http", redirections: [] }, "with no endpoints")
+			assert.deepEqual(loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: { enabled: true } })) }).spamBlocker, { endpoints: [...DEFAULT_SPAM_ENDPOINTS], banDays: 7 }, "the coded endpoints and ban (dvb-i-tools #198)")
+			assert.deepEqual(loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: { enabled: true, endpoints: [] } })) }).spamBlocker?.endpoints, [], "with no endpoints")
 		})
 		test("the command line of each server", () => {
 			const files = { repository: ALL_IN_ONE_CONFIG, local: file({ server: { httpPort: 4100 }, fetch: { userAgent: "from the local file" } }) }
@@ -261,13 +264,13 @@ describe("Web application", () => {
 			// the combined configuration: the repository's file, a local file over it, and the command line over both
 			const files = serverFolder(
 				{ server: { httpPort: 3500, httpsPort: 3501 }, features: { pl: false } },
-				{ server: { httpPort: 4000, tls: { key: "private/server.key" }, motd: "<p>secret motd</p>" }, fetch: { userAgent: "Secret agent/9.0" }, features: { cg: false }, spamBlocker: { enabled: true, endpoints: ["/hidden"], redirections: ["192.0.2.9"] } }
+				{ server: { httpPort: 4000, tls: { key: "private/server.key" }, motd: "<p>secret motd</p>" }, fetch: { userAgent: "Secret agent/9.0" }, features: { cg: false }, spamBlocker: { enabled: true, endpoints: ["/hidden"], banDays: 3 } }
 			)
 			const config = loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, { sport: 4443 }, files.repository, files.local) })
 			const running = runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, config.configFiles)
 			assert.equal(running["configuration files"], "all-in-one.json, all-in-one.local.json")
-			assert.deepEqual([running["server.httpPort"], running["server.httpsPort"], running["features.pl"], running["features.cg"], running["spamBlocker.enabled"]], [4000, 4443, "false", "false", "true"], "the values in effect")
-			for (const path of ["fetch.userAgent", "server.tls.key", "spamBlocker.endpoints", "spamBlocker.redirections", "server.motd"]) assert.equal(running[path], "(set)", path)
+			assert.deepEqual([running["server.httpPort"], running["server.httpsPort"], running["features.pl"], running["features.cg"], running["spamBlocker.enabled"], running["spamBlocker.banDays"]], [4000, 4443, "false", "false", "true", 3], "the values in effect")
+			for (const path of ["fetch.userAgent", "server.tls.key", "spamBlocker.endpoints", "server.motd"]) assert.equal(running[path], "(set)", path)
 			assert.equal(running["server.tls.certificate"], "(default)")
 			// the page shows the table, and none of the values that are not to be published
 			const app = createServer(createApp(config, createServices(loadConfig({ ...defaults, nopl: true, nocg: true, noslr: true, noait: true }))))
@@ -275,7 +278,7 @@ describe("Web application", () => {
 			try {
 				const page = await (await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/stats`)).text()
 				assert.ok(page.includes("<h2>Configuration</h2>") && page.includes("<tr><td>server.httpPort</td><td>4000</td></tr>") && page.includes("<tr><td>fetch.userAgent</td><td>(set)</td></tr>"))
-				for (const hidden of ["Secret agent", "server.key", "/hidden", "192.0.2.9", "secret", folder]) assert.ok(!page.includes(hidden), hidden)
+				for (const hidden of ["Secret agent", "server.key", "/hidden", "secret", folder]) assert.ok(!page.includes(hidden), hidden)
 			} finally {
 				app.close()
 			}
@@ -4665,5 +4668,195 @@ describe("Colour checks of images", () => {
 				app.close()
 			}
 		})
+	})
+})
+
+// the spam blocker (dvb-i-tools #198): a host that asks for one of the paths scanners probe is banned at once, for
+// spamBlocker.banDays days, and every connection of a banned host is closed without a response. The bans are kept in the
+// log folder, shared by the workers and kept across a restart, and each blocked or refused request is logged for fail2ban
+describe("Spam blocker (dvb-i-tools #198)", () => {
+	const folder = mkdtempSync(join(tmpdir(), "dvbi-spam-"))
+	after(() => rmSync(folder, { recursive: true, force: true }))
+	let n = 0
+	// a log folder of its own for a test
+	const logFolder = () => {
+		const dir = join(folder, `logs-${++n}`)
+		mkdirSync(dir)
+		return dir
+	}
+	const DAY = 24 * 60 * 60 * 1000
+	const settings = { endpoints: ["/wp-*", "/.env*", "/api"], banDays: 7 }
+
+	// a server with the spam blocker before two routes, as createApp() registers it
+	const serve = async (blocker: SpamBlocker) => {
+		const app = express()
+		app.set("trust proxy", 1)
+		app.use(blocker.middleware())
+		app.get("/page", (req, res) => { res.status(200).send("page") })
+		app.use((req, res) => { res.status(404).end() })
+		const server = createServer(app)
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+		return { base: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => server.close() }
+	}
+	// the status of a request from a client (through a proxy, X-Forwarded-For), or "closed" when the connection is closed
+	// without a response
+	const status = async (base: string, path: string, client?: string): Promise<number | "closed"> => {
+		try {
+			const response = await fetch(`${base}${path}`, { headers: client ? { "X-Forwarded-For": client } : {} })
+			await response.arrayBuffer()
+			return response.status
+		} catch {
+			return "closed"
+		}
+	}
+
+	test("an endpoint is a path, or a prefix when it ends with *, compared without case", () => {
+		assert.ok(endpointMatches("/wp-*", "/wp-login.php") && endpointMatches("/wp-*", "/WP-admin/") && endpointMatches("/wp-*", "/wp-"), "a prefix")
+		assert.ok(!endpointMatches("/wp-*", "/wp") && !endpointMatches("/wp-*", "/x/wp-login.php"), "not a prefix")
+		assert.ok(endpointMatches("/api", "/API") && !endpointMatches("/api", "/api/v1") && !endpointMatches("/api", "/apis"), "a path")
+	})
+	test("an endpoint that would block a path of the validator cannot be given", () => {
+		for (const endpoint of DEFAULT_SPAM_ENDPOINTS) assert.equal(endpointProblem(endpoint), undefined, endpoint)
+		assert.match(endpointProblem("/*")!, /would block "\/", a path of the validator/)
+		assert.match(endpointProblem("/val*")!, /would block "\/validate_sl"/)
+		assert.match(endpointProblem("/STATS")!, /would block "\/stats"/)
+		assert.match(endpointProblem("/ui/*")!, /would block "\/ui\/validator.css"/)
+		assert.match(endpointProblem("/apple*")!, /would block "\/apple-touch-icon.png"/, "a path a browser asks for")
+		assert.match(endpointProblem("/.well-known/*")!, /would block/)
+		assert.match(endpointProblem("api")!, /must start with "\/"/)
+		assert.match(endpointProblem("/a*b")!, /may only have "\*" at its end/)
+		assert.equal(endpointProblem("/check/old"), undefined, "a path below one of the validator's is not one of them")
+	})
+	test("the configuration file refuses a validator path, and the removed settings", () => {
+		const read = (content: unknown) => {
+			const name = join(folder, `config-${++n}.json`)
+			writeFileSync(name, JSON.stringify(content))
+			try {
+				readConfigFile(name, ALL_IN_ONE_SETTINGS)
+				return []
+			} catch (e) {
+				assert.ok(e instanceof ConfigError)
+				return (e as Error).message.split("\n").slice(1).map((line) => line.trim())
+			}
+		}
+		assert.deepEqual(read({ spamBlocker: { endpoints: ["/wp-*", "/check*"] } }), ['spamBlocker.endpoints has paths that cannot be given: "/check*" would block "/check", a path of the validator'])
+		assert.deepEqual(read({ spamBlocker: { protocol: "http", redirections: ["192.0.2.1"] } }), [
+			"spamBlocker.protocol is no longer a setting: the spam blocker no longer redirects: it bans the host (issue #198)",
+			"spamBlocker.redirections is no longer a setting: the spam blocker no longer redirects: it bans the host (issue #198)",
+		])
+		assert.deepEqual(read({ spamBlocker: { banDays: 0 } }), ["spamBlocker.banDays must be a positive whole number"])
+		assert.deepEqual(read({ spamBlocker: { enabled: true, endpoints: ["/hidden*"], banDays: 30 } }), [])
+	})
+	test("a host is banned on its first probe, and its next requests are closed without a response", async () => {
+		const logs = logFolder()
+		const blocker = new SpamBlocker(settings, logs)
+		const server = await serve(blocker)
+		try {
+			assert.equal(await status(server.base, "/page", "192.0.2.7"), 200, "before the probe")
+			assert.equal(await status(server.base, "/wp-login.php", "192.0.2.7"), "closed", "the probe")
+			assert.equal(await status(server.base, "/page", "192.0.2.7"), "closed", "after the probe, any path")
+			assert.equal(await status(server.base, "/page", "192.0.2.8"), 200, "another host")
+			assert.equal(await status(server.base, "/nothing", "192.0.2.8"), 404, "another host, a path that is not an endpoint")
+			assert.equal(await status(server.base, "/api/v1", "192.0.2.8"), 404, "below an endpoint that is not a prefix")
+			// IPv6, and an IPv4 address in IPv6 form
+			assert.equal(await status(server.base, "/.ENV", "2001:db8::5"), "closed")
+			assert.equal(await status(server.base, "/page", "2001:db8::5"), "closed")
+			assert.equal(await status(server.base, "/api", "::ffff:198.51.100.3"), "closed")
+			assert.equal(await status(server.base, "/page", "198.51.100.3"), "closed", "the same host")
+			// the server's own addresses are never banned
+			assert.equal(await status(server.base, "/wp-login.php"), 404, "localhost")
+			assert.equal(await status(server.base, "/page"), 200, "localhost is not banned")
+			assert.equal(await status(server.base, "/wp-login.php", "::1"), 404, "localhost behind the proxy")
+
+			const log = readFileSync(join(logs, LOG_FILE), "utf8").trim().split("\n").map((line) => line.replace(/^\S+ /, ""))
+			assert.deepEqual(log, [
+				"spam-blocker BLOCKED host=192.0.2.7 path=/wp-login.php",
+				"spam-blocker REFUSED host=192.0.2.7 path=/page",
+				"spam-blocker BLOCKED host=2001:db8::5 path=/.ENV",
+				"spam-blocker REFUSED host=2001:db8::5 path=/page",
+				"spam-blocker BLOCKED host=198.51.100.3 path=/api",
+				"spam-blocker REFUSED host=198.51.100.3 path=/page",
+			])
+			assert.match(readFileSync(join(logs, LOG_FILE), "utf8"), /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z spam-blocker BLOCKED host=192\.0\.2\.7 /, "an ISO time first, for fail2ban")
+			assert.deepEqual(blocker.stats(), {
+				"blocked requests": 3,
+				"refused requests": 3,
+				"hosts banned now": 3,
+				"most probed paths": "/.env (1), /api (1), /wp-login.php (1)",
+				"ban (days)": 7,
+			})
+		} finally {
+			server.close()
+		}
+	})
+	test("a ban ends after spamBlocker.banDays", () => {
+		let now = Date.parse("2026-12-04T10:00:00Z")
+		const logs = logFolder()
+		const blocker = new SpamBlocker({ ...settings, banDays: 2 }, logs, () => now)
+		const probe = (host: string) => blocker.middleware()({ ip: host, path: "/wp-admin", socket: { destroy: () => {} } } as unknown as express.Request, {} as express.Response, () => assert.fail("not blocked"))
+		probe("192.0.2.30")
+		now += 2 * DAY - 1
+		assert.ok(blocker.isBanned("192.0.2.30"), "just before the end")
+		probe("192.0.2.31")
+		now += 1
+		assert.ok(!blocker.isBanned("192.0.2.30") && blocker.isBanned("192.0.2.31"), "at the end")
+		// the ended bans are dropped from the file when it is next written
+		probe("192.0.2.32")
+		assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(logs, BAN_FILE), "utf8"))).sort(), ["192.0.2.31", "192.0.2.32"])
+		assert.equal(blocker.stats()["hosts banned now"], 2)
+	})
+	test("the bans are shared by the workers, and kept across a restart", async () => {
+		const logs = logFolder()
+		const [first, second] = [new SpamBlocker(settings, logs), new SpamBlocker(settings, logs)]
+		const [a, b] = [await serve(first), await serve(second)]
+		try {
+			assert.equal(await status(a.base, "/wp-config.php", "203.0.113.9"), "closed", "the probe, to one worker")
+			assert.equal(await status(b.base, "/page", "203.0.113.9"), "closed", "refused by the other worker")
+			assert.equal(await status(b.base, "/.env", "203.0.113.10"), "closed", "a probe to the other worker")
+			assert.equal(await status(a.base, "/page", "203.0.113.10"), "closed", "refused by the first")
+			assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(logs, BAN_FILE), "utf8"))).sort(), ["203.0.113.10", "203.0.113.9"], "both bans in the file")
+			assert.equal(first.stats()["hosts banned now"], 2, "the hosts banned by every worker")
+			assert.equal(first.stats()["blocked requests"], 1, "the requests of this worker")
+		} finally {
+			a.close()
+			b.close()
+		}
+		const restarted = new SpamBlocker(settings, logs)
+		assert.ok(restarted.isBanned("203.0.113.9") && restarted.isBanned("203.0.113.10"), "after a restart")
+		// a corrupted ban file is reported, and treated as having no bans
+		writeFileSync(join(logs, BAN_FILE), "{ not JSON")
+		assert.ok(!new SpamBlocker(settings, logs).isBanned("203.0.113.9"))
+	})
+	test("without a log folder, the bans are only kept by the process", async () => {
+		const missing = join(folder, "no-such-folder")
+		const [first, second] = [new SpamBlocker(settings, missing), new SpamBlocker(settings)]
+		const server = await serve(first)
+		try {
+			assert.equal(await status(server.base, "/wp-login.php", "192.0.2.50"), "closed")
+			assert.equal(await status(server.base, "/page", "192.0.2.50"), "closed")
+		} finally {
+			server.close()
+		}
+		assert.ok(!second.isBanned("192.0.2.50"), "not shared")
+		assert.deepEqual(readdirSync(folder).filter((f) => f == "no-such-folder"), [], "no folder is made")
+	})
+	test("createApp() registers the spam blocker before everything else, and /stats shows it", async () => {
+		const logs = logFolder()
+		const config = loadConfig({ ...defaults, spam_blocker: true, logs })
+		const app = createServer(createApp(config, createServices(loadConfig({ ...defaults, nopl: true, nocg: true, noslr: true, noait: true }))))
+		await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
+		const base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
+		try {
+			assert.equal(await status(base, "/healthz", "192.0.2.60"), 200, "a validator path")
+			assert.equal(await status(base, "/wp-login.php", "192.0.2.60"), "closed", "a coded endpoint")
+			assert.equal(await status(base, "/healthz", "192.0.2.60"), "closed", "a validator path, from the banned host")
+			assert.equal(await status(base, "/favicon.ico", "192.0.2.60"), "closed", "before the favicon")
+			assert.equal(await status(base, "/favicon.ico", "192.0.2.61"), 200, "another host")
+			const page = await (await fetch(`${base}/stats`)).text()
+			assert.ok(page.includes("Spam blocker") && page.includes("<tr><td>hosts banned now</td><td>1</td></tr>") && page.includes("/wp-login.php (1)"))
+			assert.ok(!page.includes("192.0.2.60"), "no host is shown")
+		} finally {
+			app.close()
+		}
 	})
 })
