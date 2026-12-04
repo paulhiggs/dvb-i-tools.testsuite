@@ -4288,3 +4288,105 @@ describe("The /markets page", () => {
 		assert.ok(!page.includes(findMarket("DE")!.description!), "not the description")
 	})
 })
+
+// an image has a timeout of its own, longer than a document's (fetch.imageTimeoutMs), a timed-out image is a warning (IMG014)
+// rather than the error IMG001, and an image that takes longer than a document may is information (IMG015) (dvb-i-tools #192)
+describe("Slow images", () => {
+	const services = createServices(loadConfig({ ...defaults, nopl: true, nocg: true, noslr: true, noait: true, nocsr: true }))
+	const PNG = testPNG(16, 9)
+	// the delay of each image, in ms
+	const DELAYS: Record<string, number> = { "/fast.png": 0, "/slow.png": 400, "/stalled.png": 1500 }
+	let server: Server, base = ""
+	before(async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		server = createServer(async (req, res) => {
+			const path = new URL(req.url ?? "", "http://localhost").pathname
+			if (!(path in DELAYS)) {
+				res.statusCode = 404
+				return res.end()
+			}
+			await sleep(DELAYS[path])
+			if (res.destroyed) return
+			res.setHeader("Content-Type", "image/png")
+			res.end(PNG)
+		})
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+		base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+	})
+	after(() => {
+		server.closeAllConnections()
+		server.close()
+		configureFetchPolicy({ allowPrivateAddresses: false })
+	})
+	const list = (path: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList id="tag:dvb.org,2026:slow-images" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Slow images</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:slow-images-svc1</UniqueIdentifier>
+		<ServiceName>Test</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<RelatedMaterial>
+			<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/>
+			<tva:MediaLocator><tva:MediaUri contentType="image/png">${base}${path}</tva:MediaUri></tva:MediaLocator>
+		</RelatedMaterial>
+	</Service>
+</ServiceList>`
+	// a document may take 200 ms, an image 800 ms
+	const validate = async (path: string) => {
+		const errs = new ErrorList()
+		configureFetchPolicy({ checkImages: true, timeout: 200, imageTimeout: 800 })
+		try {
+			await services.slcheck!.doValidateServiceList(list(path), errs, { images: "yes", report_schema_version: false })
+		} finally {
+			configureFetchPolicy({ checkImages: false, timeout: 3000, imageTimeout: 10000 })
+		}
+		const typed = (e: { code: string; type?: string }) => `${e.code}${e.type == WARNING ? " (W)" : e.type == INFORMATION ? " (I)" : ""}`
+		return { codes: [...errs.errors, ...errs.warnings, ...errs.informationals].map(typed).filter((c) => /^IMG0(01|02|14|15)/.test(c)), errs }
+	}
+	test("legitimate: an image that arrives at once", async () => assert.deepEqual((await validate("/fast.png")).codes, []))
+	test("an image that takes longer than a document may, but arrives within the image timeout, is information (IMG015)", async () => {
+		const { codes, errs } = await validate("/slow.png")
+		assert.deepEqual(codes, ["IMG015 (I)"])
+		assert.match(errs.informationals.find((e) => e.code == "IMG015")!.message, /^the image at .*\/slow\.png took \d+ ms to arrive, longer than the 200 ms a document may take$/)
+	})
+	test("an image that does not arrive within the image timeout is a warning (IMG014), not IMG001", async () => {
+		const { codes, errs } = await validate("/stalled.png")
+		assert.deepEqual(codes, ["IMG014 (W)"])
+		assert.match(errs.warnings.find((e) => e.code == "IMG014")!.message, /^the image at .*\/stalled\.png did not arrive within 800 ms$/)
+	})
+	test("an image that is not there is still IMG002", async () => assert.deepEqual((await validate("/missing.png")).codes, ["IMG002"]))
+	test("an image that cannot be retrieved for another reason is still IMG001", async () => {
+		// a port that nothing listens on
+		const closed = createServer()
+		await new Promise<void>((resolve) => closed.listen(0, "127.0.0.1", resolve))
+		const port = (closed.address() as AddressInfo).port
+		await new Promise<void>((resolve) => closed.close(() => resolve()))
+		const errs = new ErrorList()
+		configureFetchPolicy({ checkImages: true })
+		try {
+			await services.slcheck!.doValidateServiceList(list("/fast.png").replace(base, `http://127.0.0.1:${port}`), errs, { images: "yes", report_schema_version: false })
+		} finally {
+			configureFetchPolicy({ checkImages: false })
+		}
+		assert.deepEqual(errs.errors.map((e) => e.code).filter((c) => c.startsWith("IMG")), ["IMG001"])
+	})
+	test("a document keeps the document timeout", async () => {
+		configureFetchPolicy({ timeout: 200, imageTimeout: 800 })
+		try {
+			const { error, timedOut } = await safeFetch(`${base}/slow.png`)
+			assert.deepEqual([timedOut, error], [true, `timeout after 200ms retrieving ${base}/slow.png`])
+			const image = await safeFetch(`${base}/slow.png`, undefined, 800)
+			assert.ok(image.response?.ok && image.elapsedMs! >= 400, "with the image timeout it arrives")
+		} finally {
+			configureFetchPolicy({ timeout: 3000, imageTimeout: 10000 })
+		}
+	})
+	test("the setting fetch.imageTimeoutMs", () => {
+		assert.equal(loadConfig({ ...defaults }).fetch.imageTimeoutMs, 10000, "10 s by default")
+		const config = loadConfig({ ...defaults, image_timeout_ms: 15000 })
+		assert.equal(config.fetch.imageTimeoutMs, 15000)
+		assert.throws(() => loadConfig({ ...defaults, image_timeout_ms: 0 }), (e: unknown) => e instanceof ConfigError && /fetch\.imageTimeoutMs must be a positive whole number/.test((e as Error).message))
+	})
+})
