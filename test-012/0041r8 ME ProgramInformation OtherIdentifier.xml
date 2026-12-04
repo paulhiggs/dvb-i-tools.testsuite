@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- #123 DRAFT: invalid: OtherIdentifier shall not be present in a More Episodes response (A177r8 table 41) -->
-<!-- dvb-i-tools.expect errors:[{"code":"PI022"}] -->
+<!-- dvb-i-tools #123: invalid: OtherIdentifier shall not be present in a More Episodes response (A177r8 table 41) -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008"
 		xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
 		xmlns:xsd="http://www.w3.org/2001/XMLSchema" xml:lang="en">
@@ -18,6 +17,7 @@
 						</MediaLocator>
 					</RelatedMaterial>
 				</BasicDescription>
+				<!-- dvb-i-tools.expect errors:[{"code":"PI022"}] -->
 				<OtherIdentifier type="isan">0000-0000-3A8D-0000-Z-0000-0000-6</OtherIdentifier>
 				<MemberOf xsi:type="MemberOfType" index="5" 
 					crid="crid://mdata.co.uk/more-episodes/results"/>

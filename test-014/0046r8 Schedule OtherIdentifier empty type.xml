@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- #123 DRAFT: @authority and @encoding are profiled out (VID052-3). With @authority the @type is defined elsewhere, so it is not checked (no ID050) -->
+<!-- dvb-i-tools #123: boundary: an empty @type is refused by the schema (xs:NMTOKEN), which reports it; the value checks (ID050) are not made for it -->
 <!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
-<!-- dvb-i-tools.expect informationals:[{"code":"VID052-3","count":2}] -->
 <TVAMain xmlns="urn:tva:metadata:2027" 
 		xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
 		xmlns:xsd="http://www.w3.org/2001/XMLSchema" xml:lang="en">
@@ -109,8 +108,8 @@
 								<AspectRatio>16:9</AspectRatio>
 							</VideoAttributes>
 						</AVAttributes>
-						<OtherIdentifier type="isan" authority="isan.org">0000-0000-3A8D-0000-Z-0000-0000-6</OtherIdentifier>
-						<OtherIdentifier type="eit-programme-crid" encoding="text">crid://channel7.co.uk/5A795M</OtherIdentifier>
+						<!-- dvb-i-tools.expect errors:[{"code":"CG003:3"}] -->
+						<OtherIdentifier type="">crid://channel7.co.uk/5A795M</OtherIdentifier>
 					</InstanceDescription>
 					<PublishedStartTime>2013-09-25T12:00:00Z</PublishedStartTime>
 					<PublishedDuration>PT30M</PublishedDuration>

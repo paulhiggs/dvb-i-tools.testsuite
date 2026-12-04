@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- #123 DRAFT: legitimate: CPSIndex, the only @type permitted in an OnDemandProgram, A177r8 clause 6.10.16 -->
+<!-- dvb-i-tools #123: invalid: eit-programme-crid is permitted in a ScheduleEvent, not an OnDemandProgram -->
 <!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
-<!-- dvb-i-tools.expect "no errors" -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xml:lang="en" xsi:schemaLocation="urn:tva:metadata:2027 ../../schemas/tva_metadata_3-1_v1151.xsd">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">
@@ -94,8 +93,8 @@
 							</SubtitleAttributes>
 						</AccessibilityAttributes>
 					</AVAttributes>
-					<OtherIdentifier type="CPSIndex">dash-cp1</OtherIdentifier>
-					<OtherIdentifier type="CPSIndex">dash-cp2</OtherIdentifier>
+					<!-- dvb-i-tools.expect errors:[{"code":"ID050"}] -->
+					<OtherIdentifier type="eit-programme-crid">crid://channel7.co.uk/5A795M</OtherIdentifier>
 				</InstanceDescription>
 				<PublishedDuration>PT1H</PublishedDuration>
 				<StartOfAvailability>2013-09-25T12:03:09Z</StartOfAvailability>

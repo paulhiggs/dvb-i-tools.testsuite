@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- #123 DRAFT: @encoding is profiled out, but does not say the @type is defined elsewhere, so it is still checked (ID050) -->
+<!-- dvb-i-tools #123: boundary: with @organization, an eit-programme-crid that is not a CRID is not checked (no ID051) -->
 <!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
-<!-- dvb-i-tools.expect errors:[{"code":"ID050"}] -->
-<!-- dvb-i-tools.expect informationals:[{"code":"VID052-3"}] -->
 <TVAMain xmlns="urn:tva:metadata:2027" 
 		xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
 		xmlns:xsd="http://www.w3.org/2001/XMLSchema" xml:lang="en">
@@ -110,7 +108,8 @@
 								<AspectRatio>16:9</AspectRatio>
 							</VideoAttributes>
 						</AVAttributes>
-						<OtherIdentifier type="isan" encoding="text">0000-0000-3A8D-0000-Z-0000-0000-6</OtherIdentifier>
+						<!-- dvb-i-tools.expect informationals:[{"code":"VID052-3"}] -->
+						<OtherIdentifier type="eit-programme-crid" organization="MIT-xperts">S:J</OtherIdentifier>
 					</InstanceDescription>
 					<PublishedStartTime>2013-09-25T12:00:00Z</PublishedStartTime>
 					<PublishedDuration>PT30M</PublishedDuration>

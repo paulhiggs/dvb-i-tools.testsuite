@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- invalid: a @type of OtherIdentifier that a ScheduleEvent, and so a BroadcastEvent, does not permit (dvb-i-tools #123) -->
+<!-- invalid: a @type of OtherIdentifier that a ScheduleEvent, and so a BroadcastEvent, does not permit (dvb-i-tools #187) -->
 <!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
-<!-- dvb-i-tools.expect errors:[{"code":"ID050"}] -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">
@@ -124,6 +123,7 @@
 							<AspectRatio>16:9</AspectRatio>
 						</VideoAttributes>
 					</AVAttributes>
+					<!-- dvb-i-tools.expect errors:[{"code":"ID050"}] -->
 					<OtherIdentifier type="isan">0000-0000-3A8D-0000-Z-0000-0000-6</OtherIdentifier>
 				</InstanceDescription>
 				<PublishedStartTime>2018-07-20T08:00:00Z</PublishedStartTime>
