@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- #123 DRAFT: legitimate: each type permitted in a ScheduleEvent (eit-programme-crid, CPSIndex twice), A177r8 clause 6.10.16 -->
+<!-- dvb-i-tools #123: legitimate: each type permitted in a ScheduleEvent (eit-programme-crid, CPSIndex twice), A177r8 clause 6.10.16 -->
 <!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
-<!-- dvb-i-tools.expect "no errors" -->
 <TVAMain xmlns="urn:tva:metadata:2027" 
 		xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
 		xmlns:xsd="http://www.w3.org/2001/XMLSchema" xml:lang="en">

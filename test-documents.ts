@@ -238,7 +238,9 @@ async function validateAIT(testFilename: string, role: string | null = null) : P
 
 type test_function = (testFilename: string, type: string | null) => Promise<test_result>
 
-function testIt(parentTest: test.TestContext, directories: string[], testFn: test_function, arg: string | null = null, skipReason: number | null | boolean = false) {
+// the documents' references to images, XML AITs and other resources are not retrieved: their URLs are made up, and are not
+// what the documents test (dvb-i-tools #123). Only the network tests (test-003-net) retrieve them
+function testIt(parentTest: test.TestContext, directories: string[], testFn: test_function, arg: string | null = null, skipReason: number | null | boolean = false, network = false) {
 	if (!testFn) return
 
 	if (directories.length == 0) {
@@ -262,7 +264,13 @@ function testIt(parentTest: test.TestContext, directories: string[], testFn: tes
 						if (skipReason == ENONET)
 							t.skip(`skipped: network not available!`);
 						else {
-							const testResult = await testFn(join(actualDir, file), arg);
+							configureFetchPolicy({ retrieveReferencedResources: network });
+							let testResult: test_result;
+							try {
+								testResult = await testFn(join(actualDir, file), arg);
+							} finally {
+								configureFetchPolicy({ retrieveReferencedResources: true });
+							}
 							if (testResult.result == UNTESTED)
 								t.todo(`todo: no expectation! ${testResult.errs.compactSummary()}`)
 							else t.assert.equal(testResult.result, PASS, `src: ${join(dir,file)} ~~ ${testResult.errs.compactSummary()}`)
@@ -287,7 +295,7 @@ function testItWtihNetwork(checkpoint: string, parentTest: test.TestContext, dir
 	}
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars, no-empty
 	catch (e) {};
-	testIt(parentTest, directories, testFn, arg, resp?.ok ? null : ENONET)
+	testIt(parentTest, directories, testFn, arg, resp?.ok ? null : ENONET, true)
 }
 
 

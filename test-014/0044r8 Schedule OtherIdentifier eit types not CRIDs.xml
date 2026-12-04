@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- #123 DRAFT: boundary: with @organization, an eit-programme-crid that is not a CRID is not checked (no ID051) -->
+<!-- dvb-i-tools #123: invalid: eit-programme-crid and eit-series-crid that are not CRIDs -->
 <!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
-<!-- dvb-i-tools.expect informationals:[{"code":"VID052-3"}] -->
 <TVAMain xmlns="urn:tva:metadata:2027" 
 		xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
 		xmlns:xsd="http://www.w3.org/2001/XMLSchema" xml:lang="en">
@@ -109,7 +108,10 @@
 								<AspectRatio>16:9</AspectRatio>
 							</VideoAttributes>
 						</AVAttributes>
-						<OtherIdentifier type="eit-programme-crid" organization="MIT-xperts">S:J</OtherIdentifier>
+						<!-- dvb-i-tools.expect errors:[{"code":"ID051"}] -->
+						<OtherIdentifier type="eit-programme-crid">5A795M</OtherIdentifier>
+						<!-- dvb-i-tools.expect errors:[{"code":"ID051"}] -->
+						<OtherIdentifier type="eit-series-crid">KCI4LM</OtherIdentifier>
 					</InstanceDescription>
 					<PublishedStartTime>2013-09-25T12:00:00Z</PublishedStartTime>
 					<PublishedDuration>PT30M</PublishedDuration>
