@@ -142,10 +142,15 @@ describe("Web application", () => {
 		test("the repository's files give the values coded in the validator, including the User-Agent", () => {
 			for (const [config, settings] of [[ALL_IN_ONE_CONFIG, ALL_IN_ONE_SETTINGS], [CSR_CONFIG, CSR_SETTINGS]] as const) {
 				const { options, given } = readConfigFile(config, settings)
-				assert.deepEqual(options, Object.fromEntries(Object.entries(defaultOptions(settings)).filter(([option]) => HasProperty(options, option))), config)
+				// each setting of the file has the coded value
+				const coded = defaultOptions(settings)
+				for (const setting of settings.filter((s) => HasProperty(options, s.option)))
+					assert.deepEqual(options[setting.option], coded[setting.option], `${setting.path} of ${config} is not the value coded in the validator (config_file.mts): change both`)
 				assert.equal(options.user_agent, "DVB-I validator", config)
-				// every setting, including the spam blocker's default endpoints (dvb-i-tools #198)
-				for (const setting of settings) assert.ok(given.has(setting.path), `${config} ${setting.path}`)
+				// every setting, except the spam blocker's endpoints, whose default list is only coded (DEFAULT_SPAM_ENDPOINTS), so that it
+				// is kept in one place (dvb-i-tools #198)
+				for (const setting of settings.filter((s) => s.path != "spamBlocker.endpoints")) assert.ok(given.has(setting.path), `${config} ${setting.path}`)
+				assert.ok(!given.has("spamBlocker.endpoints"), `${config} has no copy of the coded endpoints`)
 			}
 		})
 		test("a configuration from the repository's file is the same as one from the coded values", () => {
@@ -246,6 +251,17 @@ describe("Web application", () => {
 			assert.equal(loadConfig({ ...defaults }).spamBlocker, undefined, "off")
 			assert.deepEqual(loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: { enabled: true } })) }).spamBlocker, { endpoints: [...DEFAULT_SPAM_ENDPOINTS], banDays: 7 }, "the coded endpoints and ban (dvb-i-tools #198)")
 			assert.deepEqual(loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: { enabled: true, endpoints: [] } })) }).spamBlocker?.endpoints, [], "with no endpoints")
+			// spamBlocker.additionalEndpoints are added to spamBlocker.endpoints, the coded list unless a file gives its own
+			const endpointsOf = (...files: unknown[]) => {
+				const folder = `spam-${++n}`
+				const [repository, local] = [files[0] ? file(files[0], folder) : NONE, files[1] ? file(files[1], folder) : NONE]
+				return loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, repository, local) }).spamBlocker?.endpoints
+			}
+			assert.deepEqual(endpointsOf({ spamBlocker: { enabled: true, additionalEndpoints: ["/here", "/there*"] } }), [...DEFAULT_SPAM_ENDPOINTS, "/here", "/there*"], "added to the coded list")
+			assert.deepEqual(endpointsOf({ spamBlocker: { enabled: true, endpoints: [], additionalEndpoints: ["/here", "/there*"] } }), ["/here", "/there*"], "the coded list cleared")
+			assert.deepEqual(endpointsOf({ spamBlocker: { enabled: true, endpoints: ["/a"], additionalEndpoints: ["/b", "/a"] } }), ["/a", "/b"], "each once")
+			assert.deepEqual(endpointsOf({ spamBlocker: { enabled: true, additionalEndpoints: [] } }, { spamBlocker: { additionalEndpoints: ["/local"] } }), [...DEFAULT_SPAM_ENDPOINTS, "/local"], "the local file's additions, over the repository's file")
+			assert.deepEqual(problemsOf({ spamBlocker: { additionalEndpoints: ["/stats"] } }), ['spamBlocker.additionalEndpoints has paths that cannot be given: "/stats" would block "/stats", a path of the validator'])
 		})
 		test("the command line of each server", () => {
 			const files = { repository: ALL_IN_ONE_CONFIG, local: file({ server: { httpPort: 4100 }, fetch: { userAgent: "from the local file" } }) }
