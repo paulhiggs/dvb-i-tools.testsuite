@@ -12,7 +12,7 @@ import { join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
 import { loadConfig, ConfigError } from "../lib/config.mts"
-import { ALL_IN_ONE_CONFIG, ALL_IN_ONE_SETTINGS, CSR_CONFIG, CSR_SETTINGS, defaultOptions, readConfigFile, runningConfiguration, serverOptions } from "../lib/config_file.mts"
+import { ALL_IN_ONE_CONFIG, ALL_IN_ONE_LOCAL_CONFIG, ALL_IN_ONE_SETTINGS, CSR_CONFIG, CSR_LOCAL_CONFIG, CSR_SETTINGS, defaultOptions, readConfigFile, runningConfiguration, serverOptions } from "../lib/config_file.mts"
 import { ALL_IN_ONE_OPTIONS, CSR_OPTIONS, commandLineOptions } from "../lib/command_line.mts"
 import { DEFAULT_USER_AGENT, setSystemSettings } from "../lib/globals.mts"
 import { SLR_Processing_Modes } from "../lib/slepr.mts"
@@ -97,8 +97,9 @@ describe("Web application", () => {
 		test("the master SLEPR is fetched with --urls", () => assert.equal(loadConfig({ ...defaults, urls: true }).csrFile, Default_SLEPR.url))
 	})
 
-	// the configuration files of the servers: all-in-one.json and csr.json in the program's folder, the file given with
-	// --config over them, and the command line options over both (dvb-i-tools #147)
+	// the configuration files of the servers, in the program's folder: all-in-one.json and csr.json of the repository, then the
+	// deployment's all-in-one.local.json and csr.local.json over them, then the command line options over both (dvb-i-tools
+	// #147, #190)
 	describe("Configuration files", () => {
 		const folder = mkdtempSync(join(tmpdir(), "dvbi-config-"))
 		after(() => rmSync(folder, { recursive: true, force: true }))
@@ -111,7 +112,16 @@ describe("Web application", () => {
 			writeFileSync(name, typeof content == "string" ? content : JSON.stringify(content))
 			return name
 		}
-		const NONE = join(folder, "none.json") // a default file that does not exist
+		const NONE = join(folder, "none.json") // a configuration file that does not exist
+		// the configuration files of a server in a folder of their own, by the names they have in the program's folder
+		const serverFolder = (repository: unknown, local?: unknown) => {
+			const dir = join(folder, `server-${++n}`)
+			mkdirSync(dir, { recursive: true })
+			const write = (name: string, content: unknown) => writeFileSync(join(dir, name), typeof content == "string" ? content : JSON.stringify(content))
+			write("all-in-one.json", repository)
+			if (local != undefined) write("all-in-one.local.json", local)
+			return { repository: join(dir, "all-in-one.json"), local: join(dir, "all-in-one.local.json") }
+		}
 		const problemsOf = (content: unknown, settings = ALL_IN_ONE_SETTINGS) => {
 			try {
 				readConfigFile(file(content), settings)
@@ -124,7 +134,7 @@ describe("Web application", () => {
 
 		test("every command line option is a setting of the server's file", () => {
 			for (const [options, settings] of [[ALL_IN_ONE_OPTIONS, ALL_IN_ONE_SETTINGS], [CSR_OPTIONS, CSR_SETTINGS]] as const)
-				for (const option of options.filter((o) => !["config", "help"].includes(o.name))) assert.ok(settings.some((s) => s.option == option.name), option.name)
+				for (const option of options.filter((o) => o.name != "help")) assert.ok(settings.some((s) => s.option == option.name), option.name)
 		})
 		test("the repository's files give the values coded in the validator, including the User-Agent", () => {
 			for (const [config, settings] of [[ALL_IN_ONE_CONFIG, ALL_IN_ONE_SETTINGS], [CSR_CONFIG, CSR_SETTINGS]] as const) {
@@ -136,32 +146,60 @@ describe("Web application", () => {
 			}
 		})
 		test("a configuration from the repository's file is the same as one from the coded values", () => {
-			const { configFiles, ...fromFile } = loadConfig(serverOptions(ALL_IN_ONE_SETTINGS, {}, ALL_IN_ONE_CONFIG))
+			const { configFiles, ...fromFile } = loadConfig(serverOptions(ALL_IN_ONE_SETTINGS, {}, ALL_IN_ONE_CONFIG, NONE))
 			const { configFiles: none, ...coded } = loadConfig(defaultOptions(ALL_IN_ONE_SETTINGS))
 			assert.deepEqual(fromFile, coded)
 			assert.deepEqual([configFiles, none], [[ALL_IN_ONE_CONFIG], []], "the files read")
 		})
-		test("the coded values, then the default file, then --config, then the command line", () => {
-			const defaultFile = file({ server: { httpPort: 4000, httpsPort: 4001 }, fetch: { userAgent: "default file" } })
-			const configFile = file({ server: { httpsPort: 5001 }, fetch: { userAgent: "Private agent/1.0" } })
-			const options = serverOptions(ALL_IN_ONE_SETTINGS, { config: configFile, port: 6000 }, defaultFile)
+		test("the local files are in the program's folder, beside the repository's", () => {
+			assert.deepEqual([ALL_IN_ONE_LOCAL_CONFIG, CSR_LOCAL_CONFIG], [ALL_IN_ONE_CONFIG.replace(/\.json$/, ".local.json"), CSR_CONFIG.replace(/\.json$/, ".local.json")])
+		})
+		test("the coded values, then the repository's file, then the local file, then the command line", () => {
+			const repository = file({ server: { httpPort: 4000, httpsPort: 4001 }, fetch: { userAgent: "repository file" } })
+			const local = file({ server: { httpsPort: 5001 }, fetch: { userAgent: "Private agent/1.0" } })
+			const options = serverOptions(ALL_IN_ONE_SETTINGS, { port: 6000 }, repository, local)
 			assert.deepEqual([options.port, options.sport, options.user_agent, options.fetch_concurrency], [6000, 5001, "Private agent/1.0", 16])
-			assert.deepEqual(serverOptions(ALL_IN_ONE_SETTINGS, {}, defaultFile).user_agent, "default file", "without --config")
-			assert.deepEqual(serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE), { ...defaultOptions(ALL_IN_ONE_SETTINGS), config_files: [] }, "with no file")
+			assert.deepEqual(options.config_files, [repository, local], "both files read, in order")
+			assert.deepEqual(serverOptions(ALL_IN_ONE_SETTINGS, {}, repository, NONE).user_agent, "repository file", "without a local file")
+			assert.deepEqual(serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, local).user_agent, "Private agent/1.0", "a local file without the repository's")
+			assert.deepEqual(serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, NONE), { ...defaultOptions(ALL_IN_ONE_SETTINGS), config_files: [] }, "with no file")
 		})
 		test("a flag given on the command line without a value is true, and a feature turned off is its --no option", () => {
-			const options = serverOptions(ALL_IN_ONE_SETTINGS, { allow_private_fetch: null, config: file({ features: { cg: false } }) }, NONE)
+			const options = serverOptions(ALL_IN_ONE_SETTINGS, { allow_private_fetch: null }, NONE, file({ features: { cg: false } }))
 			assert.deepEqual([options.allow_private_fetch, options.nocg, options.nosl], [true, true, false])
 			assert.deepEqual(loadConfig(options).features, { sl: true, pl: true, cg: false, slr: true, ait: true, csr: true })
 		})
 		test("a relative file name is relative to the folder of its configuration file", () => {
-			const options = serverOptions(ALL_IN_ONE_SETTINGS, { config: file({ slr: { file: "registry.xml" }, server: { tls: { key: "../keys/server.key" } } }, "deployment") }, NONE)
+			const options = serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ slr: { file: "registry.xml" }, server: { tls: { key: "../keys/server.key" } } }, "deployment"))
 			assert.equal(options.CSRfile, resolve(folder, "deployment", "registry.xml"))
 			assert.equal(options.tls_key, resolve(folder, "keys", "server.key"))
 		})
-		test("a --config file that does not exist, or is not JSON", () => {
-			assert.throws(() => serverOptions(ALL_IN_ONE_SETTINGS, { config: join(folder, "missing.json") }, NONE), (e: unknown) => e instanceof ConfigError && /does not exist/.test((e as Error).message))
-			assert.throws(() => serverOptions(ALL_IN_ONE_SETTINGS, { config: file("{ not json") }, NONE), (e: unknown) => e instanceof ConfigError && /cannot be read as JSON/.test((e as Error).message))
+		test("a local file that is not JSON, or has a setting that is not valid, is reported with its name", () => {
+			const notJSON = file("{ not json")
+			assert.throws(() => serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, notJSON), (e: unknown) => e instanceof ConfigError && (e as Error).message.startsWith(`${notJSON}: cannot be read as JSON`))
+			const bad = file({ server: { httpPort: 70000 } })
+			assert.throws(() => serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, bad), (e: unknown) => e instanceof ConfigError && (e as Error).message == `${bad}:\n  server.httpPort must be a port number (0 to 65535)`)
+		})
+		// the Message Of The Day is a setting of the configuration files, the HTML itself (dvb-i-tools #190)
+		test("the Message Of The Day is the HTML of a setting, and none when it is empty", () => {
+			const motd = "<p>This validator is updated on <b>Mondays</b>.</p>"
+			assert.equal(loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ server: { motd } })) }).motd, motd)
+			assert.equal(loadConfig({ ...defaults }).motd, undefined, "none by default")
+			assert.equal(loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ server: { motd: " " } })) }).motd, undefined, "none when it is blank")
+			assert.deepEqual(problemsOf({ server: { motd: ["<p>"] } }), ["server.motd must be a string of HTML"])
+			assert.ok(!ALL_IN_ONE_OPTIONS.some((o) => ["motd", "config"].includes(o.name)), "neither --motd nor --config is an option")
+			assert.ok(!CSR_SETTINGS.some((s) => s.option == "motd"), "csr.ts shows no pages")
+		})
+		test("the Message Of The Day is shown at the top of the pages", async () => {
+			const motd = '<p class="hint">Maintenance on Monday</p>'
+			const app = createServer(createApp(loadConfig({ ...defaults, motd }), createServices(loadConfig({ ...defaults, nopl: true, nocg: true, noslr: true, noait: true }))))
+			await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
+			try {
+				const page = await (await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/check`)).text()
+				assert.ok(page.includes(`<div class="motd">${motd}</div>`))
+			} finally {
+				app.close()
+			}
 		})
 		test("every problem of a file is reported together", () => {
 			assert.deepEqual(
@@ -200,31 +238,35 @@ describe("Web application", () => {
 		})
 		test("the spam blocker's section", () => {
 			const section = { enabled: true, endpoints: ["/api", "/app"], protocol: "https", redirections: ["192.0.2.1", "2001:db8::1"] }
-			const config = loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, { config: file({ spamBlocker: section }) }, NONE) })
+			const config = loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: section })) })
 			assert.deepEqual(config.spamBlocker, { endpoints: ["/api", "/app"], protocol: "https", redirections: ["192.0.2.1", "2001:db8::1"] })
 			assert.equal(loadConfig({ ...defaults }).spamBlocker, undefined, "off")
-			assert.deepEqual(loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, { config: file({ spamBlocker: { enabled: true } }) }, NONE) }).spamBlocker, { endpoints: [], protocol: "http", redirections: [] }, "with no endpoints")
+			assert.deepEqual(loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: { enabled: true } })) }).spamBlocker, { endpoints: [], protocol: "http", redirections: [] }, "with no endpoints")
 		})
 		test("the command line of each server", () => {
-			const configFile = file({ server: { httpPort: 4100 }, fetch: { userAgent: "from --config" } })
-			const options = commandLineOptions("all-in-one", ["--config", configFile, "--sport", "4200", "--nopl", "--allow_traversal"])
-			assert.deepEqual([options.port, options.sport, options.user_agent, options.nopl, options.allow_traversal, options.nosl], [4100, 4200, "from --config", true, true, false])
-			const csr = commandLineOptions("csr", ["--config", file({ server: { workers: 2 } }, "csr")])
+			const files = { repository: ALL_IN_ONE_CONFIG, local: file({ server: { httpPort: 4100 }, fetch: { userAgent: "from the local file" } }) }
+			const options = commandLineOptions("all-in-one", ["--sport", "4200", "--nopl", "--allow_traversal"], files)
+			assert.deepEqual([options.port, options.sport, options.user_agent, options.nopl, options.allow_traversal, options.nosl], [4100, 4200, "from the local file", true, true, false])
+			const csr = commandLineOptions("csr", [], { repository: CSR_CONFIG, local: file({ server: { workers: 2 } }, "csr") })
 			assert.deepEqual([csr.port, csr.workers, csr.user_agent], [3000, 2, "DVB-I validator"])
 			assert.ok(!HasProperty(csr, "nosl"), "csr.ts has no validation settings")
 		})
 		test("the running configuration of /stats, without the values that are not to be published", async () => {
-			const coded = runningConfiguration(ALL_IN_ONE_SETTINGS, loadConfig({ ...defaults, CSRfile: Default_SLEPR.file }).settings, [], ALL_IN_ONE_CONFIG)
+			const coded = runningConfiguration(ALL_IN_ONE_SETTINGS, loadConfig({ ...defaults, CSRfile: Default_SLEPR.file }).settings, [])
 			assert.equal(coded["configuration files"], "none (the coded values)")
 			assert.deepEqual([coded["server.httpPort"], coded["fetch.timeoutMs"], coded["features.sl"], coded["server.corsMode"]], [0, 3000, "true", "library"])
-			for (const path of ["fetch.userAgent", "server.tls.key", "slr.file", "files.archive", "spamBlocker.endpoints"]) assert.equal(coded[path], "(default)", path)
+			for (const path of ["fetch.userAgent", "server.tls.key", "slr.file", "files.archive", "spamBlocker.endpoints", "server.motd"]) assert.equal(coded[path], "(default)", path)
 			assert.equal(Object.keys(coded).length, ALL_IN_ONE_SETTINGS.length + 1, "every setting")
-			const secret = file({ server: { httpPort: 4000, tls: { key: "private/server.key" } }, fetch: { userAgent: "Secret agent/9.0" }, features: { cg: false }, spamBlocker: { enabled: true, endpoints: ["/hidden"], redirections: ["192.0.2.9"] } }, "secret")
-			const config = loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, { config: secret }, ALL_IN_ONE_CONFIG) })
-			const running = runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, config.configFiles, ALL_IN_ONE_CONFIG)
-			assert.equal(running["configuration files"], "all-in-one.json, a --config file")
-			assert.deepEqual([running["server.httpPort"], running["features.cg"], running["spamBlocker.enabled"]], [4000, "false", "true"])
-			for (const path of ["fetch.userAgent", "server.tls.key", "spamBlocker.endpoints", "spamBlocker.redirections"]) assert.equal(running[path], "(set)", path)
+			// the combined configuration: the repository's file, a local file over it, and the command line over both
+			const files = serverFolder(
+				{ server: { httpPort: 3500, httpsPort: 3501 }, features: { pl: false } },
+				{ server: { httpPort: 4000, tls: { key: "private/server.key" }, motd: "<p>secret motd</p>" }, fetch: { userAgent: "Secret agent/9.0" }, features: { cg: false }, spamBlocker: { enabled: true, endpoints: ["/hidden"], redirections: ["192.0.2.9"] } }
+			)
+			const config = loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, { sport: 4443 }, files.repository, files.local) })
+			const running = runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, config.configFiles)
+			assert.equal(running["configuration files"], "all-in-one.json, all-in-one.local.json")
+			assert.deepEqual([running["server.httpPort"], running["server.httpsPort"], running["features.pl"], running["features.cg"], running["spamBlocker.enabled"]], [4000, 4443, "false", "false", "true"], "the values in effect")
+			for (const path of ["fetch.userAgent", "server.tls.key", "spamBlocker.endpoints", "spamBlocker.redirections", "server.motd"]) assert.equal(running[path], "(set)", path)
 			assert.equal(running["server.tls.certificate"], "(default)")
 			// the page shows the table, and none of the values that are not to be published
 			const app = createServer(createApp(config, createServices(loadConfig({ ...defaults, nopl: true, nocg: true, noslr: true, noait: true }))))
