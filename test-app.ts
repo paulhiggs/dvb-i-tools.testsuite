@@ -31,7 +31,8 @@ import ErrorList, { DEBUG, INFORMATION, WARNING } from "../lib/error_list.mts"
 import { ScheduleCoverage } from "../lib/schedule_coverage.mts"
 import { boxSetFormat, boxSetRequest, withBoxSetFormat } from "../lib/box_set_format.mts"
 import { IMAGE_VARIANTS, isImageVariant, urlImageVariant, withImageVariant, withoutImageVariant } from "../lib/image_variants.mts"
-import { imageVariantOf } from "../lib/routes/request_handling.mts"
+import { imageChecking, imageVariantOf } from "../lib/routes/request_handling.mts"
+import { measurePixels } from "../lib/image_pixels.mts"
 import { jsonResult } from "../lib/json_results.mts"
 import { MARKET_DEFAULTS, MarketsError, NOT_OVERRIDABLE, addMarkets, definedMarkets, findMarket, marketSettings, marketSeverity, parseMarkets } from "../lib/markets.mts"
 import { describeMarket } from "../lib/market_description.mts"
@@ -4455,5 +4456,214 @@ describe("An unlimited number of documents in the configuration", () => {
 			configureFetchPolicy({ maxTraversalDocuments: 100 })
 			app.close()
 		}
+	})
+})
+
+// the colour checks of images (dvb-i-tools #179): with Image checking "Yes with colour checks" (images=colour or
+// scaled-colour), each image is decoded with sharp, and against the image variant its transparency and colours are checked
+describe("Colour checks of images", () => {
+	const services = createServices(loadConfig({ ...defaults, nopl: true, nocsr: true }))
+	addMarkets(parseMarkets(JSON.stringify([{ id: "COLOURS", name: "light and dark logos", revisions: [{ from: "r0", to: "latest", parameters: { imageVariants: { required: ["16x9_colour_light", "16x9_colour_dark"] } } }] }]), "test-app"))
+	// an 8-bit RGBA PNG, each pixel given by a function
+	const pixelPNG = (width: number, height: number, pixel: (x: number, y: number) => [number, number, number, number]) => {
+		const crc = (bytes: Buffer) => {
+			let c = ~0
+			for (const b of bytes) {
+				c ^= b
+				for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1))
+			}
+			return ~c >>> 0
+		}
+		const chunk = (kind: string, data: Buffer) => {
+			const body = Buffer.concat([Buffer.from(kind, "latin1"), data])
+			const out = Buffer.alloc(12 + data.length)
+			out.writeUInt32BE(data.length, 0)
+			body.copy(out, 4)
+			out.writeUInt32BE(crc(body), 8 + data.length)
+			return out
+		}
+		const header = Buffer.alloc(13)
+		header.writeUInt32BE(width, 0)
+		header.writeUInt32BE(height, 4)
+		header.set([8, 6, 0, 0, 0], 8)
+		const rows = Buffer.concat(Array.from({ length: height }, (_, y) => Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: width }, (_, x) => pixel(x, y)).flat())])))
+		return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))])
+	}
+	// 160x90 logos: a shape in the middle on a transparent background, or the same shape on an opaque background
+	const inShape = (x: number, y: number) => x >= 40 && x < 120 && y >= 20 && y < 70
+	const LOGOS: Record<string, Buffer> = {
+		"/white.png": pixelPNG(160, 90, (x, y) => (inShape(x, y) ? [255, 255, 255, 255] : [0, 0, 0, 0])),
+		"/light.png": pixelPNG(160, 90, (x, y) => (inShape(x, y) ? [240, 220, 120, 255] : [0, 0, 0, 0])),
+		"/dark.png": pixelPNG(160, 90, (x, y) => (inShape(x, y) ? [20, 30, 90, 255] : [0, 0, 0, 0])),
+		"/grey.png": pixelPNG(160, 90, (x, y) => (inShape(x, y) ? [118, 118, 118, 255] : [0, 0, 0, 0])),
+		"/opaque.png": pixelPNG(160, 90, () => [255, 255, 255, 255]),
+	}
+	// a PNG whose header is right, but whose image data is cut short
+	const truncated = (() => {
+		const png = LOGOS["/light.png"]
+		const idat = png.indexOf("IDAT")
+		return Buffer.concat([png.subarray(0, idat + 4 + 20), Buffer.from("IEND")])
+	})()
+	let server: Server, base = ""
+	let variantLogos: Record<string, string> = {} // the logo of the service list requested with each variant
+	before(async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		server = createServer((req, res) => {
+			const url = new URL(req.url ?? "", "http://localhost")
+			if (url.pathname == "/truncated.png") {
+				res.setHeader("Content-Type", "image/png")
+				return res.end(truncated)
+			}
+			if (LOGOS[url.pathname]) {
+				res.setHeader("Content-Type", "image/png")
+				return res.end(LOGOS[url.pathname])
+			}
+			const variant = url.searchParams.get("image_variant") ?? ""
+			res.setHeader("Content-Type", "application/xml")
+			const given = variantLogos[variant] ?? "/light.png"
+			res.end(list(given.startsWith("data:") ? given : `${base}${given}`))
+		})
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+		base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+	})
+	after(() => {
+		server.closeAllConnections()
+		server.close()
+		configureFetchPolicy({ allowPrivateAddresses: false })
+	})
+	const list = (logo: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList id="tag:dvb.org,2026:colours" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Colours</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:colours-svc1</UniqueIdentifier>
+		<ServiceName>Test</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<RelatedMaterial>
+			<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/>
+			<tva:MediaLocator><tva:MediaUri contentType="image/png">${logo}</tva:MediaUri></tva:MediaLocator>
+		</RelatedMaterial>
+	</Service>
+</ServiceList>`
+	const pixelCodes = /^(IMG016|IMV006|IMV007|IMV008|IMV009|IMV010)/
+	const validate = async (logo: string, imageVariant: string | undefined, images: "yes" | "colour" | "scaled-colour" = "colour", market?: string) => {
+		const errs = new ErrorList()
+		configureFetchPolicy({ checkImages: true })
+		try {
+			await services.slcheck!.doValidateServiceList(list(logo), errs, { images, imageVariant, market, documentUrl: `${base}/sl.xml${imageVariant ? `?image_variant=${imageVariant}` : ""}`, report_schema_version: false })
+		} finally {
+			configureFetchPolicy({ checkImages: false })
+		}
+		return { codes: [...errs.errors, ...errs.warnings].map((e) => e.code).filter((c) => pixelCodes.test(c)).sort(), errs }
+	}
+	const logo = (path: string) => `${base}${path}`
+
+	describe("the measures of the pixels", () => {
+		test("a white shape on a transparent background", async () => {
+			const m = await measurePixels(LOGOS["/white.png"])
+			assert.ok(m.readable)
+			assert.ok(Math.abs(m.transparentShare - (1 - (80 * 50) / (160 * 90))) < 0.02, `transparent ${m.transparentShare}`)
+			assert.ok(m.whiteShare > 0.99 && m.luminance > 0.99 && m.contrastWithBlack > 20, JSON.stringify(m))
+		})
+		test("an opaque image has no transparent pixels", async () => assert.equal(((await measurePixels(LOGOS["/opaque.png"])) as { transparentShare: number }).transparentShare, 0))
+		test("a dark shape contrasts with white, not with black", async () => {
+			const m = (await measurePixels(LOGOS["/dark.png"])) as { contrastWithWhite: number; contrastWithBlack: number }
+			assert.ok(m.contrastWithWhite >= 4.5 && m.contrastWithWhite > m.contrastWithBlack, JSON.stringify(m))
+		})
+		test("data that is not an image, and an image cut short", async () => {
+			assert.equal((await measurePixels(Buffer.from("not an image"))).readable, false)
+			assert.equal((await measurePixels(truncated)).readable, false)
+		})
+	})
+
+	describe("against the image variant of the request", () => {
+		test("legitimate: each variant's own kind of image", async () => {
+			assert.deepEqual((await validate(logo("/white.png"), "16x9_white")).codes, [])
+			assert.deepEqual((await validate(logo("/light.png"), "16x9_colour_light")).codes, [])
+			assert.deepEqual((await validate(logo("/dark.png"), "16x9_colour_dark")).codes, [])
+			assert.deepEqual((await validate(logo("/opaque.png"), "16x9_colour")).codes, [], "16x9_colour is not on transparent")
+		})
+		test("IMV006: an image on transparent that has no transparent pixels", async () => assert.deepEqual((await validate(logo("/opaque.png"), "16x9_colour_light")).codes, ["IMV006"]))
+		test("IMV007: a white image that is not white", async () => assert.deepEqual((await validate(logo("/light.png"), "16x9_white")).codes, ["IMV007"]))
+		test("IMV008: a light image that is dark", async () => assert.deepEqual((await validate(logo("/dark.png"), "16x9_colour_light")).codes, ["IMV008"]))
+		test("IMV009: a dark image that is light", async () => assert.deepEqual((await validate(logo("/light.png"), "16x9_colour_dark")).codes, ["IMV009"]))
+		// every colour has a contrast of at least 4.58 with black or with white (where the two are equal, at a luminance of 0.179),
+		// so a mid grey is always one or the other: grey 118 is just light (4.6 with black, 4.5 with white)
+		test("boundary: a mid grey on the light side", async () => {
+			assert.deepEqual((await validate(logo("/grey.png"), "16x9_colour_light")).codes, [])
+			assert.deepEqual((await validate(logo("/grey.png"), "16x9_colour_dark")).codes, ["IMV009"])
+		})
+		test("the message", async () => {
+			const e = (await validate(logo("/dark.png"), "16x9_colour_light")).errs.warnings.find((w) => w.code == "IMV008")!
+			assert.match(e.message, /^the image at .*\/dark\.png is not light enough for a dark background: its contrast with black is [\d.]+, and with white [\d.]+, but the image variant "16x9_colour_light" is 16:9 colour light on transparent$/)
+		})
+		test("with images=scaled-colour too", async () => assert.deepEqual((await validate(logo("/dark.png"), "16x9_colour_light", "scaled-colour")).codes, ["IMV008"]))
+		test("not without the colour checks (images=yes)", async () => assert.deepEqual((await validate(logo("/dark.png"), "16x9_colour_light", "yes")).codes, []))
+		test("an inline image is checked too", async () => {
+			const inline = `data:image/png;base64,${LOGOS["/dark.png"].toString("base64")}`
+			assert.deepEqual((await validate(inline, "16x9_colour_light")).codes, ["IMV008"])
+			assert.deepEqual((await validate(inline, "16x9_colour_dark")).codes, [])
+		})
+	})
+
+	describe("every image is decoded", () => {
+		test("IMG016: an image whose pixels cannot be decoded, without a variant", async () => {
+			const { codes, errs } = await validate(logo("/truncated.png"), undefined)
+			assert.deepEqual(codes, ["IMG016"])
+			assert.match(errs.errors.find((e) => e.code == "IMG016")!.message, /^the pixels of the image at .*\/truncated\.png cannot be decoded: /)
+		})
+		test("legitimate: an image that can be decoded, without a variant", async () => assert.deepEqual((await validate(logo("/dark.png"), undefined)).codes, []))
+		test("not without the colour checks", async () => assert.deepEqual((await validate(logo("/truncated.png"), undefined, "yes")).codes, []))
+	})
+
+	describe("IMV010: a service's light and dark logos of a market that requires both", () => {
+		test("the same image in both variants", async () => {
+			variantLogos = { "16x9_colour_light": "/light.png", "16x9_colour_dark": "/light.png" }
+			const { codes, errs } = await validate(logo("/light.png"), "16x9_colour_light", "colour", "COLOURS")
+			assert.ok(codes.includes("IMV010"), codes.join(","))
+			assert.match(errs.warnings.find((w) => w.code == "IMV010")!.message, /^the service logos of service "tag:dvb\.org,2026:colours-svc1" in the image variants "16x9_colour_light" and "16x9_colour_dark" are the same image/)
+		})
+		test("legitimate: a light and a dark logo", async () => {
+			variantLogos = { "16x9_colour_light": "/light.png", "16x9_colour_dark": "/dark.png" }
+			assert.deepEqual((await validate(logo("/light.png"), "16x9_colour_light", "colour", "COLOURS")).codes, [])
+		})
+		// an inline (data:) logo of a variant is checked against the variant, and compared by its data
+		const inline = (path: string) => `data:image/png;base64,${LOGOS[path].toString("base64")}`
+		test("an inline logo of a variant is checked against it", async () => {
+			variantLogos = { "16x9_colour_light": "/light.png", "16x9_colour_dark": inline("/light.png") }
+			const { codes, errs } = await validate(logo("/light.png"), "16x9_colour_light", "colour", "COLOURS")
+			assert.ok(codes.includes("IMV009"), codes.join(","))
+			assert.match(errs.warnings.find((w) => w.code == "IMV009")!.message, /^the inline service logo of service "tag:dvb.org,2026:colours-svc1" is not dark enough/)
+		})
+		test("legitimate: a light logo and an inline dark one", async () => {
+			variantLogos = { "16x9_colour_light": "/light.png", "16x9_colour_dark": inline("/dark.png") }
+			assert.deepEqual((await validate(logo("/light.png"), "16x9_colour_light", "colour", "COLOURS")).codes, [])
+		})
+		test("the same image, retrieved in one variant and inline in the other", async () => {
+			variantLogos = { "16x9_colour_light": "/dark.png", "16x9_colour_dark": inline("/dark.png") }
+			assert.ok((await validate(logo("/dark.png"), "16x9_colour_light", "colour", "COLOURS")).codes.includes("IMV010"))
+		})
+		test("not without the colour checks", async () => {
+			variantLogos = { "16x9_colour_light": "/light.png", "16x9_colour_dark": "/light.png" }
+			assert.ok(!(await validate(logo("/light.png"), "16x9_colour_light", "yes", "COLOURS")).codes.includes("IMV010"))
+		})
+	})
+
+	describe("the choices", () => {
+		test("images=colour and images=scaled-colour", () => {
+			assert.deepEqual(["colour", "scaled-colour", "COLOUR", "other"].map((v) => imageChecking(v)), ["colour", "scaled-colour", "colour", "yes"])
+		})
+		test("the form offers them", async () => {
+			const config = loadConfig({ ...defaults, nopl: true, nocsr: true })
+			const app = createServer(createApp(config, services))
+			await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
+			try {
+				const form = await (await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/check`)).text()
+				assert.ok(form.includes('value="colour"') && form.includes("Yes with colour checks") && form.includes('value="scaled-colour"') && form.includes("Yes with scaling and colour checks"))
+			} finally {
+				app.close()
+			}
+		})
 	})
 })
