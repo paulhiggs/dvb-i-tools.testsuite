@@ -11,7 +11,7 @@ import { deflateSync } from "node:zlib"
 import { join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import { loadConfig, ConfigError } from "../lib/config.mts"
+import { applyFetchPolicy, loadConfig, ConfigError } from "../lib/config.mts"
 import { ALL_IN_ONE_CONFIG, ALL_IN_ONE_LOCAL_CONFIG, ALL_IN_ONE_SETTINGS, CSR_CONFIG, CSR_LOCAL_CONFIG, CSR_SETTINGS, defaultOptions, readConfigFile, runningConfiguration, serverOptions } from "../lib/config_file.mts"
 import { ALL_IN_ONE_OPTIONS, CSR_OPTIONS, commandLineOptions } from "../lib/command_line.mts"
 import { DEFAULT_USER_AGENT, setSystemSettings } from "../lib/globals.mts"
@@ -20,7 +20,7 @@ import { HasProperty } from "../lib/utils.mts"
 import { createServices } from "../lib/services.mts"
 import { createApp } from "../lib/app.mts"
 import { Default_SLEPR } from "../lib/data_locations.mts"
-import { configureFetchPolicy, safeFetch, setDocumentRevision, stopAllValidations, ValidationScope } from "../lib/safe_fetch.mts"
+import { currentFetchPolicy, configureFetchPolicy, safeFetch, setDocumentRevision, stopAllValidations, ValidationScope } from "../lib/safe_fetch.mts"
 import { html, join as joinHTML, raw, text } from "../lib/html.mts"
 import { PAGE_ASSETS } from "../lib/ui.mts"
 import { Script, runInNewContext } from "node:vm"
@@ -4388,5 +4388,72 @@ describe("Slow images", () => {
 		const config = loadConfig({ ...defaults, image_timeout_ms: 15000 })
 		assert.equal(config.fetch.imageTimeoutMs, 15000)
 		assert.throws(() => loadConfig({ ...defaults, image_timeout_ms: 0 }), (e: unknown) => e instanceof ConfigError && /fetch\.imageTimeoutMs must be a positive whole number/.test((e as Error).message))
+	})
+})
+
+// traversal.maxDocuments of the configuration files can be "unlimited", as a request's max_traversal can, but not
+// traversal.maxDepth: a traversal goes at most about 6 levels deep (dvb-i-tools #194)
+describe("An unlimited number of documents in the configuration", () => {
+	const folder = mkdtempSync(join(tmpdir(), "dvbi-unlimited-"))
+	after(() => {
+		rmSync(folder, { recursive: true, force: true })
+		configureFetchPolicy({ maxTraversalDocuments: 100 })
+	})
+	let n = 0
+	const local = (traversal: unknown) => {
+		const name = join(folder, `local-${++n}.json`)
+		writeFileSync(name, JSON.stringify({ traversal }))
+		return name
+	}
+	const NONE = join(folder, "none.json")
+	const problems = (traversal: unknown) => {
+		try {
+			serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, local(traversal))
+		} catch (e) {
+			assert.ok(e instanceof ConfigError)
+			return (e as Error).message.split("\n").slice(1).map((line) => line.trim())
+		}
+		return []
+	}
+	test("legitimate: maxDocuments unlimited, or a whole number", () => {
+		assert.deepEqual(problems({ allowed: true, maxDocuments: "unlimited" }), [])
+		assert.deepEqual(problems({ maxDocuments: 1 }), [])
+	})
+	test("invalid: other text, 0 or a negative number for maxDocuments", () => {
+		for (const value of ["lots", "Unlimited", 0, -1, 2.5]) assert.deepEqual(problems({ maxDocuments: value }), ['traversal.maxDocuments must be a positive whole number or "unlimited"'], String(value))
+	})
+	test("invalid: maxDepth is never unlimited", () => assert.deepEqual(problems({ maxDepth: "unlimited" }), ["traversal.maxDepth must be a positive whole number"]))
+	test("the configuration and the fetch policy have no limit", () => {
+		const config = loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, local({ maxDocuments: "unlimited" })) })
+		assert.equal(config.traversal.maxDocuments, Infinity)
+		assert.equal(loadConfig({ ...defaults }).traversal.maxDocuments, 100, "100 by default")
+		assert.equal(runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, [])["traversal.maxDocuments"], "unlimited", "/stats")
+		applyFetchPolicy(config)
+		try {
+			assert.equal(currentFetchPolicy().maxTraversalDocuments, Infinity)
+		} finally {
+			configureFetchPolicy({ maxTraversalDocuments: 100 })
+		}
+	})
+	test("the /check form shows unlimited, and submitting it unchanged validates", async () => {
+		const config = loadConfig({ ...defaults, allow_traversal: true, nopl: true, nocg: true, noslr: true, noait: true, nocsr: true })
+		const app = createServer(createApp(config, createServices(config)))
+		await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
+		configureFetchPolicy({ maxTraversalDocuments: Infinity })
+		try {
+			const base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
+			const form = await (await fetch(`${base}/check`)).text()
+			const field = form.match(/<input type="text" id="maxTraversal"[^>]*>/)?.[0] ?? ""
+			assert.ok(field.includes('value="unlimited"') && !form.includes("Infinity"), field)
+			const body = new FormData()
+			for (const [k, v] of Object.entries({ testtype: "sl", doclocation: "file", traverse: "on", maxTraversal: "unlimited", images: "no" })) body.append(k, v)
+			body.append("XMLfile", new Blob([readFileSync(join(import.meta.dirname, "test-002", "SAT-IPr8.xml"))], { type: "application/xml" }), "sl.xml")
+			const page = await (await fetch(`${base}/check`, { method: "POST", body })).text()
+			assert.ok(!page.includes("the maximum number of documents to traverse must be"), "accepted")
+			assert.ok(page.includes('class="results-head"'), "validated")
+		} finally {
+			configureFetchPolicy({ maxTraversalDocuments: 100 })
+			app.close()
+		}
 	})
 })
