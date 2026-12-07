@@ -817,6 +817,8 @@ describe("Web application", () => {
 				assert.ok(page.includes("Suppressed by the market Germany (DE)"))
 				assert.ok(page.includes('href="#suppressed"><span class="n">1</span><span class="label">suppressed by the market</span>'), "and its count")
 				assert.ok(page.includes("Suppressed AIT006a"), "marked as suppressed in the listing")
+				// long lines of the listing wrap, unless the checkbox directly before it (which the stylesheet reads) is cleared (dvb-i-tools #205)
+				assert.match(page, /<div class="listing-options"><label><input type="checkbox" id="wrapLines" checked>Wrap long lines<\/label><\/div><pre class="listing"><span id="line-1"/)
 				const json = JSON.parse(await post("/validate_ait_json"))
 				assert.equal(json.suppressed, 1)
 				assert.ok(!(await (await fetch(`${server}/validate_ait?role=linked`, { method: "POST", body: OLD, headers: { "Content-Type": "application/xml" } })).text()).includes('id="suppressed"'), "nothing suppressed without the market")
