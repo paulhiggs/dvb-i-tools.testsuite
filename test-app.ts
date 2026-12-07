@@ -33,6 +33,8 @@ import { boxSetFormat, boxSetRequest, withBoxSetFormat } from "../lib/box_set_fo
 import { IMAGE_VARIANTS, isImageVariant, urlImageVariant, withImageVariant, withoutImageVariant } from "../lib/image_variants.mts"
 import { imageChecking, imageVariantOf } from "../lib/routes/request_handling.mts"
 import { measurePixels } from "../lib/image_pixels.mts"
+import { requestedWidth } from "../lib/image_validator.mts"
+import { imageCharacteristics, type ImageDetails } from "../lib/image_details.mts"
 import { jsonResult } from "../lib/json_results.mts"
 import { MARKET_DEFAULTS, MarketsError, NOT_OVERRIDABLE, addMarkets, definedMarkets, findMarket, marketSettings, marketSeverity, parseMarkets } from "../lib/markets.mts"
 import { describeMarket } from "../lib/market_description.mts"
@@ -72,7 +74,7 @@ function testPNG(width: number, height: number, noise = false, alpha = true): Bu
 
 // the command line options as all-in-one.ts gives them by default
 const defaults = {
-	nosl: false, nopl: false, nocg: false, noslr: false, noait: false, nocsr: false,
+	nosl: false, nopl: false, nocg: false, noslr: false, noait: false, noimage: false, nocsr: false,
 	CSRfile: Default_SLEPR.file, urls: false, SLRmode: "default",
 	workers: 0, port: 0, sport: 0, allow_traversal: false, spam_blocker: false,
 }
@@ -83,7 +85,7 @@ describe("Web application", () => {
 		const rejects = (options: Record<string, unknown>, message: RegExp) =>
 			assert.throws(() => loadConfig({ ...defaults, ...options }), (e: unknown) => e instanceof ConfigError && message.test((e as Error).message))
 
-		test("nothing enabled", () => rejects({ nosl: true, nopl: true, nocg: true, noslr: true, noait: true, nocsr: true }, /nothing to do/))
+		test("nothing enabled", () => rejects({ nosl: true, nopl: true, nocg: true, noslr: true, noait: true, noimage: true, nocsr: true }, /nothing to do/))
 		test("invalid CORS mode", () => rejects({ CORSmode: "sideways" }, /CORSmode must be/))
 		test("invalid fetch_concurrency", () => rejects({ fetch_concurrency: NaN }, /fetch_concurrency must be a positive whole number/))
 		test("invalid fetch_per_host", () => rejects({ fetch_per_host: NaN }, /fetch_per_host must be a positive whole number/))
@@ -175,7 +177,7 @@ describe("Web application", () => {
 		test("a flag given on the command line without a value is true, and a feature turned off is its --no option", () => {
 			const options = serverOptions(ALL_IN_ONE_SETTINGS, { allow_private_fetch: null }, NONE, file({ features: { cg: false } }))
 			assert.deepEqual([options.allow_private_fetch, options.nocg, options.nosl], [true, true, false])
-			assert.deepEqual(loadConfig(options).features, { sl: true, pl: true, cg: false, slr: true, ait: true, csr: true })
+			assert.deepEqual(loadConfig(options).features, { sl: true, pl: true, cg: false, slr: true, ait: true, image: true, csr: true })
 		})
 		test("a relative file name is relative to the folder of its configuration file", () => {
 			const options = serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ slr: { file: "registry.xml" }, server: { tls: { key: "../keys/server.key" } } }, "deployment"))
@@ -261,7 +263,7 @@ describe("Web application", () => {
 			assert.deepEqual(endpointsOf({ spamBlocker: { enabled: true, endpoints: [], additionalEndpoints: ["/here", "/there*"] } }), ["/here", "/there*"], "the coded list cleared")
 			assert.deepEqual(endpointsOf({ spamBlocker: { enabled: true, endpoints: ["/a"], additionalEndpoints: ["/b", "/a"] } }), ["/a", "/b"], "each once")
 			assert.deepEqual(endpointsOf({ spamBlocker: { enabled: true, additionalEndpoints: [] } }, { spamBlocker: { additionalEndpoints: ["/local"] } }), [...DEFAULT_SPAM_ENDPOINTS, "/local"], "the local file's additions, over the repository's file")
-			assert.deepEqual(problemsOf({ spamBlocker: { additionalEndpoints: ["/stats"] } }), ['spamBlocker.additionalEndpoints has paths that cannot be given: "/stats" would block "/stats", a path of the validator'])
+			assert.deepEqual(problemsOf({ spamBlocker: { additionalEndpoints: ["/stats"] } }), ['spamBlocker.additionalEndpoints has paths that cannot be given: "/stats" would block "/stats", a path of the validator or one that legitimate clients ask for'])
 		})
 		test("the command line of each server", () => {
 			const files = { repository: ALL_IN_ONE_CONFIG, local: file({ server: { httpPort: 4100 }, fetch: { userAgent: "from the local file" } }) }
@@ -2805,7 +2807,7 @@ describe("Image variants", () => {
 		})
 		test("the /check form takes the variant from the URL", async () => {
 			const form = await (await fetch(`${base}/check`)).text()
-			assert.ok(!form.includes("imageVariant"), "the form does not ask for it")
+			assert.ok(form.split('name="imageVariant"').length == 2 && /<div class="choice image-options"><label class="choice-label" for="imageVariant">/.test(form), "the form only asks for it for an image (#203)")
 			requested.length = 0
 			const body = new URLSearchParams({ testtype: "sl", doclocation: "url", XMLurl: `${docs}/sl.xml?image_variant=16x9_colour_dark`, images: "no" })
 			const page = await (await fetch(`${base}/check`, { method: "POST", body })).text()
@@ -4743,6 +4745,27 @@ describe("Spam blocker (dvb-i-tools #198)", () => {
 		assert.match(endpointProblem("/a*b")!, /may only have "\*" at its end/)
 		assert.equal(endpointProblem("/check/old"), undefined, "a path below one of the validator's is not one of them")
 	})
+	test("robots.txt keeps crawlers from the endpoints, and is never a spam endpoint", async () => {
+		const config = loadConfig({ ...defaults, spam_blocker: true, nopl: true, nocg: true, noslr: true, noait: true })
+		const app = createServer(createApp(config, createServices(config)))
+		await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
+		try {
+			const response = await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/robots.txt`)
+			assert.equal(response.status, 200)
+			assert.match(response.headers.get("Content-Type") ?? "", /^text\/plain/)
+			const lines = (await response.text()).trimEnd().split("\n")
+			assert.equal(lines[0], "User-agent: *")
+			const disallowed = lines.slice(1).map((line) => /^Disallow: (\/.+)$/.exec(line)?.[1])
+			const refused = (path: string) => disallowed.some((prefix) => path.startsWith(prefix!))
+			for (const path of ["/check", "/validate_sl", "/validate_image_json", "/query", "/reload", "/stats", "/langs"]) assert.ok(refused(path), path)
+			for (const path of ["/", "/markets", "/favicon.ico"]) assert.ok(!refused(path), path)
+		} finally {
+			app.closeAllConnections()
+			app.close()
+		}
+		for (const endpoint of ["/robots.txt", "/robots*", "/sitemap.xml", "/healthz", "/.well-known/*"]) assert.match(endpointProblem(endpoint) ?? "", /legitimate clients/, endpoint)
+		assert.equal(endpointProblem("/robots"), undefined)
+	})
 	test("the configuration file refuses a validator path, and the removed settings", () => {
 		const read = (content: unknown) => {
 			const name = join(folder, `config-${++n}.json`)
@@ -4755,7 +4778,7 @@ describe("Spam blocker (dvb-i-tools #198)", () => {
 				return (e as Error).message.split("\n").slice(1).map((line) => line.trim())
 			}
 		}
-		assert.deepEqual(read({ spamBlocker: { endpoints: ["/wp-*", "/check*"] } }), ['spamBlocker.endpoints has paths that cannot be given: "/check*" would block "/check", a path of the validator'])
+		assert.deepEqual(read({ spamBlocker: { endpoints: ["/wp-*", "/check*"] } }), ['spamBlocker.endpoints has paths that cannot be given: "/check*" would block "/check", a path of the validator or one that legitimate clients ask for'])
 		assert.deepEqual(read({ spamBlocker: { protocol: "http", redirections: ["192.0.2.1"] } }), [
 			"spamBlocker.protocol is no longer a setting: the spam blocker no longer redirects: it bans the host (issue #198)",
 			"spamBlocker.redirections is no longer a setting: the spam blocker no longer redirects: it bans the host (issue #198)",
@@ -4873,6 +4896,351 @@ describe("Spam blocker (dvb-i-tools #198)", () => {
 			assert.ok(!page.includes("192.0.2.60"), "no host is shown")
 		} finally {
 			app.close()
+		}
+	})
+})
+
+// an image validated on its own (/validate_image and /check), and the details of the images of a document (dvb-i-tools #203)
+describe("Validation of an image", () => {
+	// the images server: /logo.png is 320x180 and scales with w, up to its own width (400 above it)
+	const requests: string[] = []
+	const images = createServer((req, res) => {
+		requests.push(req.url ?? "")
+		const url = new URL(req.url ?? "", "http://localhost")
+		const w = url.searchParams.get("w")
+		const send = (content: Buffer | string, type = "image/png", status = 200) => {
+			res.writeHead(status, { "Content-Type": type, "Cache-Control": "max-age=60" })
+			res.end(content)
+		}
+		switch (url.pathname) {
+			case "/logo.png": {
+				const width = w && /^\d+$/.test(w) && Number(w) > 0 ? Number(w) : 320
+				return width > 320 ? send("too wide", "text/plain", 400) : send(testPNG(width, Math.round((width * 180) / 320)))
+			}
+			case "/fixed.png": // ignores w
+				return send(testPNG(320, 180))
+			case "/squashed.png": // scales, but not the height
+				return send(testPNG(w ? Number(w) : 320, 180))
+			case "/only-scaled.png": // has no image without w
+				return w ? send(testPNG(Number(w), 90)) : send("none", "text/plain", 404)
+			case "/redirect.png":
+				res.writeHead(302, { Location: "/logo.png" })
+				return res.end()
+			case "/wide.png":
+				return send(testPNG(400, 225))
+			case "/image.gif":
+				return send(Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64"), "image/gif")
+			case "/text.png":
+				return send("not an image")
+			case "/sl.xml":
+				return send(list(), "application/xml")
+			default:
+				return send("not found", "text/plain", 404)
+		}
+	})
+	const INLINE = `data:image/png;base64,${testPNG(16, 9).toString("base64")}`
+	const material = (image: string) => `<RelatedMaterial><tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/><tva:MediaLocator><tva:MediaUri contentType="image/png">${image}</tva:MediaUri></tva:MediaLocator></RelatedMaterial>`
+	const service = (n: number, image: string) => `<Service version="1"><UniqueIdentifier>tag:dvb.org,2026:image-${n}</UniqueIdentifier><ServiceName>Test ${n}</ServiceName><ProviderName>Regression Test</ProviderName>
+${material(image)}</Service>`
+	const list = () => `<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList id="tag:dvb.org,2026:images" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" xml:lang="en">
+<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion><Name>Images</Name><ProviderName>Regression Test</ProviderName>
+${service(1, `${source}/logo.png`)}
+${service(2, `${source}/logo.png`)}
+${service(3, INLINE)}
+${service(4, `${source}/missing.png`)}
+</ServiceList>`
+
+	let app: Server, base = "", source = ""
+	before(async () => {
+		const config = loadConfig({ ...defaults, nopl: true, nocsr: true, allow_private_fetch: true })
+		applyFetchPolicy(config)
+		app = createServer(createApp(config, createServices(config)))
+		await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
+		await new Promise<void>((resolve) => images.listen(0, "127.0.0.1", resolve))
+		base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
+		source = `http://127.0.0.1:${(images.address() as AddressInfo).port}`
+	})
+	after(() => {
+		for (const server of [app, images]) {
+			server.closeAllConnections()
+			server.close()
+		}
+		configureFetchPolicy({ allowPrivateAddresses: false, checkImages: false })
+	})
+	type Result = { errors?: { code: string }[]; warnings?: { code: string }[]; informationals?: { code: string }[]; images?: ImageDetails[]; parseErr?: string[]; market?: { id: string } }
+	const query = (path: string, parameters: Record<string, string>) => `${base}${path}?${new URLSearchParams(parameters)}`
+	const validate = async (image: string, parameters: Record<string, string> = {}) => {
+		const response = await fetch(query("/validate_image_json", { url: image.startsWith("/") ? `${source}${image}` : image, results: "all", ...parameters }))
+		const result = { ...((await response.json()) as { parseErr?: string[]; errs: Result }).errs }
+		return { status: response.status, result, codes: [...(result.errors ?? []), ...(result.warnings ?? []), ...(result.informationals ?? [])].map((e) => e.code).sort() }
+	}
+	const gives = async (image: string, parameters: Record<string, string>, codes: string[]) => {
+		const outcome = await validate(image, parameters)
+		assert.equal(outcome.status, 200, JSON.stringify(outcome.result.parseErr))
+		assert.deepEqual(outcome.codes, codes)
+		return outcome.result
+	}
+
+	test("the width that a URL requests", () => {
+		const of = (q: string) => requestedWidth(`https://example.com/i.png${q}`)
+		assert.deepEqual(of(""), {})
+		assert.deepEqual(of("?W=5&width=3"), {}, "other parameters")
+		assert.deepEqual(of("?w=1"), { width: 1 })
+		assert.deepEqual(of("?a=b&w=160"), { width: 160 })
+		for (const value of ["", "0", "-1", "1.5", "160px", "abc", "016", "99999999999999999999"]) assert.deepEqual(of(`?w=${value}`), { invalid: value }, value)
+		assert.deepEqual(of("?w=1&w=2"), { invalid: "1, 2" })
+	})
+	test("the shape of an image is within 1% of one of table 8", () => {
+		const shape = (width: number, height: number) => imageCharacteristics({ format: "png", width, height }).shape
+		assert.deepEqual([shape(320, 180), shape(100, 100), shape(400, 300), shape(200, 300)], ["16:9", "1:1", "4:3", "2:3"])
+		assert.equal(shape(1009, 1000), "1:1")
+		assert.equal(shape(1011, 1000), undefined)
+		assert.equal(imageCharacteristics({ format: "unknown" }).aspectRatio, undefined)
+		assert.equal(imageCharacteristics({ format: "png", width: 10, height: 0 }).aspectRatio, undefined)
+	})
+
+	describe("JSON", () => {
+		test("a valid image: no findings, and its characteristics", async () => {
+			const { images: details } = await gives("/logo.png", {}, [])
+			assert.equal(details?.length, 1)
+			const { url, response, image, scaled, pixels } = details![0]
+			assert.equal(url, `${source}/logo.png`)
+			assert.deepEqual([response?.status, response?.contentType, response?.cacheControl, response?.finalUrl], [200, "image/png", "max-age=60", url])
+			assert.deepEqual([image?.format, image?.width, image?.height, image?.aspectRatio, image?.shape, image?.transparency, image?.bitsPerComponent], ["png", 320, 180, 1.778, "16:9", true, 8])
+			assert.equal(image?.size, testPNG(320, 180).length)
+			assert.deepEqual([scaled, pixels], [undefined, undefined], "not asked for")
+		})
+		test("the summary results have the details too", async () => {
+			const response = await fetch(query("/validate_image_json", { url: `${source}/logo.png` }))
+			assert.equal(((await response.json()) as Result).images?.[0].image?.width, 320)
+		})
+		test("where a redirected image came from", async () => {
+			const result = await gives("/redirect.png", {}, [])
+			assert.equal(result.images?.[0].response?.finalUrl, `${source}/logo.png`)
+		})
+		test("an image that is missing, not an image, or not permitted", async () => {
+			const missing = await gives("/missing.png", {}, ["IMG002"])
+			assert.equal(missing.images?.[0].response?.status, 404)
+			await gives("/text.png", {}, ["IMG004"])
+			assert.equal((await gives("/image.gif", {}, ["IMG006"])).images?.[0].image?.format, "gif")
+		})
+		test("the content type it is signalled with", async () => {
+			await gives("/logo.png", { contentType: "image/png" }, [])
+			await gives("/logo.png", { contentType: "image/jpeg" }, ["IMG003", "IMG005"])
+		})
+		test("the image variant it is for", async () => {
+			await gives("/logo.png", { image_variant: "16x9_white" }, [])
+			await gives("/logo.png", { image_variant: "square_colour" }, ["IMV004"])
+			// a half transparent grey image, with the colour checks
+			const { images: details } = await gives("/logo.png", { image_variant: "16x9_white", images: "colour" }, ["IMV006", "IMV007"])
+			assert.ok(details?.[0].pixels?.readable)
+		})
+
+		describe("the width of its URL (w)", () => {
+			test("the image has the width requested", async () => {
+				const result = await gives("/logo.png?w=160", {}, [])
+				assert.deepEqual([result.images?.length, result.images?.[0].image?.width], [1, 160])
+				await gives("/logo.png?w=320", {}, []) // the largest
+				await gives("/logo.png?w=1", {}, [])
+			})
+			test("another width is returned", async () => void (await gives("/fixed.png?w=160", {}, ["IMG010"])))
+			test("a width the server does not support", async () => void (await gives("/logo.png?w=321", {}, ["IMG011"])))
+			test("a width that is not a positive whole number is reported, and the image is still requested", async () => {
+				for (const w of ["w=0", "w=abc", "w=", "w=1&w=2"]) {
+					const result = await gives(`/fixed.png?${w}`, {}, ["IMG017"])
+					assert.equal(result.images?.[0].image?.width, 320)
+					assert.equal(requests.at(-1), `/fixed.png?${w}`)
+				}
+			})
+			test("the other parameters of the URL are sent as they are", async () => {
+				await gives("/logo.png?b=%2F&w=160&a=x+y", {}, [])
+				assert.equal(requests.at(-1), "/logo.png?b=%2F&w=160&a=x+y")
+			})
+		})
+
+		describe("scaling", () => {
+			test("without w, the image is also requested at half its width", async () => {
+				const result = await gives("/logo.png", { images: "scaled" }, [])
+				assert.deepEqual([result.images?.length, result.images?.[0].scaled?.requestedWidth, result.images?.[0].scaled?.image?.width], [1, 160, 160])
+				await gives("/fixed.png", { images: "scaled" }, ["IMG010"])
+			})
+			test("with w, the image is also requested without it, and the aspect ratios compared", async () => {
+				const result = await gives("/logo.png?a=1&w=160", { images: "scaled" }, [])
+				assert.equal(requests.at(-1), "/logo.png?a=1")
+				assert.deepEqual(result.images?.map((i) => i.image?.width), [160, 320])
+				await gives("/squashed.png?w=160", { images: "scaled" }, ["IMG012"])
+				await gives("/squashed.png?w=160", {}, []) // not compared
+				await gives("/fixed.png?w=160", { images: "scaled" }, ["IMG010"])
+			})
+			test("the image without w is not available", async () => void (await gives("/only-scaled.png?w=160", { images: "scaled" }, ["IMG011"])))
+		})
+
+		describe("for a market", () => {
+			test("the size of the kind of image", async () => {
+				const result = await gives("/logo.png", { market: "DE", kind: "serviceLogo" }, [])
+				assert.equal(result.market?.id, "DE")
+				await gives("/wide.png", { market: "DE", kind: "serviceLogo" }, ["IMG020"])
+				for (const kind of ["contentGuideSourceLogo", "serviceListLogo"]) await gives("/wide.png", { market: "de", kind }, ["IMG022"]) // kinds without a size
+				await gives("/wide.png", { variants: "DE", kind: "serviceLogo" }, ["IMG020"]) // the deprecated name
+			})
+			test("no size is checked without a market", async () => void (await gives("/wide.png", { kind: "serviceLogo" }, [])))
+			test("without the kind, the result says that the size is not checked", async () => void (await gives("/wide.png", { market: "DE" }, ["IMG022"])))
+			test("nor is the size of an image requested at another width", async () => void (await gives("/logo.png?w=160", { market: "DE", kind: "serviceLogo" }, ["IMG022"])))
+		})
+
+		describe("refused requests", () => {
+			const refused = async (parameters: string, message: RegExp) => {
+				const before = requests.length
+				const response = await fetch(`${base}/validate_image_json${parameters}`)
+				assert.equal(response.status, 400, parameters)
+				assert.match(((await response.json()) as Result).parseErr?.join() ?? "", message)
+				assert.equal(requests.length, before, "nothing is retrieved")
+			}
+			test("the url", async () => {
+				await refused("", /not specified/)
+				await refused("?url=", /not specified/)
+				await refused("?url=ftp://example.com/a.png", /must be an http/)
+				await refused(`?url=${encodeURIComponent(INLINE)}`, /must be an http/)
+				await refused(`?url=${source}/logo.png&url=${source}/logo.png`, /more than once/)
+			})
+			test("a url that is not percent-encoded", async () => void (await refused(`?url=${source}/logo.png?a=1&w=160`, /percent-encode/)))
+			test("the options", async () => {
+				const url = `?url=${source}/logo.png`
+				await refused(`${url}&kind=logo`, /not a kind of image/)
+				await refused(`${url}&image_variant=round`, /table 8/)
+				await refused(`${url}&contentType=text/html`, /not an image media type/)
+				await refused(`${url}&images=no`, /images must be one of/)
+				await refused(`${url}&market=XX`, /is not defined/)
+			})
+			test("only GET", async () => {
+				for (const path of ["/validate_image", "/validate_image_json"]) {
+					const response = await fetch(`${base}${path}?url=${source}/logo.png`, { method: "POST", body: "x" })
+					assert.deepEqual([response.status, response.headers.get("Allow")], [405, "GET"])
+				}
+			})
+		})
+	})
+
+	describe("HTML", () => {
+		test("the characteristics and the findings", async () => {
+			const response = await fetch(query("/validate_image", { url: `${source}/wide.png`, market: "DE", kind: "serviceLogo", images: "scaled-colour" }))
+			const page = await response.text()
+			assert.equal(response.status, 200)
+			for (const shown of ["400 × 225", "1.778 (16:9)", "PNG", "IMG020", "Transparent pixels", "Requested at width 200", "max-age=60"]) assert.ok(page.includes(shown), shown)
+		})
+		test("a URL is escaped", async () => {
+			const page = await (await fetch(query("/validate_image", { url: `${source}/"><script>x</script>` }))).text()
+			assert.ok(!page.includes("<script>x"))
+		})
+		const check = async (fields: Record<string, string>, file?: string | Buffer<ArrayBuffer>) => {
+			const form = new FormData()
+			for (const [name, value] of Object.entries({ testtype: "image", doclocation: "url", ...fields })) form.append(name, value)
+			if (file) form.append("XMLfile", new Blob([file]), "logo.png")
+			return (await fetch(`${base}/check`, { method: "POST", body: form })).text()
+		}
+		test("the form has the image choice and its options", async () => {
+			const page = await (await fetch(`${base}/check`)).text()
+			for (const id of ["radImage", "kind-serviceLogo", "imageVariant", "contentType", "cbImageDetails"]) assert.ok(page.includes(`id="${id}"`), id)
+		})
+		test("an image on the form, which keeps its choices", async () => {
+			const page = await check({ XMLurl: `${source}/wide.png`, market: "DE", imageKind: "serviceLogo", imageVariant: "square_colour", contentType: "image/png", images: "no" })
+			for (const shown of ["400 × 225", "IMG020", "IMV004", 'id="radImage" checked', 'id="kind-serviceLogo" checked', '<option value="square_colour" selected>', '<option value="image/png" selected>']) assert.ok(page.includes(shown), shown)
+		})
+		test("values that are not valid are refused", async () => {
+			assert.ok((await check({}, "x")).includes("URL not specified"))
+			assert.ok((await check({ doclocation: "file" })).includes("File not provided"))
+			assert.ok((await check({ doclocation: "file", imageKind: "logo" }, "x")).includes("not a kind of image"))
+			assert.ok((await check({ doclocation: "file", requestedFrom: "logo.png" }, "x")).includes("must be an http"))
+			assert.ok((await check({ XMLurl: `${source}/logo.png`, imageKind: "logo" })).includes("not a kind of image"))
+			assert.ok((await check({ XMLurl: "file:///logo.png" })).includes("must be an http"))
+		})
+		describe("an uploaded image", () => {
+			const png = (width: number, height: number) => Buffer.from(testPNG(width, height))
+			const upload = async (content: string | Buffer<ArrayBuffer>, fields: Record<string, string> = {}) => {
+				const before = requests.length
+				const page = await check({ doclocation: "file", ...fields }, content)
+				assert.equal(requests.length, before, "nothing is retrieved")
+				return { page, codes: [...new Set(page.match(/IM[GV]0\d\d/g) ?? [])].sort() }
+			}
+			test("a valid image, with its characteristics", async () => {
+				const { page, codes } = await upload(png(320, 180), { contentType: "image/png", market: "DE", imageKind: "serviceLogo", imageVariant: "16x9_white" })
+				assert.deepEqual(codes, [])
+				for (const shown of ["logo.png", "320 × 180", "1.778 (16:9)", `${png(320, 180).length} bytes`, 'id="radFile" checked']) assert.ok(page.includes(shown), shown)
+			})
+			test("its type, size, shape and colours", async () => {
+				assert.deepEqual((await upload(png(321, 180), { contentType: "image/jpeg", market: "DE", imageKind: "serviceLogo" })).codes, ["IMG005", "IMG020"])
+				assert.deepEqual((await upload(png(320, 180), { market: "DE" })).codes, ["IMG022"])
+				// a large picture as a service list logo, which the market has no size for: the result says so
+				const large = await upload(png(2000, 1500), { market: "DE", imageKind: "serviceListLogo" })
+				assert.deepEqual(large.codes, ["IMG022"])
+				assert.ok(large.page.includes("the market has no size for a service list logo: the market has sizes for a service logo and a promotional still image"))
+				// and one above the file size of a service logo
+				assert.deepEqual((await upload(Buffer.from(testPNG(320, 180, true)), { market: "DE", imageKind: "serviceLogo" })).codes, ["IMG021"])
+				const { page, codes } = await upload(png(100, 100), { imageVariant: "16x9_white", images: "colour" })
+				assert.deepEqual(codes, ["IMV004", "IMV006", "IMV007"])
+				assert.ok(page.includes("Transparent pixels"))
+			})
+			test("a file that is not an image, or is empty", async () => {
+				assert.deepEqual((await upload("not an image")).codes, ["IMG004"])
+				assert.ok((await upload("")).page.includes("File not provided"))
+			})
+			test("the width of the URL it was requested from", async () => {
+				const from = (q: string) => ({ requestedFrom: `${source}/logo.png${q}` })
+				assert.deepEqual((await upload(png(160, 90), from("?w=160"))).codes, [])
+				assert.deepEqual((await upload(png(161, 90), from("?w=160"))).codes, ["IMG010"])
+				assert.deepEqual((await upload(png(160, 90), from("?w=0"))).codes, ["IMG017"])
+				assert.deepEqual((await upload(png(160, 90), from(""))).codes, [])
+			})
+			test("the scaling cannot be checked", async () => assert.deepEqual((await upload(png(320, 180), { images: "scaled" })).codes, ["IMG023"]))
+		})
+		test("the images of a document, only when they are asked for", async () => {
+			const fields = { testtype: "sl", XMLurl: `${source}/sl.xml` }
+			assert.ok(!(await check(fields)).includes('id="images"'))
+			const page = await check({ ...fields, imageDetails: "on" })
+			assert.ok(page.includes('id="images"') && page.includes("320 × 180") && page.includes("inline image") && page.includes('id="cbImageDetails" name="imageDetails" checked'))
+			// the line of an image is the one in the listing
+			const line = /<a href="#(line-\d+)">/.exec(page.split('id="images"')[1])?.[1]
+			assert.ok(page.split(`<span id="${line}"`)[1]?.split("</span>")[0].includes("/logo.png"), line)
+			assert.ok(!(await (await fetch(query("/validate_sl", { url: fields.XMLurl }))).text()).includes('id="images"'))
+			assert.ok((await (await fetch(query("/validate_sl", { url: fields.XMLurl, image_details: "true" }))).text()).includes('id="images"'))
+		})
+		test("the statistics", async () => assert.match(await (await fetch(`${base}/stats`)).text(), /Image/))
+	})
+
+	describe("the details of the images of a document, in JSON", () => {
+		const sl = async (parameters: Record<string, string> = {}) => (await (await fetch(query("/validate_sl_json", { url: `${source}/sl.xml`, ...parameters }))).json()) as Result
+		test("each image once, with where it is", async () => {
+			const { images: details } = await sl()
+			assert.equal(details?.length, 3)
+			const of = (path: string) => details!.find((i) => i.url == `${source}${path}`)
+			assert.deepEqual([of("/logo.png")?.image?.width, of("/logo.png")?.document], [320, undefined])
+			assert.deepEqual([of("/missing.png")?.response?.status, of("/missing.png")?.image], [404, undefined])
+			const inline = details!.find((i) => i.inline)
+			assert.deepEqual([inline?.url, inline?.image?.width, inline?.response], [undefined, 16, undefined])
+			assert.ok(of("/logo.png")!.line! < inline!.line! && inline!.line! < of("/missing.png")!.line!, "the lines")
+			assert.ok(!JSON.stringify(details).includes("base64"), "no content")
+		})
+		test("with the scaling and colour checks", async () => {
+			const { images: details } = await sl({ images: "scaled-colour" })
+			const logo = details!.find((i) => i.url == `${source}/logo.png`)
+			assert.ok(logo?.pixels?.readable && logo.scaled?.image?.width == 160)
+			assert.ok(details!.find((i) => i.inline)?.pixels?.readable)
+		})
+		test("none when the images are not checked", async () => assert.equal((await sl({ images: "no" })).images, undefined))
+	})
+
+	test("a server with --noimage", async () => {
+		const config = loadConfig({ ...defaults, nopl: true, nocg: true, noslr: true, nocsr: true, noimage: true })
+		const server = createServer(createApp(config, createServices(config)))
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+		const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+		try {
+			assert.equal((await fetch(`${address}/validate_image?url=${source}/logo.png`)).status, 404)
+			assert.ok(!(await (await fetch(`${address}/check`)).text()).includes('id="radImage"'))
+		} finally {
+			server.closeAllConnections()
+			server.close()
 		}
 	})
 })
