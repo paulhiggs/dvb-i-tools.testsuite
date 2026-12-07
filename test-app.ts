@@ -1055,7 +1055,7 @@ describe("Web application", () => {
 			assert.equal((html.match(/<tr class="s-[a-z]+ d1"/g) ?? []).length, counts.requested)
 		})
 		// the market of the validation is shown in the live view, as in the final results (dvb-i-tools #119). The German market
-		// permits only A177r6, so the service list is the r6 SAT-IP example
+		// permits A177r6 and later: the service list is the r6 SAT-IP example
 		test("the root event has the market of the validation", async () => {
 			const r6 = readFileSync(join(import.meta.dirname, "test-002", "SAT-IPr6.xml"), "utf-8")
 			const r6URL = (await start((_req, res) => { res.setHeader("Content-Type", "application/xml"); res.end(r6) })) + "/sl.xml"
@@ -1128,20 +1128,31 @@ describe("Web application", () => {
 			assert.equal(findMarket(" DE "), findMarket("DE"))
 			assert.equal(findMarket("IT"), undefined)
 		})
-		test("the German market: only A177r6, with 7 days of schedule and its own schemas", () => {
+		test("the German market: A177r6 and later, with 7 days of schedule, and its own schemas for A177r6", () => {
 			const de = findMarket("DE")!
-			assert.deepEqual(de.permitted, [A177Revision.r6])
+			assert.deepEqual(de.permitted, [A177Revision.r6, A177Revision.r7, A177Revision.r8])
 			for (const revision of A177Revision.all) {
 				const settings = de.settings(revision)
 				assert.equal(settings.market, "DE")
-				const r6 = revision == A177Revision.r6
-				assert.equal(de.permits(revision), r6, String(revision))
-				assert.deepEqual(settings.parameters.schedule, r6 ? { daysBefore: 7, daysAfter: 7 } : { daysBefore: 28, daysAfter: 28 }, String(revision))
+				const r6 = revision == A177Revision.r6,
+					permitted = revision >= A177Revision.r6
+				assert.equal(de.permits(revision), permitted, String(revision))
+				assert.deepEqual(settings.parameters.schedule, permitted ? { daysBefore: 7, daysAfter: 7 } : { daysBefore: 28, daysAfter: 28 }, String(revision))
 				assert.equal(settings.schemas.serviceList?.filename.endsWith("dvbi_v6.0+hls+hbbtv-(DE).xsd") ?? false, r6, String(revision))
 				assert.equal(settings.schemas.serviceListRegistry?.filename.endsWith("dvbi_service_list_discovery_v1.6+hls-(DE).xsd") ?? false, r6, String(revision))
 				assert.ok(Object.isFrozen(settings) && Object.isFrozen(settings.parameters.schedule))
 			}
 			assert.deepEqual(de.settings(A177Revision.unknown).parameters.schedule, { daysBefore: 28, daysAfter: 28 }, "a document whose revision is not known has the A177 baseline")
+		})
+		test("the German market says what every MKT code means, with its page of the DTVP profile (dvb-i-tools #139)", () => {
+			const lib = join(import.meta.dirname, "..", "lib")
+			const codes = new Set(["market_checks.mts", "sl_check.mts"].flatMap((f) => [...readFileSync(join(lib, f), "utf8").matchAll(/"(MKT[0-9]{3})"/g)].map((found) => found[1])))
+			const { findings } = findMarket("DE")!
+			assert.deepEqual(Object.keys(findings), [...codes].sort())
+			for (const [code, { clause, url }] of Object.entries(findings)) {
+				const page = clause.match(/^DTVP DVB-I Implementierungsprofil v1\.1\.0 \(3 June 2026\), IT-[0-9]+[:,] .+, page ([0-9]+)$/)?.[1]
+				assert.ok(page && Number(page) <= 42 && url.endsWith(`_CLEAN.pdf#page=${page}`), `${code}: ${clause} ${url}`)
+			}
 		})
 		test("without a market the settings are those of A177", () => {
 			assert.equal(marketSettings(undefined, A177Revision.r6), MARKET_DEFAULTS)
@@ -1180,6 +1191,34 @@ describe("Web application", () => {
 					`${at}: reference 1: url must be an http(s) URL`,
 				])
 				assert.deepEqual(problems(market([{ from: "r8", to: "r8" }], { notes: ["", 3] })), [`${at}: notes must be a list of paragraphs of text`])
+			})
+			// what the codes mean for a market, and the clause of its references that says so (dvb-i-tools #139)
+			test("findings", () => {
+				const references = [{ id: "profile", title: "Profile", url: "https://example.tv/profile.pdf" }]
+				const withFindings = (findings: unknown, refs: unknown = references) => market([{ from: "r8", to: "r8" }], { references: refs, findings })
+				const good = { reference: "profile", clause: "clause 4", description: "What it means." }
+				const [m] = parseMarkets(JSON.stringify(withFindings({ MKT002: { ...good, page: 1 }, MKT003: good })), "test.json")
+				assert.deepEqual(m.findings, {
+					MKT002: { description: "What it means.", clause: "Profile, clause 4, page 1", url: "https://example.tv/profile.pdf#page=1" },
+					MKT003: { description: "What it means.", clause: "Profile, clause 4", url: "https://example.tv/profile.pdf" },
+				})
+				assert.ok(Object.isFrozen(m.findings) && Object.isFrozen(m.findings.MKT002))
+				assert.deepEqual(parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8" }])), "test.json")[0].findings, {}, "none")
+				const at = 'test.json: market "XX"'
+				assert.deepEqual(problems(withFindings([])), [`${at}: findings must be an object`])
+				assert.deepEqual(problems(withFindings({ MKT002: "text" })), [`${at}: finding "MKT002" must be an object`])
+				assert.deepEqual(problems(withFindings({ "MKT*": good })), [`${at}: finding "MKT*" is not a code`])
+				assert.deepEqual(problems(withFindings({ MKT002: { ...good, page: 0 } })), [`${at}: finding "MKT002": page must be a positive whole number`])
+				assert.deepEqual(problems(withFindings({ MKT002: { reference: "other", clause: "", url: "x" } })), [
+					`${at}: finding "MKT002": unknown property "url"`,
+					`${at}: finding "MKT002": reference must be the id of one of the references`,
+					`${at}: finding "MKT002": clause must be given`,
+					`${at}: finding "MKT002": description must be given`,
+				])
+				assert.deepEqual(problems(withFindings({}, [...references, ...references, { ...references[0], id: "" }])), [
+					`${at}: reference 2: the id "profile" is used more than once`,
+					`${at}: reference 3: id must be text`,
+				])
 			})
 			test("a legitimate market, and an empty list", () => {
 				const [m] = parseMarkets(JSON.stringify(market([{ from: "r7", to: "latest", parameters: { schedule: { daysBefore: 1, daysAfter: 2 } } }])), "test.json")
@@ -1412,17 +1451,29 @@ describe("Web application", () => {
 				return errs
 			}
 			test("a revision the market does not permit: only MKT001, and the document is not validated", async () => {
-				for (const revision of ["r5", "r7", "r8"]) {
-					const errs = await validate(list(revision), "DE")
-					assert.deepEqual(errs.errors.map((e) => e.code), ["MKT001"], revision)
-					assert.equal(errs.warnings.length + errs.informationals.length, 0, revision)
-					assert.equal(errs.errors[0].message, `A177${revision} is not permitted for the market DE (permitted: A177r6), so the document is not validated`)
+				const errs = await validate(list("r5"), "DE")
+				assert.deepEqual(errs.errors.map((e) => e.code), ["MKT001"])
+				assert.equal(errs.warnings.length + errs.informationals.length, 0)
+				assert.equal(errs.errors[0].message, "A177r5 is not permitted for the market DE (permitted: A177r6, A177r7, A177r8), so the document is not validated")
+			})
+			test("later revisions are validated, with the rules of the market", async () => {
+				for (const revision of ["r7", "r8"]) {
+					const codes = (await validate(list(revision), "DE")).errors.map((e) => e.code)
+					assert.ok(!codes.includes("MKT001") && codes.includes("MKT002") && codes.includes("MKT013"), `${revision}: ${codes}`)
 				}
+			})
+			// the German schemas of A177r6 allow a DVB-C service instance without a NetworkID, as A177 does from r7
+			test("what the German schemas relax in A177r6 is permitted by the schemas of A177r7", async () => {
+				const r6 = readFileSync(join(import.meta.dirname, "test-016", "DE", "0001r6 tc-62-DE.xml"), "utf8"),
+					r7 = r6.replace('xmlns="urn:dvb:metadata:servicediscovery:2024"', 'xmlns="urn:dvb:metadata:servicediscovery:2025"').replace("servicediscovery-types:2023", "servicediscovery-types:2025")
+				const xsd = async (text: string, market?: string) => (await validate(text, market)).errors.filter((e) => e.code.startsWith("SL005")).length
+				assert.ok((await xsd(r6)) > 0, "not in A177r6 itself")
+				assert.deepEqual([await xsd(r6, "DE"), await xsd(r7, "DE"), await xsd(r7)], [0, 0, 0])
 			})
 			test("the revision the market permits is validated", async () => {
 				// the German testbed document, an A177r6 service list
 				const errs = await validate(readFileSync(join(import.meta.dirname, "test-016", "DE", "0001r6 tc-62-DE.xml"), "utf8"), "DE")
-				// only the market's rules (#139 IT-6): it has no logos, banners, content guide source, DisplayName or broadcast LCN range
+				// only the market's rules (#139 IT-6): it has no logos, banners, content guide source, DisplayName or LCN range
 				assert.deepEqual([...new Set(errs.errors.map((e) => e.code))].sort(), ["MKT002", "MKT008", "MKT010", "MKT011", "MKT013"])
 			})
 			test("without the market, every revision is validated", async () => {
@@ -1441,7 +1492,12 @@ describe("Web application", () => {
 					return errs.errors.map((e) => e.code)
 				}
 				test("TV-Anytime 2024, which A177r6 uses, is validated", async () => assert.ok(!(await codes("r7", "DE")).includes("MKT001")))
-				test("TV-Anytime 2027, which no permitted revision uses, is not", async () => assert.deepEqual(await codes("r8", "DE"), ["MKT001"]))
+				test("TV-Anytime 2027, which A177r8 uses, is validated", async () => assert.ok(!(await codes("r8", "DE")).includes("MKT001")))
+				test("TV-Anytime 2027 is not, for a market that permits no revision that uses it", async () => {
+					addMarkets(parseMarkets(JSON.stringify([{ id: "ONLY-R6", name: "Only A177r6", permitted: ["r6"], revisions: [{ from: "r6", to: "r6" }] }]), "test-app"))
+					assert.ok(!(await codes("r7", "ONLY-R6")).includes("MKT001"))
+					assert.deepEqual(await codes("r8", "ONLY-R6"), ["MKT001"])
+				})
 				test("without the market it is validated", async () => assert.ok(!(await codes("r8", undefined)).includes("MKT001")))
 			})
 		})
@@ -1567,7 +1623,7 @@ describe("Web application", () => {
 					displayNameRequired: true,
 					contentGuideSourceRequired: true,
 					serviceInstanceRequired: true,
-					broadcastLCNRangeRequired: true,
+					lcnRangeRequired: true,
 				})
 			})
 			test("the base document has no findings for the market", async () => {
@@ -1628,25 +1684,20 @@ describe("Web application", () => {
 					const bare = SATIP.replace(/[ \t]*<ServiceType [^>]*\/>\r?\n?/, "").replaceAll(/[ \t]*<ServiceInstance[ >][\s\S]*?<\/ServiceInstance>\r?\n?/g, "")
 					assert.deepEqual(await marketCodes(bare), ["MKT002", "MKT008", "MKT009", "MKT011", "MKT012", "MKT013", "MKT013"])
 				})
-				describe("an LCN range for broadcast services in every LCN table (MKT013)", () => {
+				describe("an LCN range in every LCN table (MKT013)", () => {
 					const withRanges = (...ranges: string[]) => TUNED.replaceAll(RANGE, ranges.join(""))
 					const range = (origin?: string) => `<LCNRange start="100" end="199"${origin ? ` serviceOrigin="${origin}"` : ""}/>`
-					test("legitimate: targetBroadcast, otherBroadcast and any", async () => {
-						assert.deepEqual(await marketCodes(withRanges(range("targetBroadcast"))), [])
-						assert.deepEqual(await marketCodes(withRanges(range("otherBroadcast"))), [])
-						assert.deepEqual(await marketCodes(withRanges(range("any"))), [], "any is for broadcast services as well as DVB-I")
-					})
-					test("legitimate: a broadcast range with others", async () =>
+					// the profile does not say which services the range is for
+					for (const origin of [undefined, "dvbi", "targetBroadcast", "otherBroadcast", "otherIP", "any"])
+						test(`legitimate: ${origin ? `serviceOrigin ${origin}` : "no serviceOrigin"}`, async () => assert.deepEqual(await marketCodes(withRanges(range(origin))), []))
+					test("legitimate: more than one range", async () =>
 						assert.deepEqual(await marketCodes(withRanges(range("dvbi"), '<LCNRange start="200" end="299" serviceOrigin="otherBroadcast"/>')), []))
 					test("invalid: no LCNRange", async () => {
 						const errs = await validate(withRanges())
 						assert.deepEqual(errs.errors.map((e) => e.code), ["MKT013", "MKT013"], "each of the two tables")
-						assert.equal(errs.errors[0].message, 'the <LCNTable> for "Deutschland" has no <LCNRange> with @serviceOrigin "targetBroadcast", "otherBroadcast" or "any", which the market DE requires')
+						assert.equal(errs.errors[0].message, 'the <LCNTable> for "Deutschland" has no <LCNRange>, which the market DE requires')
 						assert.ok(errs.errors[1].message.startsWith('the <LCNTable> for "Saarland" '), errs.errors[1].message)
 					})
-					for (const origin of [undefined, "dvbi", "otherIP"])
-						test(`invalid: only an LCNRange with ${origin ? `serviceOrigin ${origin}` : "no serviceOrigin (dvbi)"}`, async () =>
-							assert.deepEqual(await marketCodes(withRanges(range(origin))), ["MKT013", "MKT013"]))
 					test("only the table without one is reported", async () => {
 						const second = TUNED.lastIndexOf(RANGE)
 						const errs = await validate(TUNED.slice(0, second) + TUNED.slice(second + RANGE.length))
@@ -1852,6 +1903,23 @@ describe("Web application", () => {
 			test("the HTML results name the market", async () => {
 				assert.ok((await (await post("/validate_sl", { "X-market": "DE" })).text()).includes("for the market <a href=\"/markets#DE\">Germany (DE)</a>"), "linked to its section of /markets")
 				assert.ok(!(await (await post("/validate_sl")).text()).includes("for the market"))
+			})
+			test("what the MKT codes mean for the market, with a link to the profile (dvb-i-tools #139)", async () => {
+				const described = async (body: string, market?: string) => {
+					const init = { method: "POST", body, headers: { "Content-Type": "application/xml" } },
+						query = `images=no${market ? `&market=${market}` : ""}`
+					const page = await (await fetch(`${base}/validate_sl?${query}`, init)).text()
+					const { errs } = await (await fetch(`${base}/validate_sl_json?results=all&${query}`, init)).json()
+					return { page, descriptions: (errs.errorDescriptions as { code: string }[]).filter((d) => d.code.startsWith("MKT")) }
+				}
+				const { MKT001, MKT010 } = findMarket("DE")!.findings
+				const de = await described(SL, "DE")
+				assert.deepEqual(de.descriptions.filter((d) => d.code == "MKT010"), [{ code: "MKT010", ...MKT010 }], "once, however many findings")
+				assert.ok(de.page.includes(`Reference: <a href="${MKT010.url}" target="_blank" rel="noopener noreferrer">${MKT010.clause}</a>`), "linked in the HTML results")
+				// a document that is refused, before the revision of its rules is set
+				const refused = await described(readFileSync(join(import.meta.dirname, "test-016", "DE", "0002r5 A177r5 is not permitted.xml"), "utf8"), "DE")
+				assert.deepEqual(refused.descriptions, [{ code: "MKT001", ...MKT001 }])
+				assert.deepEqual((await described(SL)).descriptions, [], "none without the market")
 			})
 			test("the ErrorList of a direct validation", async () => {
 				const errs = new ErrorList()
@@ -2264,7 +2332,7 @@ describe("Web application", () => {
 			})
 		})
 
-		// a market for these tests, with 7 days of schedule for every revision (the German market permits only A177r6)
+		// a market for these tests, with 7 days of schedule for every revision (the German market permits only A177r6 and later)
 		// SHORT has 2 days before and 5 after, and WEEK-AHEAD needs the days ahead as the German market does (SL202 an error, #139 DE-1)
 		addMarkets(
 			parseMarkets(
@@ -3429,7 +3497,7 @@ describe("POST requests", () => {
 	}
 	// the codes of the document, with results=tree
 	const codesOf = (result: Result) => Object.values(result.document?.codes ?? {}).flatMap((byCode) => Object.keys(byCode))
-	// the German market permits only A177r6
+	// the German market permits A177r6 and later
 	const SL6 = readFileSync(join(import.meta.dirname, "test-002", "SAT-IPr6.xml"), "utf-8")
 
 	describe("the choices in the query", () => {
@@ -4203,12 +4271,12 @@ describe("Playlists", () => {
 })
 
 // a market's permitted revisions apply to the documents a validation traverses into too (dvb-i-tools #119): a registry
-// response validated for the German market (which permits only A177r6) refers to an A177r8 service list, which is refused
+// response validated for the German market (which permits A177r6 and later) refers to an A177r5 service list, which is refused
 // with MKT001 and not validated, and to an A177r6 one, which is validated
 describe("A market's permitted revisions in traversal", () => {
 	const services = createServices(loadConfig({ ...defaults, nopl: true, nocg: true, nocsr: true }))
 	const read = (...path: string[]) => readFileSync(join(import.meta.dirname, ...path), "utf-8")
-	const LISTS: Record<string, string> = { "/r8.xml": read("test-002", "SAT-IPr8.xml"), "/r6.xml": read("test-002", "SAT-IPr6.xml") }
+	const LISTS: Record<string, string> = { "/r5.xml": read("test-003", "05-LCN tables", "0061r5 deprecated SubscriptionPackage in LCNTable.xml"), "/r6.xml": read("test-002", "SAT-IPr6.xml") }
 	let server: Server, base = ""
 	before(async () => {
 		configureFetchPolicy({ allowPrivateAddresses: true })
@@ -4229,10 +4297,10 @@ describe("A market's permitted revisions in traversal", () => {
 		server.close()
 		configureFetchPolicy({ allowPrivateAddresses: false })
 	})
-	// the A177r6 registry response of test-006, whose four service lists are the r8 list, then the r6 list (three times, with
+	// the A177r6 registry response of test-006, whose four service lists are the r5 list, then the r6 list (three times, with
 	// different queries so that each is requested)
 	const registry = () => {
-		const paths = ["/r8.xml", "/r6.xml?n=1", "/r6.xml?n=2", "/r6.xml?n=3"]
+		const paths = ["/r5.xml", "/r6.xml?n=1", "/r6.xml?n=2", "/r6.xml?n=3"]
 		let n = 0
 		return read("test-006", "SLR", "0001r6 Service List Registry Response (DE or AT and English).xml").replace(/(<dvbi-types:URI>)[^<]*(<\/dvbi-types:URI>)/g, (_m, open, close) => `${open}${base}${paths[n++]}${close}`)
 	}
@@ -4248,9 +4316,9 @@ describe("A market's permitted revisions in traversal", () => {
 		await services.slrcheck!.doValidateServiceListRegistry(registry(), errs, { market: "DE", images: "no", report_schema_version: false })
 		assert.ok(!errs.errors.some((e) => e.code == "MKT001"))
 	})
-	test("with the German market, the A177r8 service list is refused, and only MKT001 is reported for it", async () => {
-		const [r8, ...r6] = await traversed("DE")
-		assert.deepEqual([r8.source, r8.refused, r8.codes], ["/r8.xml", true, 1])
+	test("with the German market, the A177r5 service list is refused, and only MKT001 is reported for it", async () => {
+		const [r5, ...r6] = await traversed("DE")
+		assert.deepEqual([r5.source, r5.refused, r5.codes], ["/r5.xml", true, 1])
 		assert.deepEqual(r6.map((list) => list.refused), [false, false, false], "the A177r6 service lists are validated")
 	})
 	test("without a market, none is refused", async () => assert.ok((await traversed()).every((list) => !list.refused)))
@@ -4269,10 +4337,12 @@ describe("The /markets page", () => {
 	after(() => server.close())
 	test("the description of a market, from its settings", () => {
 		const de = describeMarket(findMarket("DE")!)
-		assert.deepEqual([de.id, de.name, de.permitted], ["DE", "Germany", ["A177r6"]])
-		assert.equal(de.revisions.length, 1)
-		const [r6] = de.revisions
-		assert.equal(r6.revisions, "A177r6")
+		assert.deepEqual([de.id, de.name, de.permitted], ["DE", "Germany", ["A177r6", "A177r7", "A177r8"]])
+		assert.equal(de.revisions.length, 2)
+		const [r6, later] = de.revisions
+		assert.deepEqual([r6.revisions, later.revisions], ["A177r6", "A177r7 to A177r8"])
+		assert.deepEqual([r6.schemas.length, later.schemas.length], [2, 0], "its own schemas are for A177r6")
+		assert.deepEqual({ ...later, revisions: "", schemas: [] }, { ...r6, revisions: "", schemas: [] }, "the rest is the same")
 		assert.deepEqual(r6.parameters.find((p) => p.name == "schedule.daysAfter"), { name: "schedule.daysAfter", text: "the days of programme guide needed after today, which is always needed (SL202)", value: "7", a177: "28" })
 		assert.ok(!r6.parameters.some((p) => p.name.startsWith("lcn.")), "only the values that differ from A177")
 		assert.deepEqual(r6.images.find((i) => i.kind == "service logo"), { kind: "service logo", width: 320, maxBytes: 64000 })
@@ -4295,7 +4365,8 @@ describe("The /markets page", () => {
 		assert.ok(page.includes('href="/markets#DE"'), "the list of markets links to it")
 		assert.ok(page.includes('href="https://www.tv-plattform.de/wp-content/uploads/2026/06/DTVP_DVB-I_-Implementierungsprofil_V1-1-0_approved_03062026_CLEAN.pdf"'), "its references")
 		assert.ok(page.includes("<h3>Considerations</h3>"), "its notes")
-		assert.ok(page.includes("Only A177r6: a document of another revision is reported with MKT001 and not validated."))
+		assert.ok(page.includes("<h3>What the codes mean for this market</h3>") && page.includes("_CLEAN.pdf#page=34"), "and what its codes mean, linked to the page of the profile")
+		assert.ok(page.includes("Only A177r6, A177r7, A177r8: a document of another revision is reported with MKT001 and not validated."))
 		assert.ok(page.includes("<code>serviceLogoRequired</code>") && page.includes("<code>schedule.daysAfter</code>"), "its rules and parameters")
 	})
 	test("JSON, with format=json or Accept: application/json", async () => {
