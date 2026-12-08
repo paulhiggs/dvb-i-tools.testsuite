@@ -14,7 +14,9 @@ import { setTimeout as sleep } from "node:timers/promises"
 import { applyFetchPolicy, checkDefaultMarket, loadConfig, ConfigError } from "../lib/config.mts"
 import { ALL_IN_ONE_CONFIG, ALL_IN_ONE_LOCAL_CONFIG, ALL_IN_ONE_SETTINGS, CSR_CONFIG, CSR_LOCAL_CONFIG, CSR_SETTINGS, defaultOptions, readConfigFile, runningConfiguration, serverOptions } from "../lib/config_file.mts"
 import { ALL_IN_ONE_OPTIONS, CSR_OPTIONS, commandLineOptions } from "../lib/command_line.mts"
-import { DEFAULT_USER_AGENT, setSystemSettings } from "../lib/globals.mts"
+import { DEFAULT_USER_AGENT, NODE_PRODUCT, fetch_options, setSystemSettings } from "../lib/globals.mts"
+import { DEFAULT_USER_AGENT_SETTINGS, defaultUserAgentRevision } from "../lib/user_agent.mts"
+import { parse_UAS_loose } from "../lib/slepr.mts"
 import { SLR_Processing_Modes } from "../lib/slepr.mts"
 import { HasProperty } from "../lib/utils.mts"
 import { createServices } from "../lib/services.mts"
@@ -150,8 +152,8 @@ describe("Web application", () => {
 					assert.deepEqual(options[setting.option], coded[setting.option], `${setting.path} of ${config} is not the value coded in the validator (config_file.mts): change both`)
 				assert.equal(options.user_agent, "DVB-I validator", config)
 				// every setting, except the spam blocker's endpoints, whose default list is only coded (DEFAULT_SPAM_ENDPOINTS), so that it
-				// is kept in one place (dvb-i-tools #198)
-				for (const setting of settings.filter((s) => s.path != "spamBlocker.endpoints")) assert.ok(given.has(setting.path), `${config} ${setting.path}`)
+				// is kept in one place (dvb-i-tools #198), and the hardware version of the User-Agent, which is the server's (#208)
+				for (const setting of settings.filter((s) => !["spamBlocker.endpoints", "fetch.dvbiUserAgent.hardwareVersion"].includes(s.path))) assert.ok(given.has(setting.path), `${config} ${setting.path}`)
 				assert.ok(!given.has("spamBlocker.endpoints"), `${config} has no copy of the coded endpoints`)
 			}
 		})
@@ -311,8 +313,9 @@ describe("Web application", () => {
 			configureFetchPolicy({ allowPrivateAddresses: true })
 			try {
 				setSystemSettings({ userAgent: loadConfig({ ...defaults, user_agent: "Configured agent/3.0" }).fetch.userAgent })
-				await safeFetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`)
-				assert.equal(agent, "Configured agent/3.0")
+				// the plain User-Agent, of a validation that does not identify a DVB-I client (dvb-i-tools #208)
+				await safeFetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`, undefined, undefined, { uaRevision: "none" })
+				assert.equal(agent, `Configured agent/3.0 ${NODE_PRODUCT}`)
 			} finally {
 				setSystemSettings({ userAgent: DEFAULT_USER_AGENT })
 				configureFetchPolicy({ allowPrivateAddresses: false })
@@ -781,14 +784,14 @@ describe("Web application", () => {
 				const page = await (await fetch(`${server}/validate_sl`, { method: "POST", body: serviceList(["/wrong-type.aitx"], "/provider.aitx"), headers: { "Content-Type": "application/xml", "X-aits": "true" } })).text()
 				const link = (path: string) => `${server}/validate_ait?url=${encodeURIComponent(base + path)}&role=linked`
 				// the links always name the market, none included, so that they do not depend on a default market (dvb-i-tools #209)
-				for (const path of ["/wrong-type.aitx", "/provider.aitx"]) assert.ok(page.includes(`href="${(link(path) + "&market=none").replaceAll("&", "&amp;")}"`), `a link to the validation of ${path}`)
+				for (const path of ["/wrong-type.aitx", "/provider.aitx"]) assert.ok(page.includes(`href="${(link(path) + "&market=none&ua_revision=r8").replaceAll("&", "&amp;")}"`), `a link to the validation of ${path}`)
 				// the link validates the AIT on its own, as the traversal did (the Content-Type is only checked when it is referenced)
 				const own = await (await fetch(link("/provider.aitx"))).text()
 				assert.ok(own.includes("mhp:ServiceDiscovery") && own.includes('class="all-clear"'), "with a role the endpoint accepts")
 				// the links keep the market of the validation, so that the document is validated with the same settings
 				addMarkets(parseMarkets(JSON.stringify([{ id: "APP-LINKS", name: "Links", revisions: [{ from: "r0", to: "latest" }] }]), "test-app"))
 				const forMarket = await (await fetch(`${server}/validate_sl`, { method: "POST", body: serviceList(["/wrong-type.aitx"]), headers: { "Content-Type": "application/xml", "X-aits": "true", "X-market": "APP-LINKS" } })).text()
-				assert.ok(forMarket.includes(`href="${(link("/wrong-type.aitx") + "&market=APP-LINKS").replaceAll("&", "&amp;")}"`), "the market of the validation")
+				assert.ok(forMarket.includes(`href="${(link("/wrong-type.aitx") + "&market=APP-LINKS&ua_revision=r8").replaceAll("&", "&amp;")}"`), "the market of the validation")
 			} finally {
 				app.close()
 			}
@@ -938,6 +941,17 @@ describe("Web application", () => {
 			const r = await fetch(base + "/query", { headers: { "User-Agent": r8 } })
 			assert.equal(r.status, 200)
 			assert.ok(r.headers.get("vary")?.includes("User-Agent"))
+		})
+		test("a User-Agent with or without spaces after each ;, and with another product after it (dvb-i-tools #208)", () => {
+			const forms = [r8, "DVB-I/A177r8 (; Vendor; Model; 1.0; 1.0; TV;)", "DVB-I/A177r8 (;Vendor; Model;1.0 ; 1.0;TV; )", `DVB-I/A177r8 (; Vendor; Model; 1.0; 1.0; TV;) ${NODE_PRODUCT}`, `${r8} Other/1.0 (a comment)`]
+			const expected = csr.processServiceListRequest({}, r8)
+			for (const form of forms) {
+				assert.deepEqual(parse_UAS_loose(form), { ok: true, version: 8, capabilities: "", vendorName: "Vendor", modelName: "Model", softwareVersion: "1.0", hardwareVersion: "1.0", family: "TV", reserved: "" }, form)
+				const response = csr.processServiceListRequest({}, form)
+				assert.deepEqual([response.status, response.body, response.vary], [200, expected.body, ["User-Agent"]], form)
+			}
+			assert.equal(parse_UAS_loose("DVB-I/A177r6").version, 6, "only the product")
+			assert.equal(parse_UAS_loose(`DVB-I validator ${NODE_PRODUCT}`).ok, false, "the plain User-Agent")
 		})
 		test("a query that is not valid is answered with its errors", async () => {
 			const response = csr.processServiceListRequest({ nonsense: "1", regulatorListFlag: "maybe" }, undefined)
@@ -4519,6 +4533,290 @@ describe("Default market", () => {
 		const errs = new ErrorList()
 		await services.slcheck!.doValidateServiceList(SL, errs, { images: "no" })
 		assert.equal(errs.market, undefined)
+	})
+})
+
+// the User-Agent of the requests of a validation (dvb-i-tools #208)
+describe("User-Agent", () => {
+	const VERSION = JSON.parse(readFileSync(join(import.meta.dirname, "..", "package.json"), "utf-8")).version
+	const HARDWARE = DEFAULT_USER_AGENT_SETTINGS.hardwareVersion
+	const PLAIN = `DVB-I validator ${NODE_PRODUCT}`
+	const uas = (revision: string, { vendor = "PaulHiggs", model = "DVB-I-Validator", hardware = HARDWARE, family = "DVB-I Tools" } = {}) =>
+		`DVB-I/A177${revision} (; ${vendor}; ${model}; ${VERSION}; ${hardware}; ${family};) ${NODE_PRODUCT}`
+	const market = (id: string, userAgent: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ id, name: id, revisions: [{ from: "r6", to: "latest", parameters: { userAgent } }], ...more })
+
+	const options = { ...defaults, nocsr: true }
+	const config = loadConfig(options)
+	const services = createServices(config)
+	const SL = readFileSync(join(import.meta.dirname, "test-002", "SAT-IPr6.xml"), "utf-8")
+	const agents: string[] = []
+	const servers: Server[] = []
+	let docs = "", app = "", appDE = ""
+	before(async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		addMarkets(
+			parseMarkets(
+				JSON.stringify([
+					market("UA-NAMES", { familyName: "Market TV" }),
+					market("UA-R7", { vendorName: "V", modelName: "M", familyName: "F", hardwareVersion: "H", revision: "R7" }, { permitted: ["r6", "r7"] }),
+					market("UA-NONE", { revision: "none" }),
+					market("UA-PERMITS", {}, { permitted: ["r6", "r7"] }),
+				]),
+				"test-app"
+			)
+		)
+		const start = async (server: Server) => {
+			servers.push(server)
+			await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+			return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+		}
+		docs = await start(
+			createServer((req, res) => {
+				agents.push(req.headers["user-agent"] ?? "")
+				if (req.url == "/missing.xml") res.statusCode = 404
+				if (req.url == "/logo.png") res.setHeader("Content-Type", "image/png").end(testPNG(320, 180))
+				else res.setHeader("Content-Type", "application/xml").end(SL)
+			})
+		)
+		app = await start(createServer(createApp(config, services)))
+		appDE = await start(createServer(createApp(loadConfig({ ...options, default_market: "UA-R7" }), services)))
+	})
+	after(() => {
+		servers.forEach((s) => { s.closeAllConnections(); s.close() })
+		configureFetchPolicy({ allowPrivateAddresses: false, userAgent: DEFAULT_USER_AGENT_SETTINGS })
+	})
+	type Result = { parseErr?: string[]; userAgent?: { revision: string; value: string } }
+	// the User-Agent that a request for a service list is made with, which is also in the results
+	const sent = async (query = "", base = app) => {
+		agents.length = 0
+		const r = await fetch(`${base}/validate_sl_json?images=no&url=${encodeURIComponent(`${docs}/sl.xml`)}${query}`)
+		assert.equal(r.status, 200, query)
+		const { userAgent } = (await r.json()) as Result
+		assert.ok(agents.length > 0 && agents.every((a) => a == userAgent?.value), `${query}: ${agents.join(", ")}`)
+		return userAgent!.value
+	}
+	const configured = async (userAgent: Partial<typeof DEFAULT_USER_AGENT_SETTINGS>, work: () => Promise<void>) => {
+		configureFetchPolicy({ userAgent: { ...DEFAULT_USER_AGENT_SETTINGS, ...userAgent } })
+		try {
+			await work()
+		} finally {
+			configureFetchPolicy({ userAgent: DEFAULT_USER_AGENT_SETTINGS })
+		}
+	}
+
+	describe("the settings", () => {
+		test("the defaults", () => {
+			assert.deepEqual(config.fetch.dvbiUserAgent, { revision: "", vendorName: "PaulHiggs", modelName: "DVB-I-Validator", familyName: "DVB-I Tools", hardwareVersion: HARDWARE })
+			assert.match(HARDWARE, /^[\x20-\x7e]+$/)
+			assert.ok(!/[;()]/.test(HARDWARE))
+		})
+		test("the revision", () => {
+			for (const ua_revision of ["", "none", "NONE", "r0", "r6", "R6", "r8"]) assert.equal(loadConfig({ ...options, ua_revision }).fetch.dvbiUserAgent.revision, ua_revision)
+			for (const ua_revision of ["r9", "6", "latest", " ", 6]) assert.throws(() => loadConfig({ ...options, ua_revision }), (e: unknown) => e instanceof ConfigError && /^fetch\.dvbiUserAgent\.revision must be a revision of A177/.test((e as Error).message), String(ua_revision))
+		})
+		test("the names", () => {
+			for (const [option, path] of [["ua_vendor_name", "vendorName"], ["ua_model_name", "modelName"], ["ua_family_name", "familyName"], ["ua_hardware_version", "hardwareVersion"]])
+				for (const value of ["", " ", "a;b", "a(b", "a)b", "a\nb", "caf\u00e9", 1])
+					assert.throws(() => loadConfig({ ...options, [option]: value }), (e: unknown) => e instanceof ConfigError && (e as Error).message.startsWith(`fetch.dvbiUserAgent.${path} must be printable ASCII`), `${path} ${value}`)
+		})
+		test("they are not shown on /stats, have no command line option, and are not settings of csr.ts", () => {
+			const rows = runningConfiguration(ALL_IN_ONE_SETTINGS, loadConfig({ ...options, ua_vendor_name: "Secret", ua_revision: "r6" }).settings, [])
+			assert.deepEqual([rows["fetch.dvbiUserAgent.vendorName"], rows["fetch.dvbiUserAgent.revision"], rows["fetch.dvbiUserAgent.modelName"]], ["(set)", "(set)", "(default)"])
+			assert.ok(!ALL_IN_ONE_OPTIONS.some((o) => o.name.startsWith("ua_")) && !CSR_SETTINGS.some((s) => s.path.startsWith("fetch.dvbiUserAgent")))
+		})
+	})
+
+	describe("the parameter of a market", () => {
+		const problems = (userAgent: Record<string, unknown>, more: Record<string, unknown> = {}) => {
+			try {
+				parseMarkets(JSON.stringify([market("XX", userAgent, more)]), "test.json")
+			} catch (err) {
+				assert.ok(err instanceof MarketsError)
+				return (err as Error).message
+			}
+			return ""
+		}
+		test("values that cannot be used", () => {
+			assert.match(problems({ hardwareVersion: "" }), /"userAgent\.hardwareVersion" must be printable ASCII/)
+			assert.match(problems({ familyName: "a;b" }), /"userAgent\.familyName" must be printable ASCII/)
+			assert.match(problems({ revision: "r9" }), /"userAgent\.revision" must be a revision of A177/)
+			assert.match(problems({ revision: "r8" }, { permitted: ["r6", "r7"] }), /"userAgent\.revision" must be a revision that the market permits, or "none": r6, r7, none/)
+			for (const name of ["capabilities", "softwareVersion", "reserved"]) assert.match(problems({ [name]: "x" }), /is not a parameter/)
+		})
+		test("values that can", () => {
+			assert.equal(problems({ revision: "R7", vendorName: "A vendor" }, { permitted: ["r6", "r7"] }), "")
+			assert.equal(problems({ revision: "none" }, { permitted: ["r6"] }), "")
+		})
+		test("its description for /markets", () => {
+			const [m] = parseMarkets(JSON.stringify([market("XX", { familyName: "TV", revision: "none" })]), "test.json")
+			assert.deepEqual(describeMarket(m).revisions[0].parameters.map((p) => [p.name, p.value, p.a177]), [["userAgent.familyName", "TV", "as configured"], ["userAgent.revision", "none", "as configured"]])
+		})
+	})
+
+	test("the default revision: the market's, the configuration's, or the latest", () => {
+		for (const [configuredRevision, id, expected] of [
+			["", undefined, "r8"], ["R6", undefined, "r6"], ["none", undefined, "none"],
+			["", "UA-PERMITS", "r7"], ["r8", "UA-PERMITS", "r7"], ["r3", "UA-PERMITS", "r7"], ["r6", "UA-PERMITS", "r6"], // else the highest permitted
+			["none", "UA-PERMITS", "none"], // without falling back to one that the market permits
+			["r6", "UA-R7", "r7"], ["none", "UA-R7", "r7"], ["r6", "UA-NONE", "none"],
+		] as [string, string | undefined, string][])
+			assert.equal(defaultUserAgentRevision(configuredRevision, id ? findMarket(id) : undefined), expected, `${configuredRevision} ${id}`)
+	})
+
+	describe("what is sent", () => {
+		test("by default", async () => assert.equal(await sent(), uas("r8")))
+		test("the revision the request asks for, in any case", async () => {
+			for (const revision of ["r6", "R6"]) assert.equal(await sent(`&ua_revision=${revision}`), uas("r6"))
+			assert.equal(await sent("&ua_revision=r0"), uas("r0"))
+			assert.equal(await sent("&ua_revision="), uas("r8"), "an empty value is the default")
+		})
+		test("none is the plain User-Agent", async () => {
+			for (const revision of ["none", "None"]) assert.equal(await sent(`&ua_revision=${revision}`), PLAIN)
+		})
+		test("the values of the market, each on its own", async () => {
+			assert.equal(await sent("&market=UA-NAMES"), uas("r8", { family: "Market TV" }))
+			assert.equal(await sent("&market=UA-NAMES&ua_revision=r5"), uas("r5"), "its settings are for r6 and later")
+			const all = { vendor: "V", model: "M", family: "F", hardware: "H" }
+			assert.equal(await sent("&market=UA-R7"), uas("r7", all))
+			assert.equal(await sent("&market=UA-R7&ua_revision=r6"), uas("r6", all), "the request wins")
+			assert.equal(await sent("&market=UA-NONE"), PLAIN)
+		})
+		test("the default market's, unless the request is for none (dvb-i-tools #209)", async () => {
+			assert.equal(await sent("", appDE), uas("r7", { vendor: "V", model: "M", family: "F", hardware: "H" }))
+			assert.equal(await sent("&market=none", appDE), uas("r8"))
+		})
+		test("the values of the configuration, which the market's replace", () =>
+			configured({ revision: "r6", vendorName: "Deployment", familyName: "Local" }, async () => {
+				assert.equal(await sent(), uas("r6", { vendor: "Deployment", family: "Local" }))
+				assert.equal(await sent("&market=UA-NAMES"), uas("r6", { vendor: "Deployment", family: "Market TV" }))
+				assert.equal(await sent("&ua_revision=r8"), uas("r8", { vendor: "Deployment", family: "Local" }))
+			}))
+		test("the configuration's values are applied by the server", () => {
+			const before = { ...currentFetchPolicy() }
+			try {
+				applyFetchPolicy(loadConfig({ ...options, ua_revision: "r5", ua_model_name: "Other" }))
+				assert.deepEqual([currentFetchPolicy().userAgent.revision, currentFetchPolicy().userAgent.modelName], ["r5", "Other"])
+			} finally {
+				configureFetchPolicy(before)
+			}
+		})
+		test("reference data is requested with the plain User-Agent", () => assert.equal((fetch_options.headers as Record<string, string>)["User-Agent"], PLAIN))
+		test("by the requests that a validation makes itself", async () => {
+			agents.length = 0
+			const errs = new ErrorList()
+			await services.imagecheck!.doValidateImage(`${docs}/logo.png`, errs, { uaRevision: "r6", images: "scaled" })
+			assert.ok(agents.length >= 2 && agents.every((a) => a == uas("r6")), agents.join(", "))
+			// and the image variants of a service list that the German market requires, for a document that is POSTed
+			agents.length = 0
+			const withLogo = SL.replace(/<ServiceType /, `<RelatedMaterial><tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/><tva:MediaLocator><tva:MediaUri contentType="image/png">${docs}/logo.png</tva:MediaUri></tva:MediaLocator></RelatedMaterial>$&`)
+			const r = await fetch(`${app}/validate_sl_json?market=DE&images=no&ua_revision=r7&url=${encodeURIComponent(`${docs}/sl.xml`)}`, { method: "POST", body: withLogo, headers: { "Content-Type": "application/xml" } })
+			assert.equal(((await r.json()) as Result).userAgent?.value, uas("r7"))
+			assert.ok(agents.length > 0 && agents.every((a) => a == uas("r7")), agents.join(", "))
+		})
+	})
+
+	describe("the results", () => {
+		const post = async (headers: Record<string, string> = {}) =>
+			(await (await fetch(`${app}/validate_sl_json?images=no`, { method: "POST", body: SL, headers: { "Content-Type": "application/xml", ...headers } })).json()) as Result
+		test("have no User-Agent when nothing was requested", async () => assert.equal((await post()).userAgent, undefined))
+		test("have it when the server answers with an error", async () => {
+			const result = (await (await fetch(`${app}/validate_sl_json?ua_revision=r6&url=${encodeURIComponent(`${docs}/missing.xml`)}`)).json()) as Result
+			assert.ok(result.parseErr?.[0].startsWith("error (404"))
+			assert.deepEqual(result.userAgent, { revision: "r6", value: uas("r6") })
+		})
+		test("the HTML page", async () => {
+			const page = await (await fetch(`${app}/validate_sl?images=no&url=${encodeURIComponent(`${docs}/sl.xml`)}`)).text()
+			assert.ok(page.includes(`requested as <code>${uas("r8")}</code>`))
+		})
+	})
+
+	describe("a revision that is refused", () => {
+		const refused = async (path: string, message: RegExp, init?: RequestInit) => {
+			agents.length = 0
+			const r = await fetch(app + path, init)
+			assert.equal(r.status, 400, path)
+			assert.match(((await r.json()) as Result).parseErr![0], message)
+			assert.equal(agents.length, 0, "nothing is requested")
+		}
+		const url = () => encodeURIComponent(`${docs}/sl.xml`)
+		const NOT_PERMITTED = /^the revision r4 is not permitted by the market DE: the permitted revisions are r6, r7, r8$/
+		test("one that the market does not permit", async () => {
+			await refused(`/validate_sl_json?market=DE&ua_revision=r4&url=${url()}`, NOT_PERMITTED)
+			await refused(`/validate_image_json?market=DE&ua_revision=r4&url=${url()}`, NOT_PERMITTED)
+			assert.equal(await sent("&market=DE&ua_revision=none"), PLAIN, "none is always permitted")
+			assert.equal(await sent("&market=none&ua_revision=r4"), uas("r4"), "without a market, every revision is")
+		})
+		test("one that is not a revision", async () => {
+			for (const revision of ["r9", "8", "latest"]) await refused(`/validate_sl_json?ua_revision=${revision}&url=${url()}`, /is not a revision of A177: the revisions are r0, .*r8, or "none"$/)
+		})
+		test("with the header of a POST", () => refused("/validate_sl_json", /"r9" is not a revision/, { method: "POST", body: SL, headers: { "Content-Type": "application/xml", "X-ua-revision": "r9" } }))
+		test("by a direct validation", async () => {
+			await assert.rejects(services.slcheck!.doValidateServiceList(SL, new ErrorList(), { market: "DE", uaRevision: "r4", images: "no" }), { message: NOT_PERMITTED })
+		})
+	})
+
+	describe("the /check form", () => {
+		const check = async (fields: Record<string, string>, base = app) => {
+			agents.length = 0
+			const body = new URLSearchParams({ testtype: "sl", doclocation: "url", XMLurl: `${docs}/sl.xml`, images: "no", market: "none", ...fields })
+			return (await fetch(`${base}/check`, { method: "POST", body })).text()
+		}
+		const selected = (page: string) => /<select id="uaRevision".*?<option value="([^"]*)" selected>/.exec(page)?.[1]
+		test("offers every revision, and none, with the default selected", async () => {
+			const page = await (await fetch(`${app}/check`)).text()
+			const select = /<select id="uaRevision".*?<\/select>/.exec(page)![0]
+			assert.deepEqual([...select.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]), ["r8", "r7", "r6", "r5", "r4", "r3", "r2", "r1", "r0", "none"])
+			assert.equal(selected(page), "r8")
+			assert.equal(selected(await (await fetch(`${appDE}/check`)).text()), "r7", "the default market's")
+			// for the page script, the revisions of each market and its default
+			const markets = JSON.parse(/data-markets="([^"]*)"/.exec(select)![1].replaceAll("&quot;", '"'))
+			assert.deepEqual(markets.DE, { revisions: ["r6", "r7", "r8", "none"], default: "r8" })
+			assert.deepEqual([markets["UA-R7"].default, markets.none.default, markets.none.revisions.length], ["r7", "r8", 10])
+		})
+		test("the choice is used, and kept", async () => {
+			const page = await check({ uaRevision: "r6" })
+			assert.deepEqual([...new Set(agents)], [uas("r6")])
+			assert.equal(selected(page), "r6")
+			await check({ uaRevision: "none" })
+			assert.deepEqual([...new Set(agents)], [PLAIN])
+			await check({})
+			assert.deepEqual([...new Set(agents)], [uas("r8")], "without the field, the default")
+		})
+		test("a revision that the market does not permit is an error of the form", async () => {
+			const page = await check({ market: "DE", uaRevision: "r4" })
+			assert.ok(page.includes("is not permitted by the market DE"))
+			assert.equal(agents.length, 0, "nothing is requested")
+			assert.equal(selected(page), "r8", "the market's default is selected")
+		})
+		// the server of such a document may refuse a User-Agent that is not one of the market's
+		test("a content guide, playlist or XML AIT has the User-Agent of the default market, but is validated for none", async () => {
+			const OF_MARKET = { vendor: "V", model: "M", family: "F", hardware: "H" }
+			for (const fields of [{ testtype: "cg", requestType: services.cgcheck!.supportedRequests[0].value }, { testtype: "pl" }, { testtype: "ait" }] as Record<string, string>[]) {
+				// whatever the market of the form, which is hidden for these
+				for (const market of ["none", "UA-NAMES", "UA-R7"]) {
+					const page = await check({ ...fields, market }, appDE)
+					assert.deepEqual([...new Set(agents)], [uas("r7", OF_MARKET)], `${fields.testtype} ${market}`)
+					assert.ok(page.includes(`requested as <code>${uas("r7", OF_MARKET)}</code>`) && !page.includes("for the market <a"), fields.testtype)
+				}
+				await check({ ...fields, uaRevision: "r6" }, appDE)
+				assert.deepEqual([...new Set(agents)], [uas("r6", OF_MARKET)], "the revision chosen")
+				await check({ ...fields, uaRevision: "none" }, appDE)
+				assert.deepEqual([...new Set(agents)], [PLAIN])
+				const refused = await check({ ...fields, uaRevision: "r8" }, appDE)
+				assert.ok(refused.includes("is not permitted by the market UA") && agents.length == 0, "a revision that the default market does not permit")
+			}
+			// a service list has the market of the form, none included
+			await check({ market: "none" }, appDE)
+			assert.deepEqual([...new Set(agents)], [uas("r8")])
+			// the page script knows the default market
+			assert.ok((await (await fetch(`${appDE}/check`)).text()).includes('data-default-market="UA-R7"'))
+			assert.ok((await (await fetch(`${app}/check`)).text()).includes('data-default-market="none"'))
+		})
+		test("without a default market, the market of the form does not apply to a content guide", async () => {
+			const page = await check({ testtype: "cg", requestType: services.cgcheck!.supportedRequests[0].value, market: "UA-R7", uaRevision: "r4" })
+			assert.ok(!page.includes("is not permitted by the market"))
+			assert.deepEqual([...new Set(agents)], [uas("r4")])
+		})
 	})
 })
 
