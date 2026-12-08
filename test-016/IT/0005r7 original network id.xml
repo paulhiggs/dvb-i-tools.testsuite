@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the market IT (res/markets.json, dvb-i-tools #143), validated with image checks on -->
+<ServiceList id="tag:dvb.org,2026:market-it-0005" version="1" xmlns="urn:dvb:metadata:servicediscovery:2025"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2025" xmlns:tva="urn:tva:metadata:2024" xml:lang="it">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
+	<Name>original network id</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<!-- dvb-i-tools.expect "no errors" -->
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-it-0005-svc1</UniqueIdentifier>
+		<ServiceInstance priority="1">
+			<DVBTDeliveryParameters>
+				<DVBTriplet origNetId="8572" tsId="1" serviceId="1"/>
+			</DVBTDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Test market IT 0005 service 1</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-it-0005-svc2</UniqueIdentifier>
+		<ServiceInstance priority="1">
+			<DVBTDeliveryParameters>
+				<DVBTriplet tsId="1" serviceId="1"/>
+			</DVBTDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Test market IT 0005 service 2</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+</ServiceList>

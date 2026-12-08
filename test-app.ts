@@ -41,7 +41,8 @@ import { jsonResult } from "../lib/json_results.mts"
 import { MARKET_DEFAULTS, MarketsError, NOT_OVERRIDABLE, addMarkets, definedMarkets, findMarket, marketSettings, marketSeverity, parseMarkets } from "../lib/markets.mts"
 import { describeMarket } from "../lib/market_description.mts"
 import { BAN_FILE, DEFAULT_SPAM_ENDPOINTS, LOG_FILE, SpamBlocker, endpointMatches, endpointProblem } from "../lib/spam_disruptions.mts"
-import { A177Revision } from "../lib/revisions.mts"
+import { A177Revision, TVARevision } from "../lib/revisions.mts"
+import { newestPermitted } from "../lib/market_checks.mts"
 import { offeringMismatch, registryQueryOfURL } from "../lib/slr_query.mts"
 import { XmlDocument, type XmlElement } from "libxml2-wasm"
 import express from "express"
@@ -1136,11 +1137,11 @@ describe("Web application", () => {
 		after(() => server.close())
 
 		test("the markets of res/markets.json", () => {
-			assert.deepEqual(JSON.parse(readFileSync(join(import.meta.dirname, "..", "res", "markets.json"), "utf8")).map((m: { id: string }) => m.id), ["DE"])
+			assert.deepEqual(JSON.parse(readFileSync(join(import.meta.dirname, "..", "res", "markets.json"), "utf8")).map((m: { id: string }) => m.id), ["DE", "IT"])
 			assert.ok(definedMarkets().some((m) => m.id == "DE"))
 			assert.equal(findMarket("de")?.id, "DE", "an id is found in any case")
 			assert.equal(findMarket(" DE "), findMarket("DE"))
-			assert.equal(findMarket("IT"), undefined)
+			assert.equal(findMarket("XX"), undefined)
 		})
 		test("the German market: A177r6 and later, with 7 days of schedule, and its own schemas for A177r6", () => {
 			const de = findMarket("DE")!
@@ -1162,11 +1163,71 @@ describe("Web application", () => {
 			const lib = join(import.meta.dirname, "..", "lib")
 			const codes = new Set(["market_checks.mts", "sl_check.mts"].flatMap((f) => [...readFileSync(join(lib, f), "utf8").matchAll(/"(MKT[0-9]{3})"/g)].map((found) => found[1])))
 			const { findings } = findMarket("DE")!
-			assert.deepEqual(Object.keys(findings), [...codes].sort())
+			// the codes of the settings that only the Italian market has (dvb-i-tools #143)
+			const ITALIAN = ["MKT017", "MKT018"]
+			assert.deepEqual(Object.keys(findings), [...codes].filter((code) => !ITALIAN.includes(code)).sort())
 			for (const [code, { clause, url }] of Object.entries(findings)) {
 				const page = clause.match(/^DTVP DVB-I Implementierungsprofil v1\.1\.0 \(3 June 2026\), IT-[0-9]+[:,] .+, page ([0-9]+)$/)?.[1]
 				assert.ok(page && Number(page) <= 42 && url.endsWith(`_CLEAN.pdf#page=${page}`), `${code}: ${clause} ${url}`)
 			}
+		})
+		test("the Italian market: A177r7 only, and what its codes mean in the UHD Book (dvb-i-tools #143)", () => {
+			const it = findMarket("IT")!
+			assert.deepEqual(it.permitted, [A177Revision.r7])
+			const settings = it.settings(A177Revision.r7)
+			assert.deepEqual(settings.parameters.lcn, { min: 1, max: 999 }, "IT-7")
+			assert.deepEqual(settings.parameters.dvbt, { originalNetworkIds: [0x217c] }, "IT-13")
+			assert.deepEqual(settings.images, { serviceLogo: { aspect: "16:9" } }, "IT-3")
+			assert.deepEqual(settings.rules, { terrestrialBroadcastOnly: true }, "IT-10")
+			assert.deepEqual(settings.parameters.schedule, MARKET_DEFAULTS.parameters.schedule, "the rest is A177's")
+			assert.deepEqual(Object.keys(it.findings).sort(), ["IMG024", "MKT001", "MKT017", "MKT018"])
+			for (const [code, { clause, url }] of Object.entries(it.findings)) {
+				const page = clause.match(/^HD Forum Italia UHD Book 2\.2 \(March 2026\), .+, page ([0-9]+)$/)?.[1]
+				assert.ok(page && Number(page) <= 142 && url.endsWith(`UHD-Book-2.2-Final.pdf#page=${page}`), `${code}: ${clause} ${url}`)
+			}
+			const [r7, ...others] = describeMarket(it).revisions
+			assert.equal(others.length, 0)
+			assert.deepEqual(r7.images, [{ kind: "service logo", aspect: "16:9" }], "on the /markets page")
+			assert.deepEqual(r7.parameters.map((p) => [p.name, p.value, p.a177]), [["lcn.max", "999", "9999"], ["dvbt.originalNetworkIds", "8572", "none"]])
+		})
+		// an Italian service list is of A177r7, which is out of date for A177 but the newest that the market permits (dvb-i-tools #143)
+		describe("the newest revision that a market permits is not out of date", () => {
+			const all = createServices(loadConfig({ ...defaults, nocsr: true }))
+			const outOfDate = async (validate: (errs: ErrorList, market?: string) => Promise<void>, market?: string) => {
+				const errs = new ErrorList()
+				await validate(errs, market)
+				return errs.errors.filter((e) => e.message.startsWith("schema version is out of date")).map((e) => e.code)
+			}
+			const SL = readFileSync(join(import.meta.dirname, "test-016", "IT", "0005r7 original network id.xml"), "utf8"),
+				PL = readFileSync(join(import.meta.dirname, "test-007", "0001r7 simple Playlist.xml"), "utf8"),
+				SLR = `<ServiceListEntryPoints xmlns="urn:dvb:metadata:servicelistdiscovery:2025" xml:lang="en"/>`
+			const documents: [string, string, (errs: ErrorList, market?: string) => Promise<void>][] = [
+				["a service list", "SL005:a", (errs, market) => all.slcheck!.doValidateServiceList(SL, errs, { market, images: "no", report_schema_version: true })],
+				["a playlist", "PL005:a", (errs, market) => all.plcheck!.doValidatePlaylist(PL, errs, { market, report_schema_version: true })],
+				["a registry response", "SR005:a", (errs, market) => all.slrcheck!.doValidateServiceListRegistry(SLR, errs, { market, images: "no", report_schema_version: true })],
+			]
+			for (const [name, code, validate] of documents)
+				test(name, async () => {
+					assert.deepEqual(await outOfDate(validate, "IT"), [], "the newest that IT permits")
+					assert.deepEqual(await outOfDate(validate, "DE"), [code], "DE also permits A177r8")
+					assert.deepEqual(await outOfDate(validate), [code], "without a market")
+				})
+			test("a content guide document has its own TV-Anytime revision, whatever refers to it", async () => {
+				const newest = async (market?: string) => {
+					using scope = ValidationScope.open({ market })
+					setDocumentRevision(A177Revision.r7)
+					const found = TVARevision.all.filter((r) => newestPermitted(r))
+					await scope.finish()
+					return found
+				}
+				assert.deepEqual(await newest("IT"), [TVARevision.r2], "the TV-Anytime revision of A177r7, not an older one")
+				assert.deepEqual(await newest("DE"), [TVARevision.r3])
+				assert.deepEqual(await newest(), [])
+			})
+			test("a market that permits every revision", async () => {
+				addMarkets(parseMarkets(JSON.stringify([{ id: "APP-ALL", name: "Test", revisions: [{ from: "r7", to: "r7" }] }]), "test-app"))
+				assert.deepEqual(await outOfDate(documents[0][2], "APP-ALL"), ["SL005:a"])
+			})
 		})
 		test("without a market the settings are those of A177", () => {
 			assert.equal(marketSettings(undefined, A177Revision.r6), MARKET_DEFAULTS)
@@ -1360,11 +1421,22 @@ describe("Web application", () => {
 				assert.deepEqual(range({ serviceBanner: { width: 1 } }), [`${where} unknown kind of image "serviceBanner"`])
 				assert.deepEqual(range({ serviceLogo: 320 }), [`${where} image "serviceLogo" must be an object`])
 				assert.deepEqual(range({ serviceLogo: { height: 9 } }), [`${where} image "serviceLogo": a height needs a width`])
-				assert.deepEqual(range({ serviceLogo: {} }), [`${where} image "serviceLogo": needs a width or maxBytes`])
+				assert.deepEqual(range({ serviceLogo: {} }), [`${where} image "serviceLogo": needs a width, maxBytes or aspect`])
 				assert.deepEqual(range({ serviceLogo: { width: 16, depth: 8 } }), [`${where} image "serviceLogo": unknown property "depth"`])
 				for (const value of [0, -1, 1.5, "16"])
 					assert.deepEqual(range({ serviceLogo: { width: value } }), [`${where} image "serviceLogo": width must be a positive whole number`], String(value))
 				assert.deepEqual(range({ serviceLogo: { width: 16, maxBytes: 0 } }), [`${where} image "serviceLogo": maxBytes must be a positive whole number`])
+				// the aspect ratio (dvb-i-tools #143)
+				assert.deepEqual(images({ serviceLogo: { aspect: "16:9" }, serviceListLogo: { width: 1, aspect: "1:1" } }).settings(A177Revision.r8).images, { serviceLogo: { aspect: "16:9" }, serviceListLogo: { width: 1, aspect: "1:1" } })
+				for (const value of ["16x9", "0:9", "16:0", "16:9:1", "", 1.78])
+					assert.deepEqual(range({ serviceLogo: { width: 16, aspect: value } }), [`${where} image "serviceLogo": aspect must be a ratio, such as "16:9"`], String(value))
+				assert.deepEqual(range({ serviceLogo: { width: 16, height: 9, aspect: "16:9" } }), [`${where} image "serviceLogo": has a height or an aspect, not both`])
+			})
+			test("the original_network_ids of DVB-T (dvb-i-tools #143)", () => {
+				const range = (originalNetworkIds: unknown) => [{ from: "r0", to: "r8", parameters: { dvbt: { originalNetworkIds } } }]
+				assert.deepEqual(parseMarkets(JSON.stringify(market(range([0, 65535]))), "test.json")[0].settings(A177Revision.r8).parameters.dvbt, { originalNetworkIds: [0, 65535] }, "the limits")
+				for (const value of [[], 8572, [65536], [-1], [1.5], ["8572"], [8572, 8572]])
+					assert.deepEqual(problems(market(range(value))), [`${where} "dvbt.originalNetworkIds" must be a list of whole numbers up to 65535, each once`], JSON.stringify(value))
 			})
 			test("the rules", () => {
 				const range = (rules: unknown) => problems(market([{ from: "r8", to: "r8", rules }]))

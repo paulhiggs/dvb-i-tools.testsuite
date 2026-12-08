@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the market IT (res/markets.json, dvb-i-tools #143), validated with image checks on -->
+<ServiceList id="tag:dvb.org,2026:market-it-0002" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" xml:lang="it">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>A177r8 is not permitted</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<!-- dvb-i-tools.expect errors: [{"code":"MKT001"}] -->
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-it-0002-svc1</UniqueIdentifier>
+		<ServiceName>Test market IT 0002 service 1</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+</ServiceList>
