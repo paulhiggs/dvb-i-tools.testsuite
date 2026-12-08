@@ -11,7 +11,7 @@ import { deflateSync } from "node:zlib"
 import { join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import { applyFetchPolicy, loadConfig, ConfigError } from "../lib/config.mts"
+import { applyFetchPolicy, checkDefaultMarket, loadConfig, ConfigError } from "../lib/config.mts"
 import { ALL_IN_ONE_CONFIG, ALL_IN_ONE_LOCAL_CONFIG, ALL_IN_ONE_SETTINGS, CSR_CONFIG, CSR_LOCAL_CONFIG, CSR_SETTINGS, defaultOptions, readConfigFile, runningConfiguration, serverOptions } from "../lib/config_file.mts"
 import { ALL_IN_ONE_OPTIONS, CSR_OPTIONS, commandLineOptions } from "../lib/command_line.mts"
 import { DEFAULT_USER_AGENT, setSystemSettings } from "../lib/globals.mts"
@@ -780,12 +780,12 @@ describe("Web application", () => {
 				const server = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
 				const page = await (await fetch(`${server}/validate_sl`, { method: "POST", body: serviceList(["/wrong-type.aitx"], "/provider.aitx"), headers: { "Content-Type": "application/xml", "X-aits": "true" } })).text()
 				const link = (path: string) => `${server}/validate_ait?url=${encodeURIComponent(base + path)}&role=linked`
-				for (const path of ["/wrong-type.aitx", "/provider.aitx"]) assert.ok(page.includes(`href="${link(path).replaceAll("&", "&amp;")}"`), `a link to the validation of ${path}`)
+				// the links always name the market, none included, so that they do not depend on a default market (dvb-i-tools #209)
+				for (const path of ["/wrong-type.aitx", "/provider.aitx"]) assert.ok(page.includes(`href="${(link(path) + "&market=none").replaceAll("&", "&amp;")}"`), `a link to the validation of ${path}`)
 				// the link validates the AIT on its own, as the traversal did (the Content-Type is only checked when it is referenced)
 				const own = await (await fetch(link("/provider.aitx"))).text()
 				assert.ok(own.includes("mhp:ServiceDiscovery") && own.includes('class="all-clear"'), "with a role the endpoint accepts")
 				// the links keep the market of the validation, so that the document is validated with the same settings
-				assert.ok(!page.includes("market="), "no market when the validation is for none")
 				addMarkets(parseMarkets(JSON.stringify([{ id: "APP-LINKS", name: "Links", revisions: [{ from: "r0", to: "latest" }] }]), "test-app"))
 				const forMarket = await (await fetch(`${server}/validate_sl`, { method: "POST", body: serviceList(["/wrong-type.aitx"]), headers: { "Content-Type": "application/xml", "X-aits": "true", "X-market": "APP-LINKS" } })).text()
 				assert.ok(forMarket.includes(`href="${(link("/wrong-type.aitx") + "&market=APP-LINKS").replaceAll("&", "&amp;")}"`), "the market of the validation")
@@ -1175,6 +1175,14 @@ describe("Web application", () => {
 			}
 			const market = (revisions: unknown[], more: Record<string, unknown> = {}) => [{ id: "XX", name: "Test", revisions, ...more }]
 			const where = 'test.json: market "XX", revision range 1:'
+			// "none" asks for no market, and ids are matched in any case (dvb-i-tools #209)
+			test("a reserved id, and ids that differ only in case", () => {
+				const revisions = [{ from: "r8", to: "r8" }]
+				for (const id of ["none", "None", "NONE"])
+					assert.deepEqual(problems([{ id, name: "Test", revisions }]), [`test.json: market "${id}": the id "none" is reserved, for a validation for no market`])
+				assert.deepEqual(problems([{ id: "XX", name: "Test", revisions }, { id: "xx", name: "Test", revisions }]), ['test.json: market "xx" is defined more than once'])
+				assert.equal(parseMarkets(JSON.stringify([{ id: "NONE-1", name: "Test", revisions }]), "test.json").length, 1, "only the id itself is reserved")
+			})
 			test("a file that is not JSON, or not an array", () => {
 				assert.throws(() => parseMarkets("[{", "test.json"), (e: unknown) => e instanceof MarketsError && /not valid JSON/.test((e as Error).message))
 				assert.throws(() => parseMarkets("{}", "test.json"), (e: unknown) => e instanceof MarketsError && /must be an array of markets/.test((e as Error).message))
@@ -1956,7 +1964,7 @@ describe("Web application", () => {
 			})
 			test("the /check form offers the markets", async () => {
 				const page = await (await fetch(`${base}/check`)).text()
-				assert.ok(page.includes('name="market" value="" id="marketNone" checked'), "none, by default")
+				assert.ok(page.includes('name="market" value="none" id="marketNone" checked><span>None (A177 baseline)</span>'), "none, by default")
 				assert.ok(page.includes('name="market" value="DE" id="marketDE"'), "the German market")
 				const body = new URLSearchParams({ testtype: "sl", doclocation: "url", XMLurl: "https://example.invalid/sl.xml", images: "no", market: "XX" })
 				const result = await (await fetch(`${base}/check`, { method: "POST", body })).text()
@@ -4370,7 +4378,7 @@ describe("The /markets page", () => {
 		assert.ok(page.includes("<code>serviceLogoRequired</code>") && page.includes("<code>schedule.daysAfter</code>"), "its rules and parameters")
 	})
 	test("JSON, with format=json or Accept: application/json", async () => {
-		const expected = JSON.parse(JSON.stringify(definedMarkets().map(describeMarket)))
+		const expected = JSON.parse(JSON.stringify(definedMarkets().map((m) => describeMarket(m))))
 		assert.deepEqual(await (await fetch(`${base}/markets?format=json`)).json(), expected)
 		const r = await fetch(`${base}/markets`, { headers: { Accept: "application/json" } })
 		assert.match(r.headers.get("content-type") ?? "", /^application\/json/)
@@ -4381,6 +4389,136 @@ describe("The /markets page", () => {
 		const page = await (await fetch(`${base}/check`)).text()
 		assert.ok(page.includes("What each market checks: <a href=") && page.includes('<a href="/markets#DE" target="_blank">Germany</a>'), "a link for each market")
 		assert.ok(!page.includes(findMarket("DE")!.description!), "not the description")
+	})
+})
+
+// the market of a validation whose request names none: markets.default of the configuration files (dvb-i-tools #209)
+describe("Default market", () => {
+	const options = { ...defaults, noslr: true, nocsr: true }
+	const services = createServices(loadConfig(options))
+	const SL = readFileSync(join(import.meta.dirname, "test-002", "SAT-IPr6.xml"), "utf-8")
+	const servers: Server[] = []
+	const start = async (default_market?: string) => {
+		const server = createServer(createApp(loadConfig({ ...options, default_market }), services))
+		servers.push(server)
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+		return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+	}
+	let forDE = "", forNone = ""
+	before(async () => {
+		forDE = await start("de") // matched in any case, as the ids of requests are
+		forNone = await start()
+	})
+	after(() => servers.forEach((s) => { s.closeAllConnections(); s.close() }))
+	const marketOf = async (base: string, query = "", headers: Record<string, string> = {}) => {
+		const r = await fetch(`${base}/validate_sl_json?images=no${query}`, { method: "POST", body: SL, headers: { "Content-Type": "application/xml", ...headers } })
+		assert.equal(r.status, 200, query)
+		return ((await r.json()) as { market?: { id: string } }).market?.id
+	}
+
+	describe("the setting", () => {
+		test("no default market: nothing, an empty value, or none in any case", () => {
+			for (const default_market of [undefined, "", " ", "none", "None", "NONE"]) {
+				const config = loadConfig({ ...options, default_market })
+				assert.equal(config.defaultMarket, undefined, String(default_market))
+				checkDefaultMarket(config)
+				assert.equal(runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, [])["markets.default"], "none", "as shown on /stats")
+			}
+		})
+		test("a market, in any case", () => {
+			for (const default_market of ["DE", "de", " De "]) {
+				const config = loadConfig({ ...options, default_market })
+				checkDefaultMarket(config)
+				assert.equal(runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, [])["markets.default"], "DE")
+			}
+		})
+		test("a market that is not defined stops the start-up", () => {
+			const config = loadConfig({ ...options, default_market: "XX" })
+			const refused = (e: unknown) => e instanceof ConfigError && /^markets\.default: the market "XX" is not defined: the markets are "DE".*, or "none" for no market$/.test((e as Error).message)
+			assert.throws(() => checkDefaultMarket(config), refused)
+			assert.throws(() => createServices(config), refused)
+		})
+		test("a value that is not text", () => assert.throws(() => loadConfig({ ...options, default_market: 49 }), /markets\.default must be the id of a market, or "none"/))
+		test("it is only in the files of all-in-one.ts", () => {
+			assert.ok(!ALL_IN_ONE_OPTIONS.some((o) => o.name == "default_market"), "no command line option")
+			assert.ok(!CSR_SETTINGS.some((s) => s.path == "markets.default"), "csr.ts has no markets")
+		})
+	})
+
+	describe("the /validate_* endpoints", () => {
+		test("a request that names no market is for the default market", async () => {
+			for (const query of ["", "&market=", "&variants="]) assert.equal(await marketOf(forDE, query), "DE", query)
+			assert.equal(await marketOf(forDE, "", { "X-market": "" }), "DE")
+		})
+		test("market=none is for no market, in any case, with the header and the deprecated names too", async () => {
+			for (const base of [forDE, forNone]) {
+				for (const query of ["&market=none", "&market=None", "&market=NONE", "&variants=none"]) assert.equal(await marketOf(base, query), undefined, query)
+				for (const header of ["X-market", "X-variants"]) assert.equal(await marketOf(base, "", { [header]: "none" }), undefined, header)
+			}
+		})
+		test("without a default market, a request that names no market is for none", async () => {
+			for (const query of ["", "&market="]) assert.equal(await marketOf(forNone, query), undefined, query)
+		})
+		test("a request that names a market is for that market", async () => {
+			const [other] = parseMarkets(JSON.stringify([{ id: "APP-OTHER", name: "Other", revisions: [{ from: "r0", to: "latest" }] }]), "test-app")
+			addMarkets([other])
+			assert.equal(await marketOf(forDE, "&market=app-other"), "APP-OTHER")
+			assert.equal(await marketOf(forNone, "&market=de"), "DE")
+		})
+		test("an undefined market is refused, not replaced by the default", async () => {
+			const r = await fetch(`${forDE}/validate_sl_json?market=XX`, { method: "POST", body: SL, headers: { "Content-Type": "application/xml" } })
+			assert.equal(r.status, 400)
+			assert.match(((await r.json()) as { parseErr: string[] }).parseErr[0], /^the market "XX" is not defined: the markets are "DE".*, or "none" for no market$/)
+		})
+		test("/validate_image", async () => {
+			// the retrieval is refused (a private address), but the results name the market
+			const market = async (query: string) => ((await (await fetch(`${forDE}/validate_image_json?url=${encodeURIComponent("http://127.0.0.1:1/logo.png")}${query}`)).json()) as { market?: { id: string } }).market?.id
+			assert.equal(await market(""), "DE")
+			assert.equal(await market("&market=none"), undefined)
+		})
+	})
+
+	describe("the pages", () => {
+		const NONE_CHOICE = 'name="market" value="none" id="marketNone"', DE_CHOICE = 'name="market" value="DE" id="marketDE"'
+		const check = async (market?: string) => {
+			const body = new FormData()
+			for (const [name, value] of Object.entries({ testtype: "sl", doclocation: "file", images: "no", ...(market == undefined ? {} : { market }) })) body.set(name, value)
+			body.set("XMLfile", new Blob([SL]), "sl.xml")
+			return (await fetch(`${forDE}/check`, { method: "POST", body })).text()
+		}
+		test("the /check form selects the default market", async () => {
+			const page = await (await fetch(`${forDE}/check`)).text()
+			assert.ok(page.includes(`${DE_CHOICE} checked`) && page.includes(`${NONE_CHOICE}><span>None (A177 baseline)</span>`))
+			const none = await (await fetch(`${forNone}/check`)).text()
+			assert.ok(none.includes(`${NONE_CHOICE} checked`) && !none.includes(`${DE_CHOICE} checked`))
+		})
+		test("the form validates for the market chosen, and keeps the choice", async () => {
+			const FOR_DE = 'for the market <a href="/markets#DE">'
+			const none = await check("none")
+			assert.ok(!none.includes(FOR_DE) && none.includes(`${NONE_CHOICE} checked`), "none, not the default")
+			for (const market of [undefined, "DE"]) {
+				const page = await check(market)
+				assert.ok(page.includes(FOR_DE) && page.includes(`${DE_CHOICE} checked`), String(market))
+			}
+		})
+		test("/markets marks the default market", async () => {
+			const defaultsOf = async (base: string) => ((await (await fetch(`${base}/markets?format=json`)).json()) as { id: string; default: boolean }[]).filter((m) => m.default).map((m) => m.id)
+			assert.deepEqual(await defaultsOf(forDE), ["DE"])
+			assert.deepEqual(await defaultsOf(forNone), [])
+			const MARK = "This is the default market of this validator"
+			assert.ok((await (await fetch(`${forDE}/markets`)).text()).includes(MARK))
+			assert.ok(!(await (await fetch(`${forNone}/markets`)).text()).includes(MARK))
+		})
+		test("/stats shows it", async () => {
+			assert.ok((await (await fetch(`${forDE}/stats`)).text()).includes("<tr><td>markets.default</td><td>DE</td></tr>"))
+			assert.ok((await (await fetch(`${forNone}/stats`)).text()).includes("<tr><td>markets.default</td><td>none</td></tr>"))
+		})
+	})
+
+	test("a direct validation, as the document tests make, has no default market", async () => {
+		const errs = new ErrorList()
+		await services.slcheck!.doValidateServiceList(SL, errs, { images: "no" })
+		assert.equal(errs.market, undefined)
 	})
 })
 
