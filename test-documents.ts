@@ -318,6 +318,10 @@ describe('DVB-I Tools', () => {
 		testIt(t, ["test-016/DE/"], validateSL_Germany)
 	})
 
+	test("Service Lists (Italian market)", { tags: ['16'] }, (t) => {
+		testIt(t, ["test-016/IT/"], validateSL_Market("IT", true))
+	})
+
 	test("Service Lists (test market)", { tags: ['16'] }, (t) => {
 		testIt(t, ["test-016/TEST/"], validateSL_Market("TEST"))
 	})
