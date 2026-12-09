@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- the market IT (res/markets.json, dvb-i-tools #143), validated with image checks on -->
+<!-- the market IT (markets.json, dvb-i-tools #143), validated with image checks on -->
 <ServiceList id="tag:dvb.org,2026:market-it-0002" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026"
 	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" xml:lang="it">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
