@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>The same XML AIT referred to by applications for different devices</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026-11:svc1</UniqueIdentifier>
+		<ServiceInstance>
+		</ServiceInstance>
+		<ServiceName>Device targeted application</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<RelatedMaterial>
+			<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+			<tva:MediaLocator>
+				<!-- dvb-i-tools.expect warnings: [{"code":"SA045"}] -->
+				<tva:MediaUri contentType="application/vnd.dvb.ait+xml" deviceType="urn:dvb:metadata:cs:DeviceTypeCS:2026:1">https://dvb.org/apps/ait.xml</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+		<RelatedMaterial>
+			<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+			<tva:MediaLocator>
+				<!-- dvb-i-tools.expect warnings: [{"code":"SA045"}] -->
+				<tva:MediaUri contentType="application/vnd.dvb.ait+xml" deviceType="urn:dvb:metadata:cs:DeviceTypeCS:2026:2">https://dvb.org/apps/ait.xml</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+	</Service>
+</ServiceList>

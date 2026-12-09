@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Applications of type 1.1 with the same contentType and a device type in common</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026-11:svc1</UniqueIdentifier>
+		<ServiceInstance>
+		</ServiceInstance>
+		<ServiceName>Device targeted application</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<RelatedMaterial>
+			<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+			<tva:MediaLocator>
+				<!-- dvb-i-tools.expect errors: [{"code":"SA044"}] -->
+				<tva:MediaUri contentType="application/xhtml+xml" deviceType="urn:dvb:metadata:cs:DeviceTypeCS:2026:1,urn:dvb:metadata:cs:DeviceTypeCS:2026:2">https://dvb.org/apps/tv.xhtml</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+		<RelatedMaterial>
+			<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+			<tva:MediaLocator>
+				<!-- dvb-i-tools.expect errors: [{"code":"SA044"}] -->
+				<tva:MediaUri contentType="application/xhtml+xml" deviceType="urn:dvb:metadata:cs:DeviceTypeCS:2026:2">https://dvb.org/apps/mobile.xhtml</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+	</Service>
+</ServiceList>
