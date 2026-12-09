@@ -86,9 +86,9 @@ function checkResults(errs: ErrorList, testFilename: string) : string {
 		let expectData = null;
 		try {
 			expectData = readFileSync(expectFilename, { encoding: "utf8", flag: "r" })
+		} catch {
+			// there is no .expect.json file: the expectations are in the document
 		}
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars, no-empty
-		catch (e) {}
 		if (expectData) expectedResults = JSON.parse(expectData);
 	} 
 	if (!expectedResults) {
@@ -292,9 +292,9 @@ function testItWtihNetwork(checkpoint: string, parentTest: test.TestContext, dir
 	let resp = null;
 	try {
 		resp = fetchS(checkpoint, {timeout: 1000})
+	} catch {
+		// the checkpoint is not reachable: ENONET skips the tests that need the network
 	}
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars, no-empty
-	catch (e) {};
 	testIt(parentTest, directories, testFn, arg, resp?.ok ? null : ENONET, true)
 }
 
