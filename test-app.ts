@@ -50,6 +50,7 @@ import { measurePixels } from "../lib/image_pixels.mts"
 import { requestedWidth } from "../lib/image_validator.mts"
 import { imageCharacteristics, type ImageDetails } from "../lib/image_details.mts"
 import { jsonResult } from "../lib/json_results.mts"
+import { SchemaLoad } from "../lib/schema_checks.mts"
 import {
 	MARKET_DEFAULTS,
 	MarketsError,
@@ -6973,5 +6974,42 @@ ${service(4, `${source}/missing.png`)}
 			server.closeAllConnections()
 			server.close()
 		}
+	})
+})
+
+// the message of the -10 fatal finding gives xml-formatter's reason, not "undefined" (dvb-i-tools #221)
+describe("A document that cannot be formatted", () => {
+	const formatFinding = (document: string): string | undefined => {
+		const errs = new ErrorList()
+		using loaded = SchemaLoad(document, errs, "SL001") ?? undefined
+		assert.equal(loaded, undefined)
+		const findings = errs.fatals.filter((finding) => finding.code == "SL001-10")
+		assert.equal(findings.length, 1)
+		return findings[0].message
+	}
+
+	// an error of the formatter without a cause, which gave "XML format failed: undefined"
+	test("two root elements", () => {
+		assert.equal(
+			formatFinding(`<?xml version="1.0"?>
+<ServiceList version="1"/>
+<ServiceList version="2"/>`),
+			"XML format failed: Found multiple root nodes"
+		)
+	})
+
+	// an error with a cause, as for an attribute value that is not closed in a service list of #143: the cause is kept
+	test("an attribute value that is not closed", () => {
+		const message = formatFinding(
+			`<?xml version="1.0"?>
+<ServiceList version="1" xsi:schemaLocation="urn:dvb:metadata:servicediscovery:2020 dvbi_v2.0.xsd
+<Name>a</Name>
+<RegionList version="1"><Region regionID="r"><RegionName>r</RegionName></Region></RegionList></ServiceList>`
+		)
+		assert.equal(message, "XML format failed: Failed to parse XML: Not Well-Formed XML")
+	})
+
+	test("an empty document", () => {
+		assert.equal(formatFinding(""), "XML format failed: Failed to parse XML: Root Element not found")
 	})
 })
