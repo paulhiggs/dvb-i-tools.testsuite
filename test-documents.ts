@@ -29,7 +29,7 @@ const slr_check = new ServiceListRegistryCheck({useURLs: false, async: false, ve
 import XmlAitCheck from "../lib/ait_check.mts"
 const ait_check = new XmlAitCheck({useURLs: false, async: false, verbose: false});
 
-// the markets of the testsuite (dvb-i-tools #119), as well as those of res/markets.json. Their documents are in
+// the markets of the testsuite (dvb-i-tools #119), as well as those of markets.json. Their documents are in
 // test-016/<market id>/
 import { addMarkets, parseMarkets } from "../lib/markets.mts"
 import { configureFetchPolicy } from "../lib/safe_fetch.mts"

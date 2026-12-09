@@ -11,7 +11,8 @@ import { deflateSync } from "node:zlib"
 import { join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import { applyFetchPolicy, checkDefaultMarket, loadConfig, ConfigError } from "../lib/config.mts"
+import { applyFetchPolicy, checkMarkets, loadConfig, ConfigError } from "../lib/config.mts"
+import type { ValidatorConfig } from "../lib/config.mts"
 import { ALL_IN_ONE_CONFIG, ALL_IN_ONE_LOCAL_CONFIG, ALL_IN_ONE_SETTINGS, CSR_CONFIG, CSR_LOCAL_CONFIG, CSR_SETTINGS, defaultOptions, readConfigFile, runningConfiguration, serverOptions } from "../lib/config_file.mts"
 import { ALL_IN_ONE_OPTIONS, CSR_OPTIONS, commandLineOptions } from "../lib/command_line.mts"
 import { DEFAULT_USER_AGENT, NODE_PRODUCT, fetch_options, setSystemSettings } from "../lib/globals.mts"
@@ -38,7 +39,7 @@ import { measurePixels } from "../lib/image_pixels.mts"
 import { requestedWidth } from "../lib/image_validator.mts"
 import { imageCharacteristics, type ImageDetails } from "../lib/image_details.mts"
 import { jsonResult } from "../lib/json_results.mts"
-import { MARKET_DEFAULTS, MarketsError, NOT_OVERRIDABLE, addMarkets, definedMarkets, findMarket, marketSettings, marketSeverity, parseMarkets } from "../lib/markets.mts"
+import { MARKET_DEFAULTS, MarketsError, NOT_OVERRIDABLE, addMarkets, allowedMarkets, chooseMarket, definedMarkets, findMarket, marketSettings, marketSeverity, parseMarkets } from "../lib/markets.mts"
 import { describeMarket } from "../lib/market_description.mts"
 import { BAN_FILE, DEFAULT_SPAM_ENDPOINTS, LOG_FILE, SpamBlocker, endpointMatches, endpointProblem } from "../lib/spam_disruptions.mts"
 import { A177Revision, TVARevision } from "../lib/revisions.mts"
@@ -144,24 +145,34 @@ describe("Web application", () => {
 			for (const [options, settings] of [[ALL_IN_ONE_OPTIONS, ALL_IN_ONE_SETTINGS], [CSR_OPTIONS, CSR_SETTINGS]] as const)
 				for (const option of options.filter((o) => o.name != "help")) assert.ok(settings.some((s) => s.option == option.name), option.name)
 		})
+		// the ids of the markets of the repository's markets.json, without the testsuite's own (#213)
+		const repositoryMarkets = () => (JSON.parse(readFileSync(join(import.meta.dirname, "..", "markets.json"), "utf8")) as { id: string }[]).map((m) => m.id.toUpperCase())
 		test("the repository's files give the values coded in the validator, including the User-Agent", () => {
 			for (const [config, settings] of [[ALL_IN_ONE_CONFIG, ALL_IN_ONE_SETTINGS], [CSR_CONFIG, CSR_SETTINGS]] as const) {
 				const { options, given } = readConfigFile(config, settings)
 				// each setting of the file has the coded value
 				const coded = defaultOptions(settings)
-				for (const setting of settings.filter((s) => HasProperty(options, s.option)))
+				// except the markets allowed, which the repository's file lists so that a deployment can hide them in its local file, while the
+				// validator offers every market when the setting is not given (#213): the file lists every market of markets.json
+				for (const setting of settings.filter((s) => HasProperty(options, s.option) && s.path != "markets.allowed"))
 					assert.deepEqual(options[setting.option], coded[setting.option], `${setting.path} of ${config} is not the value coded in the validator (config_file.mts): change both`)
+				if (settings == ALL_IN_ONE_SETTINGS)
+					assert.deepEqual(options.allowed_markets, repositoryMarkets(), `markets.allowed of ${config} lists every market of markets.json: add a new market to it`)
 				assert.equal(options.user_agent, "DVB-I validator", config)
 				// every setting, except the spam blocker's endpoints, whose default list is only coded (DEFAULT_SPAM_ENDPOINTS), so that it
 				// is kept in one place (dvb-i-tools #198), and the hardware version of the User-Agent, which is the server's (#208)
-				for (const setting of settings.filter((s) => !["spamBlocker.endpoints", "fetch.dvbiUserAgent.hardwareVersion"].includes(s.path))) assert.ok(given.has(setting.path), `${config} ${setting.path}`)
+				const NOT_GIVEN = ["spamBlocker.endpoints", "fetch.dvbiUserAgent.hardwareVersion"]
+				for (const setting of settings.filter((s) => !NOT_GIVEN.includes(s.path))) assert.ok(given.has(setting.path), `${config} ${setting.path}`)
 				assert.ok(!given.has("spamBlocker.endpoints"), `${config} has no copy of the coded endpoints`)
 			}
 		})
 		test("a configuration from the repository's file is the same as one from the coded values", () => {
-			const { configFiles, ...fromFile } = loadConfig(serverOptions(ALL_IN_ONE_SETTINGS, {}, ALL_IN_ONE_CONFIG, NONE))
-			const { configFiles: none, ...coded } = loadConfig(defaultOptions(ALL_IN_ONE_SETTINGS))
+			const { configFiles, allowedMarkets, settings, ...fromFile } = loadConfig(serverOptions(ALL_IN_ONE_SETTINGS, {}, ALL_IN_ONE_CONFIG, NONE))
+			const { configFiles: none, allowedMarkets: every, settings: codedSettings, ...coded } = loadConfig(defaultOptions(ALL_IN_ONE_SETTINGS))
 			assert.deepEqual(fromFile, coded)
+			// the file lists every market, which is what the coded value (not set) offers (#213)
+			assert.deepEqual([allowedMarkets, every], [repositoryMarkets(), undefined], "the markets allowed")
+			assert.deepEqual({ ...settings, allowed_markets: undefined }, { ...codedSettings, allowed_markets: undefined }, "the settings")
 			assert.deepEqual([configFiles, none], [[ALL_IN_ONE_CONFIG], []], "the files read")
 		})
 		test("the local files are in the program's folder, beside the repository's", () => {
@@ -1124,7 +1135,7 @@ describe("Web application", () => {
 		})
 	})
 	// the html`` template (dvb-i-tools #89 item 9): what is interpolated is escaped unless it is already HTML
-	// the markets of res/markets.json, and how a validation is made for one (dvb-i-tools #119)
+	// the markets of markets.json, and how a validation is made for one (dvb-i-tools #119)
 	describe("Markets", () => {
 		const options = { ...defaults, nopl: true, nocg: true, noslr: true, noait: true, nocsr: true }
 		const services = createServices(loadConfig(options))
@@ -1136,8 +1147,8 @@ describe("Web application", () => {
 		})
 		after(() => server.close())
 
-		test("the markets of res/markets.json", () => {
-			assert.deepEqual(JSON.parse(readFileSync(join(import.meta.dirname, "..", "res", "markets.json"), "utf8")).map((m: { id: string }) => m.id), ["DE", "IT"])
+		test("the markets of markets.json", () => {
+			assert.deepEqual(JSON.parse(readFileSync(join(import.meta.dirname, "..", "markets.json"), "utf8")).map((m: { id: string }) => m.id), ["DE", "IT"])
 			assert.ok(definedMarkets().some((m) => m.id == "DE"))
 			assert.equal(findMarket("de")?.id, "DE", "an id is found in any case")
 			assert.equal(findMarket(" DE "), findMarket("DE"))
@@ -4507,21 +4518,21 @@ describe("Default market", () => {
 			for (const default_market of [undefined, "", " ", "none", "None", "NONE"]) {
 				const config = loadConfig({ ...options, default_market })
 				assert.equal(config.defaultMarket, undefined, String(default_market))
-				checkDefaultMarket(config)
+				checkMarkets(config)
 				assert.equal(runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, [])["markets.default"], "none", "as shown on /stats")
 			}
 		})
 		test("a market, in any case", () => {
 			for (const default_market of ["DE", "de", " De "]) {
 				const config = loadConfig({ ...options, default_market })
-				checkDefaultMarket(config)
+				checkMarkets(config)
 				assert.equal(runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, [])["markets.default"], "DE")
 			}
 		})
 		test("a market that is not defined stops the start-up", () => {
 			const config = loadConfig({ ...options, default_market: "XX" })
 			const refused = (e: unknown) => e instanceof ConfigError && /^markets\.default: the market "XX" is not defined: the markets are "DE".*, or "none" for no market$/.test((e as Error).message)
-			assert.throws(() => checkDefaultMarket(config), refused)
+			assert.throws(() => checkMarkets(config), refused)
 			assert.throws(() => createServices(config), refused)
 		})
 		test("a value that is not text", () => assert.throws(() => loadConfig({ ...options, default_market: 49 }), /markets\.default must be the id of a market, or "none"/))
@@ -4562,6 +4573,96 @@ describe("Default market", () => {
 			assert.equal(await market(""), "DE")
 			assert.equal(await market("&market=none"), undefined)
 		})
+	})
+
+	// the markets that a deployment offers: markets.allowed (dvb-i-tools #213)
+	describe("the markets allowed", () => {
+		const IT_ONLY = { ...options, allowed_markets: ["it"] }
+		let forIT = "", forNoMarket = ""
+		before(async () => {
+			const run = async (opts: Record<string, unknown>) => {
+				const server = createServer(createApp(loadConfig(opts), services))
+				servers.push(server)
+				await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+				return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+			}
+			forIT = await run(IT_ONLY)
+			forNoMarket = await run({ ...options, allowed_markets: "" })
+		})
+		const ids = (config: ValidatorConfig) => allowedMarkets(config).map((m) => m.id)
+		test("not set: every market", () => {
+			const config = loadConfig(options)
+			assert.equal(config.allowedMarkets, undefined)
+			assert.deepEqual(ids(config), definedMarkets().map((m) => m.id))
+			assert.equal(runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, [])["markets.allowed"], "(all)", "as shown on /stats")
+		})
+		test('"" and [] are no market, only A177', () => {
+			for (const allowed_markets of ["", []]) {
+				const config = loadConfig({ ...options, allowed_markets })
+				checkMarkets(config)
+				assert.deepEqual([config.allowedMarkets, ids(config)], [[], []], JSON.stringify(allowed_markets))
+				assert.equal(runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, [])["markets.allowed"], "none")
+				assert.deepEqual(chooseMarket("none", config), {})
+				assert.match(chooseMarket("DE", config).parseErr![0], /^the market "DE" is not offered by this validator: there are no markets, or "none" for no market$/)
+			}
+		})
+		test("a list of ids, in any case", () => {
+			const config = loadConfig({ ...options, allowed_markets: [" it", "De "] })
+			checkMarkets(config)
+			assert.deepEqual(ids(config), ["DE", "IT"], "in the order of the markets file")
+			assert.deepEqual(chooseMarket("de", config), { market: "DE" })
+			assert.deepEqual(ids(loadConfig(IT_ONLY)), ["IT"])
+		})
+		test("values that are refused", () => {
+			for (const allowed_markets of ["DE", 1, [1], [""], [" "], ["none"], ["DE", "None"], {}])
+				assert.throws(() => loadConfig({ ...options, allowed_markets }), /markets\.allowed must be "", or a list of the ids of markets \(not "none"\)/, JSON.stringify(allowed_markets))
+			assert.throws(() => checkMarkets(loadConfig({ ...options, allowed_markets: ["DE", "XX"] })), (e: unknown) => e instanceof ConfigError && /^markets\.allowed: "XX" is not a market: the markets are "DE", "IT"/.test((e as Error).message))
+			assert.throws(() => checkMarkets(loadConfig({ ...options, allowed_markets: ["XX", "YY"] })), (e: unknown) => e instanceof ConfigError && /^markets\.allowed: "XX", "YY" are not markets: /.test((e as Error).message))
+		})
+		test("the default market must be allowed", () => {
+			const refused = (e: unknown) => e instanceof ConfigError && /^markets\.default: the market "DE" is not offered by this validator: the markets are "IT", or "none" for no market$/.test((e as Error).message)
+			assert.throws(() => checkMarkets(loadConfig({ ...IT_ONLY, default_market: "DE" })), refused)
+			assert.throws(() => createServices(loadConfig({ ...IT_ONLY, default_market: "DE" })), refused)
+			checkMarkets(loadConfig({ ...IT_ONLY, default_market: "it" }))
+			checkMarkets(loadConfig({ ...options, allowed_markets: "", default_market: "none" }))
+		})
+		test("it is only in the files of all-in-one.ts", () => {
+			assert.ok(!ALL_IN_ONE_OPTIONS.some((o) => o.name == "allowed_markets"), "no command line option")
+			assert.ok(!CSR_SETTINGS.some((s) => s.path == "markets.allowed"))
+		})
+		test("/validate_* and /validate_image refuse a market that is not allowed", async () => {
+			const r = await fetch(`${forIT}/validate_sl_json?market=de`, { method: "POST", body: SL, headers: { "Content-Type": "application/xml" } })
+			assert.equal(r.status, 400)
+			assert.deepEqual(((await r.json()) as { parseErr: string[] }).parseErr, ['the market "de" is not offered by this validator: the markets are "IT", or "none" for no market'])
+			for (const headers of [{ "X-market": "DE" }, { "X-variants": "DE" }] as Record<string, string>[])
+				assert.equal((await fetch(`${forIT}/validate_sl_json`, { method: "POST", body: SL, headers: { "Content-Type": "application/xml", ...headers } })).status, 400, JSON.stringify(headers))
+			assert.equal((await fetch(`${forIT}/validate_image_json?url=${encodeURIComponent("http://127.0.0.1:1/logo.png")}&market=DE`)).status, 400)
+			// (an A177r7 list, as IT permits no other revision)
+			const IT = readFileSync(join(import.meta.dirname, "test-016", "IT", "0005r7 original network id.xml"), "utf-8")
+			const forItaly = await fetch(`${forIT}/validate_sl_json?images=no&market=it`, { method: "POST", body: IT, headers: { "Content-Type": "application/xml" } })
+			assert.deepEqual((await forItaly.json()).market, { id: "IT", name: "Italy" })
+			assert.equal(await marketOf(forIT, "&market=none"), undefined)
+			assert.equal((await fetch(`${forNoMarket}/validate_sl_json?market=IT`, { method: "POST", body: SL, headers: { "Content-Type": "application/xml" } })).status, 400)
+			assert.equal(await marketOf(forNoMarket), undefined)
+		})
+		test("/check offers only the markets allowed, and refuses another", async () => {
+			const page = await (await fetch(`${forIT}/check`)).text()
+			assert.ok(page.includes('name="market" value="IT" id="marketIT"') && !page.includes('id="marketDE"'), "IT only")
+			assert.ok(page.includes('<a href="/markets#IT" target="_blank">Italy</a>') && !page.includes('href="/markets#DE"'), "and the links to them")
+			assert.ok(!(await (await fetch(`${forNoMarket}/check`)).text()).includes('name="market"'), "no Market choice without a market")
+			const body = new FormData()
+			for (const [name, value] of Object.entries({ testtype: "sl", doclocation: "file", images: "no", market: "DE" })) body.set(name, value)
+			body.set("XMLfile", new Blob([SL]), "sl.xml")
+			assert.ok((await (await fetch(`${forIT}/check`, { method: "POST", body })).text()).includes("the market &quot;DE&quot; is not offered by this validator"))
+		})
+		test("/markets describes only the markets allowed", async () => {
+			const listed = async (base: string) => ((await (await fetch(`${base}/markets?format=json`)).json()) as { id: string }[]).map((m) => m.id)
+			assert.deepEqual(await listed(forIT), ["IT"])
+			assert.deepEqual(await listed(forNoMarket), [])
+			const page = await (await fetch(`${forIT}/markets`)).text()
+			assert.ok(page.includes('id="IT"') && !page.includes('id="DE"'))
+		})
+		test("/stats shows them", async () => assert.ok((await (await fetch(`${forIT}/stats`)).text()).includes("<tr><td>markets.allowed</td><td>it</td></tr>")))
 	})
 
 	describe("the pages", () => {
