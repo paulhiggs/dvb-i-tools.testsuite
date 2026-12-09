@@ -1,0 +1,4 @@
+# Commits that only reformatted the code, for git blame --ignore-revs-file (or git config blame.ignoreRevsFile .git-blame-ignore-revs)
+
+# Format with Prettier (dvb-i-tools #217)
+ec9e4f28a1e52c953febc682e7d87cfe3279090c
