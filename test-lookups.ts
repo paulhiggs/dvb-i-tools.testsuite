@@ -27,6 +27,7 @@ import {
 	LoadCredits,
 	LoadLinkedApplicationCS,
 } from "../lib/classification_scheme_loaders.mts"
+import { CMCD_custom_stats, LoadKnownCustomKeysRegistry, isKnownCMCDCustomKey, parseCustomKeysRegistry } from "../lib/CMCD_custom_keys.mts"
 
 function function_test_hex(parentTest: test.TestContext, fn: (val: number) => boolean, input: number, expected: boolean, skip: boolean = false) {
 	if (skip) parentTest.skip(`skip "0x${input.toString(16)}"`)
@@ -448,5 +449,66 @@ describe("Classification Schemes", () => {
 			includes_test(t, l, "urn:dvb:metadata:cs:LinkedApplicationCS:2019:4.3", true)
 			includes_test(t, l, "urn:dvb:metadata:cs:LinkedApplicationCS:2019:987", false)
 		} else t.skip(LOAD_FAILED)
+	})
+})
+
+// the registry of the CMCD custom keys of the SVTA, of which only the version and each key's name and value definition are read (dvb-i-tools #218)
+describe("CMCD custom keys", () => {
+	const key = (keyName: unknown, valueDefinition: unknown = "a definition") => ({ keyName, valueDefinition, keyNameAbbr: "x-y", headerName: "CMCD-Session" })
+	const parse = (registry: unknown) => parseCustomKeysRegistry(JSON.stringify(registry), "test")
+
+	test("the registry of res/CMCD", (t) => {
+		LoadKnownCustomKeysRegistry({ verbose: false, async: false, useURLs: false })
+		const stats: Record<string, string | number> = {}
+		CMCD_custom_stats(stats)
+		t.assert.notEqual(stats.numSVTA_CustomKeys ?? 0, 0, NOT_LOADED)
+		t.assert.match(stats.SVTA_CustomKeysVersion as string, /^1\.\d+\.\d+$/)
+		t.assert.equal(isKnownCMCDCustomKey("org.svta-co-g"), "Content genre or category (e.g. movie, news, sports).")
+		t.assert.equal(isKnownCMCDCustomKey("org.svta-co"), undefined)
+		t.assert.equal(isKnownCMCDCustomKey("org.example-x-y"), undefined)
+	})
+
+	test("a registry with the properties that are read", (t) => {
+		const registry = parse({ version: "1.0.0", keys: [key("org.example-a-b"), key("org.example-c-d", "another")] })
+		t.assert.equal(registry?.version, "1.0.0")
+		t.assert.equal(registry?.keys.size, 2)
+		t.assert.equal(registry?.keys.get("org.example-c-d")?.valueDefinition, "another")
+	})
+
+	test("properties that are not read are ignored", (t) => {
+		const registry = parse({ version: "1.9.0", publisher: "SVTA", keys: [{ ...key("org.example-a-b"), source: "https://example.com/1", somethingNew: [1, 2] }] })
+		t.assert.equal(registry?.keys.size, 1)
+	})
+
+	test("a later major version is still read", (t) => {
+		const registry = parse({ version: "2.0.0", keys: [key("org.example-a-b")] })
+		t.assert.equal(registry?.version, "2.0.0")
+		t.assert.equal(registry?.keys.size, 1)
+	})
+
+	test("a registry without a version is read", (t) => {
+		const registry = parse({ keys: [key("org.example-a-b")] })
+		t.assert.equal(registry?.version, undefined)
+		t.assert.equal(registry?.keys.size, 1)
+	})
+
+	test("an empty list of keys", (t) => {
+		t.assert.equal(parse({ version: "1.0.0", keys: [] })?.keys.size, 0)
+	})
+
+	test("a key without a name or value definition string is left out", (t) => {
+		const registry = parse({
+			version: "1.0.0",
+			keys: [key("org.example-a-b"), key(undefined), key(42), { keyName: "org.example-c-d" }, key("org.example-e-f", null), "org.example-g-h", null],
+		})
+		t.assert.deepEqual([...(registry?.keys.keys() ?? [])], ["org.example-a-b"])
+	})
+
+	test("a registry that cannot be read", (t) => {
+		t.assert.equal(parseCustomKeysRegistry("{ not JSON", "test"), undefined)
+		t.assert.equal(parse({ version: "1.0.0" }), undefined)
+		t.assert.equal(parse({ version: "1.0.0", keys: { "org.example-a-b": key("org.example-a-b") } }), undefined)
+		t.assert.equal(parse([key("org.example-a-b")]), undefined)
+		t.assert.equal(parse(null), undefined)
 	})
 })
