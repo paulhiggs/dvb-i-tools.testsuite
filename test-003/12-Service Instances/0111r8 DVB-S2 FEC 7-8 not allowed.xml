@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- 7/8 is a code rate of DVB-S, not of DVB-S2 (ETSI EN 302 307-1, dvb-i-tools #31) -->
+<!-- 7/8 is a code rate of DVB-S, not of DVB-S2 (ETSI EN 302 307-1 table 5a, dvb-i-tools #31) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>DVB-S2 FEC 7/8</Name>
