@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 7/8 is a code rate of DVB-S, not of DVB-S2 (ETSI EN 302 307-1, dvb-i-tools #31) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>DVB-S2 FEC 7/8</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:dvb-s2-fec:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>DVB-S2 FEC 7/8</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="123" tsId="124" serviceId="125"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>1117900</Frequency>
+				<Polarization>vertical</Polarization>
+				<SymbolRate>22000</SymbolRate>
+				<RollOff>0.25</RollOff>
+				<ModulationSystem>DVB-S2</ModulationSystem>
+				<ModulationType>8PSK</ModulationType>
+				<!-- dvb-i-tools.expect errors: [{"code":"SI203b"}] -->
+				<FEC>7/8</FEC>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-S2 FEC 7/8</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

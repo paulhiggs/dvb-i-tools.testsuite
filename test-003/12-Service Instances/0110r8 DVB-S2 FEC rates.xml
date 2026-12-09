@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.expect  "no errors" -->
+<!-- every code rate of DVB-S2 that the satellite delivery system descriptor can signal (ETSI EN 302 307-1, EN 300 468 table 36), and 7/8, which only DVB-S has (dvb-i-tools #31) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>DVB-S2 FEC rates</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:dvb-s2-fec:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>DVB-S2 FEC 1/2</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="123" tsId="124" serviceId="125"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>1117900</Frequency>
+				<Polarization>vertical</Polarization>
+				<SymbolRate>22000</SymbolRate>
+				<RollOff>0.25</RollOff>
+				<ModulationSystem>DVB-S2</ModulationSystem>
+				<ModulationType>QPSK</ModulationType>
+				<FEC>1/2</FEC>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-S2 FEC 1/2</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:dvb-s2-fec:2</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>DVB-S2 FEC 3/5</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="123" tsId="124" serviceId="126"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>1117900</Frequency>
+				<Polarization>vertical</Polarization>
+				<SymbolRate>22000</SymbolRate>
+				<RollOff>0.25</RollOff>
+				<ModulationSystem>DVB-S2</ModulationSystem>
+				<ModulationType>8PSK</ModulationType>
+				<FEC>3/5</FEC>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-S2 FEC 3/5</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:dvb-s2-fec:3</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>DVB-S2 FEC 2/3</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="123" tsId="124" serviceId="127"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>1117900</Frequency>
+				<Polarization>vertical</Polarization>
+				<SymbolRate>22000</SymbolRate>
+				<RollOff>0.25</RollOff>
+				<ModulationSystem>DVB-S2</ModulationSystem>
+				<ModulationType>8PSK</ModulationType>
+				<FEC>2/3</FEC>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-S2 FEC 2/3</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:dvb-s2-fec:4</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>DVB-S2 FEC 3/4</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="123" tsId="124" serviceId="128"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>1117900</Frequency>
+				<Polarization>vertical</Polarization>
+				<SymbolRate>22000</SymbolRate>
+				<RollOff>0.25</RollOff>
+				<ModulationSystem>DVB-S2</ModulationSystem>
+				<ModulationType>8PSK</ModulationType>
+				<FEC>3/4</FEC>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-S2 FEC 3/4</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:dvb-s2-fec:5</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>DVB-S2 FEC 4/5</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="123" tsId="124" serviceId="129"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>1117900</Frequency>
+				<Polarization>vertical</Polarization>
+				<SymbolRate>22000</SymbolRate>
+				<RollOff>0.25</RollOff>
+				<ModulationSystem>DVB-S2</ModulationSystem>
+				<ModulationType>QPSK</ModulationType>
+				<FEC>4/5</FEC>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-S2 FEC 4/5</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:dvb-s2-fec:6</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>DVB-S2 FEC 5/6</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="123" tsId="124" serviceId="130"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>1117900</Frequency>
+				<Polarization>vertical</Polarization>
+				<SymbolRate>22000</SymbolRate>
+				<RollOff>0.25</RollOff>
+				<ModulationSystem>DVB-S2</ModulationSystem>
+				<ModulationType>8PSK</ModulationType>
+				<FEC>5/6</FEC>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-S2 FEC 5/6</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:dvb-s2-fec:7</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>DVB-S2 FEC 8/9</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="123" tsId="124" serviceId="131"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>1117900</Frequency>
+				<Polarization>vertical</Polarization>
+				<SymbolRate>22000</SymbolRate>
+				<RollOff>0.25</RollOff>
+				<ModulationSystem>DVB-S2</ModulationSystem>
+				<ModulationType>8PSK</ModulationType>
+				<FEC>8/9</FEC>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-S2 FEC 8/9</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:dvb-s2-fec:8</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>DVB-S2 FEC 9/10</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="123" tsId="124" serviceId="132"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>1117900</Frequency>
+				<Polarization>vertical</Polarization>
+				<SymbolRate>22000</SymbolRate>
+				<RollOff>0.25</RollOff>
+				<ModulationSystem>DVB-S2</ModulationSystem>
+				<ModulationType>8PSK</ModulationType>
+				<FEC>9/10</FEC>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-S2 FEC 9/10</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:dvb-s2-fec:9</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>DVB-S FEC 7/8</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="123" tsId="124" serviceId="133"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>1117900</Frequency>
+				<Polarization>vertical</Polarization>
+				<SymbolRate>22000</SymbolRate>
+				<RollOff>0.35</RollOff>
+				<ModulationSystem>DVB-S</ModulationSystem>
+				<ModulationType>QPSK</ModulationType>
+				<FEC>7/8</FEC>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-S FEC 7/8</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>
