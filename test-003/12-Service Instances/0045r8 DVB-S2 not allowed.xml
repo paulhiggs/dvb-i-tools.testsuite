@@ -19,7 +19,7 @@
 				<!-- dvb-i-tools.expect errors: [{"code":"SI202b"}] -->
 				<ModulationType>32APSK</ModulationType>
 				<!-- dvb-i-tools.expect errors: [{"code":"SI203b"}] -->
-				<FEC>3/5</FEC>
+				<FEC>7/8</FEC>
 				<!-- dvb-i-tools.expect errors: [{"code":"SI204k"}] -->
 				<ModcodMode>vcm</ModcodMode>
 				<!-- dvb-i-tools.expect errors: [{"code":"SI204l"}] -->
