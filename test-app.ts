@@ -13,7 +13,18 @@ import { setTimeout as sleep } from "node:timers/promises"
 
 import { applyFetchPolicy, checkMarkets, loadConfig, ConfigError } from "../lib/config.mts"
 import type { ValidatorConfig } from "../lib/config.mts"
-import { ALL_IN_ONE_CONFIG, ALL_IN_ONE_LOCAL_CONFIG, ALL_IN_ONE_SETTINGS, CSR_CONFIG, CSR_LOCAL_CONFIG, CSR_SETTINGS, defaultOptions, readConfigFile, runningConfiguration, serverOptions } from "../lib/config_file.mts"
+import {
+	ALL_IN_ONE_CONFIG,
+	ALL_IN_ONE_LOCAL_CONFIG,
+	ALL_IN_ONE_SETTINGS,
+	CSR_CONFIG,
+	CSR_LOCAL_CONFIG,
+	CSR_SETTINGS,
+	defaultOptions,
+	readConfigFile,
+	runningConfiguration,
+	serverOptions,
+} from "../lib/config_file.mts"
 import { ALL_IN_ONE_OPTIONS, CSR_OPTIONS, commandLineOptions } from "../lib/command_line.mts"
 import { DEFAULT_USER_AGENT, NODE_PRODUCT, fetch_options, setSystemSettings } from "../lib/globals.mts"
 import { DEFAULT_USER_AGENT_SETTINGS, defaultUserAgentRevision } from "../lib/user_agent.mts"
@@ -39,7 +50,19 @@ import { measurePixels } from "../lib/image_pixels.mts"
 import { requestedWidth } from "../lib/image_validator.mts"
 import { imageCharacteristics, type ImageDetails } from "../lib/image_details.mts"
 import { jsonResult } from "../lib/json_results.mts"
-import { MARKET_DEFAULTS, MarketsError, NOT_OVERRIDABLE, addMarkets, allowedMarkets, chooseMarket, definedMarkets, findMarket, marketSettings, marketSeverity, parseMarkets } from "../lib/markets.mts"
+import {
+	MARKET_DEFAULTS,
+	MarketsError,
+	NOT_OVERRIDABLE,
+	addMarkets,
+	allowedMarkets,
+	chooseMarket,
+	definedMarkets,
+	findMarket,
+	marketSettings,
+	marketSeverity,
+	parseMarkets,
+} from "../lib/markets.mts"
 import { describeMarket } from "../lib/market_description.mts"
 import { BAN_FILE, DEFAULT_SPAM_ENDPOINTS, LOG_FILE, SpamBlocker, endpointMatches, endpointProblem } from "../lib/spam_disruptions.mts"
 import { A177Revision, TVARevision } from "../lib/revisions.mts"
@@ -78,16 +101,30 @@ function testPNG(width: number, height: number, noise = false, alpha = true): Bu
 
 // the command line options as all-in-one.ts gives them by default
 const defaults = {
-	nosl: false, nopl: false, nocg: false, noslr: false, noait: false, noimage: false, nocsr: false,
-	CSRfile: Default_SLEPR.file, urls: false, SLRmode: "default",
-	workers: 0, port: 0, sport: 0, allow_traversal: false, spam_blocker: false,
+	nosl: false,
+	nopl: false,
+	nocg: false,
+	noslr: false,
+	noait: false,
+	noimage: false,
+	nocsr: false,
+	CSRfile: Default_SLEPR.file,
+	urls: false,
+	SLRmode: "default",
+	workers: 0,
+	port: 0,
+	sport: 0,
+	allow_traversal: false,
+	spam_blocker: false,
 }
 
 describe("Web application", () => {
-
 	describe("loadConfig", () => {
 		const rejects = (options: Record<string, unknown>, message: RegExp) =>
-			assert.throws(() => loadConfig({ ...defaults, ...options }), (e: unknown) => e instanceof ConfigError && message.test((e as Error).message))
+			assert.throws(
+				() => loadConfig({ ...defaults, ...options }),
+				(e: unknown) => e instanceof ConfigError && message.test((e as Error).message)
+			)
 
 		test("nothing enabled", () => rejects({ nosl: true, nopl: true, nocg: true, noslr: true, noait: true, noimage: true, nocsr: true }, /nothing to do/))
 		test("invalid CORS mode", () => rejects({ CORSmode: "sideways" }, /CORSmode must be/))
@@ -136,19 +173,32 @@ describe("Web application", () => {
 				readConfigFile(file(content), settings)
 			} catch (e) {
 				assert.ok(e instanceof ConfigError)
-				return (e as Error).message.split("\n").slice(1).map((line) => line.trim())
+				return (e as Error).message
+					.split("\n")
+					.slice(1)
+					.map((line) => line.trim())
 			}
 			return []
 		}
 
 		test("every command line option is a setting of the server's file", () => {
-			for (const [options, settings] of [[ALL_IN_ONE_OPTIONS, ALL_IN_ONE_SETTINGS], [CSR_OPTIONS, CSR_SETTINGS]] as const)
-				for (const option of options.filter((o) => o.name != "help")) assert.ok(settings.some((s) => s.option == option.name), option.name)
+			for (const [options, settings] of [
+				[ALL_IN_ONE_OPTIONS, ALL_IN_ONE_SETTINGS],
+				[CSR_OPTIONS, CSR_SETTINGS],
+			] as const)
+				for (const option of options.filter((o) => o.name != "help"))
+					assert.ok(
+						settings.some((s) => s.option == option.name),
+						option.name
+					)
 		})
 		// the ids of the markets of the repository's markets.json, without the testsuite's own (#213)
 		const repositoryMarkets = () => (JSON.parse(readFileSync(join(import.meta.dirname, "..", "markets.json"), "utf8")) as { id: string }[]).map((m) => m.id.toUpperCase())
 		test("the repository's files give the values coded in the validator, including the User-Agent", () => {
-			for (const [config, settings] of [[ALL_IN_ONE_CONFIG, ALL_IN_ONE_SETTINGS], [CSR_CONFIG, CSR_SETTINGS]] as const) {
+			for (const [config, settings] of [
+				[ALL_IN_ONE_CONFIG, ALL_IN_ONE_SETTINGS],
+				[CSR_CONFIG, CSR_SETTINGS],
+			] as const) {
 				const { options, given } = readConfigFile(config, settings)
 				// each setting of the file has the coded value
 				const coded = defaultOptions(settings)
@@ -200,9 +250,15 @@ describe("Web application", () => {
 		})
 		test("a local file that is not JSON, or has a setting that is not valid, is reported with its name", () => {
 			const notJSON = file("{ not json")
-			assert.throws(() => serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, notJSON), (e: unknown) => e instanceof ConfigError && (e as Error).message.startsWith(`${notJSON}: cannot be read as JSON`))
+			assert.throws(
+				() => serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, notJSON),
+				(e: unknown) => e instanceof ConfigError && (e as Error).message.startsWith(`${notJSON}: cannot be read as JSON`)
+			)
 			const bad = file({ server: { httpPort: 70000 } })
-			assert.throws(() => serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, bad), (e: unknown) => e instanceof ConfigError && (e as Error).message == `${bad}:\n  server.httpPort must be a port number (0 to 65535)`)
+			assert.throws(
+				() => serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, bad),
+				(e: unknown) => e instanceof ConfigError && (e as Error).message == `${bad}:\n  server.httpPort must be a port number (0 to 65535)`
+			)
 		})
 		// the Message Of The Day is a setting of the configuration files, the HTML itself (dvb-i-tools #190)
 		test("the Message Of The Day is the HTML of a setting, and none when it is empty", () => {
@@ -227,7 +283,13 @@ describe("Web application", () => {
 		})
 		test("every problem of a file is reported together", () => {
 			assert.deepEqual(
-				problemsOf({ server: { httpPort: 70000, tls: "key.pem", unknown: 1 }, fetch: { userAgent: "", timeoutMs: 0 }, traversal: { allowed: "yes" }, features: { sl: 1 }, other: {} }),
+				problemsOf({
+					server: { httpPort: 70000, tls: "key.pem", unknown: 1 },
+					fetch: { userAgent: "", timeoutMs: 0 },
+					traversal: { allowed: "yes" },
+					features: { sl: 1 },
+					other: {},
+				}),
 				[
 					"server.httpPort must be a port number (0 to 65535)",
 					"server.tls must be an object",
@@ -255,7 +317,11 @@ describe("Web application", () => {
 			assert.deepEqual(problemsOf({ server: { workers: 2 }, fetch: { userAgent: "csr" }, slr: { mode: "default" } }, CSR_SETTINGS), [])
 		})
 		test("the settings that have no command line option are checked by loadConfig too", () => {
-			assert.throws(() => loadConfig({ ...defaults, max_document_bytes: 0, user_agent: "" }), (e: unknown) => e instanceof ConfigError && (e as Error).message == "server.maxDocumentBytes must be a positive whole number\nfetch.userAgent must be a string that is not empty")
+			assert.throws(
+				() => loadConfig({ ...defaults, max_document_bytes: 0, user_agent: "" }),
+				(e: unknown) =>
+					e instanceof ConfigError && (e as Error).message == "server.maxDocumentBytes must be a positive whole number\nfetch.userAgent must be a string that is not empty"
+			)
 			const config = loadConfig({ ...defaults, user_agent: "Agent/2", max_traversal: 250, max_depth: 4, shutdown_grace_ms: 2000 })
 			assert.deepEqual([config.fetch.userAgent, config.traversal.maxDocuments, config.traversal.maxDepth, config.shutdownGraceMs], ["Agent/2", 250, 4, 2000])
 			assert.deepEqual([loadConfig({ ...defaults }).fetch.userAgent, loadConfig({ ...defaults }).maxDocumentBytes], ["DVB-I validator", 10 * 1024 * 1024], "the coded values")
@@ -265,24 +331,45 @@ describe("Web application", () => {
 			const config = loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: section })) })
 			assert.deepEqual(config.spamBlocker, { endpoints: ["/api", "/wp-*"], banDays: 2 })
 			assert.equal(loadConfig({ ...defaults }).spamBlocker, undefined, "off")
-			assert.deepEqual(loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: { enabled: true } })) }).spamBlocker, { endpoints: [...DEFAULT_SPAM_ENDPOINTS], banDays: 7 }, "the coded endpoints and ban (dvb-i-tools #198)")
-			assert.deepEqual(loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: { enabled: true, endpoints: [] } })) }).spamBlocker?.endpoints, [], "with no endpoints")
+			assert.deepEqual(
+				loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: { enabled: true } })) }).spamBlocker,
+				{ endpoints: [...DEFAULT_SPAM_ENDPOINTS], banDays: 7 },
+				"the coded endpoints and ban (dvb-i-tools #198)"
+			)
+			assert.deepEqual(
+				loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, file({ spamBlocker: { enabled: true, endpoints: [] } })) }).spamBlocker?.endpoints,
+				[],
+				"with no endpoints"
+			)
 			// spamBlocker.additionalEndpoints are added to spamBlocker.endpoints, the coded list unless a file gives its own
 			const endpointsOf = (...files: unknown[]) => {
 				const folder = `spam-${++n}`
 				const [repository, local] = [files[0] ? file(files[0], folder) : NONE, files[1] ? file(files[1], folder) : NONE]
 				return loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, {}, repository, local) }).spamBlocker?.endpoints
 			}
-			assert.deepEqual(endpointsOf({ spamBlocker: { enabled: true, additionalEndpoints: ["/here", "/there*"] } }), [...DEFAULT_SPAM_ENDPOINTS, "/here", "/there*"], "added to the coded list")
+			assert.deepEqual(
+				endpointsOf({ spamBlocker: { enabled: true, additionalEndpoints: ["/here", "/there*"] } }),
+				[...DEFAULT_SPAM_ENDPOINTS, "/here", "/there*"],
+				"added to the coded list"
+			)
 			assert.deepEqual(endpointsOf({ spamBlocker: { enabled: true, endpoints: [], additionalEndpoints: ["/here", "/there*"] } }), ["/here", "/there*"], "the coded list cleared")
 			assert.deepEqual(endpointsOf({ spamBlocker: { enabled: true, endpoints: ["/a"], additionalEndpoints: ["/b", "/a"] } }), ["/a", "/b"], "each once")
-			assert.deepEqual(endpointsOf({ spamBlocker: { enabled: true, additionalEndpoints: [] } }, { spamBlocker: { additionalEndpoints: ["/local"] } }), [...DEFAULT_SPAM_ENDPOINTS, "/local"], "the local file's additions, over the repository's file")
-			assert.deepEqual(problemsOf({ spamBlocker: { additionalEndpoints: ["/stats"] } }), ['spamBlocker.additionalEndpoints has paths that cannot be given: "/stats" would block "/stats", a path of the validator or one that legitimate clients ask for'])
+			assert.deepEqual(
+				endpointsOf({ spamBlocker: { enabled: true, additionalEndpoints: [] } }, { spamBlocker: { additionalEndpoints: ["/local"] } }),
+				[...DEFAULT_SPAM_ENDPOINTS, "/local"],
+				"the local file's additions, over the repository's file"
+			)
+			assert.deepEqual(problemsOf({ spamBlocker: { additionalEndpoints: ["/stats"] } }), [
+				'spamBlocker.additionalEndpoints has paths that cannot be given: "/stats" would block "/stats", a path of the validator or one that legitimate clients ask for',
+			])
 		})
 		test("the command line of each server", () => {
 			const files = { repository: ALL_IN_ONE_CONFIG, local: file({ server: { httpPort: 4100 }, fetch: { userAgent: "from the local file" } }) }
 			const options = commandLineOptions("all-in-one", ["--sport", "4200", "--nopl", "--allow_traversal"], files)
-			assert.deepEqual([options.port, options.sport, options.user_agent, options.nopl, options.allow_traversal, options.nosl], [4100, 4200, "from the local file", true, true, false])
+			assert.deepEqual(
+				[options.port, options.sport, options.user_agent, options.nopl, options.allow_traversal, options.nosl],
+				[4100, 4200, "from the local file", true, true, false]
+			)
 			const csr = commandLineOptions("csr", [], { repository: CSR_CONFIG, local: file({ server: { workers: 2 } }, "csr") })
 			assert.deepEqual([csr.port, csr.workers, csr.user_agent], [3000, 2, "DVB-I validator"])
 			assert.ok(!HasProperty(csr, "nosl"), "csr.ts has no validation settings")
@@ -296,12 +383,21 @@ describe("Web application", () => {
 			// the combined configuration: the repository's file, a local file over it, and the command line over both
 			const files = serverFolder(
 				{ server: { httpPort: 3500, httpsPort: 3501 }, features: { pl: false } },
-				{ server: { httpPort: 4000, tls: { key: "private/server.key" }, motd: "<p>secret motd</p>" }, fetch: { userAgent: "Secret agent/9.0" }, features: { cg: false }, spamBlocker: { enabled: true, endpoints: ["/hidden"], banDays: 3 } }
+				{
+					server: { httpPort: 4000, tls: { key: "private/server.key" }, motd: "<p>secret motd</p>" },
+					fetch: { userAgent: "Secret agent/9.0" },
+					features: { cg: false },
+					spamBlocker: { enabled: true, endpoints: ["/hidden"], banDays: 3 },
+				}
 			)
 			const config = loadConfig({ ...defaults, ...serverOptions(ALL_IN_ONE_SETTINGS, { sport: 4443 }, files.repository, files.local) })
 			const running = runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, config.configFiles)
 			assert.equal(running["configuration files"], "all-in-one.json, all-in-one.local.json")
-			assert.deepEqual([running["server.httpPort"], running["server.httpsPort"], running["features.pl"], running["features.cg"], running["spamBlocker.enabled"], running["spamBlocker.banDays"]], [4000, 4443, "false", "false", "true", 3], "the values in effect")
+			assert.deepEqual(
+				[running["server.httpPort"], running["server.httpsPort"], running["features.pl"], running["features.cg"], running["spamBlocker.enabled"], running["spamBlocker.banDays"]],
+				[4000, 4443, "false", "false", "true", 3],
+				"the values in effect"
+			)
 			for (const path of ["fetch.userAgent", "server.tls.key", "spamBlocker.endpoints", "server.motd"]) assert.equal(running[path], "(set)", path)
 			assert.equal(running["server.tls.certificate"], "(default)")
 			// the page shows the table, and none of the values that are not to be published
@@ -309,7 +405,11 @@ describe("Web application", () => {
 			await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
 			try {
 				const page = await (await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/stats`)).text()
-				assert.ok(page.includes("<h2>Configuration</h2>") && page.includes("<tr><td>server.httpPort</td><td>4000</td></tr>") && page.includes("<tr><td>fetch.userAgent</td><td>(set)</td></tr>"))
+				assert.ok(
+					page.includes("<h2>Configuration</h2>") &&
+						page.includes("<tr><td>server.httpPort</td><td>4000</td></tr>") &&
+						page.includes("<tr><td>fetch.userAgent</td><td>(set)</td></tr>")
+				)
 				for (const hidden of ["Secret agent", "server.key", "/hidden", "secret", folder]) assert.ok(!page.includes(hidden), hidden)
 			} finally {
 				app.close()
@@ -337,7 +437,12 @@ describe("Web application", () => {
 			const app = createServer(createApp(loadConfig(small), createServices(loadConfig(small))))
 			await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
 			try {
-				const post = (size: number) => fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/validate_sl_json`, { method: "POST", body: "x".repeat(size), headers: { "Content-Type": "application/xml" } })
+				const post = (size: number) =>
+					fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/validate_sl_json`, {
+						method: "POST",
+						body: "x".repeat(size),
+						headers: { "Content-Type": "application/xml" },
+					})
 				assert.equal((await post(2000)).status, 413, "larger than server.maxDocumentBytes")
 				assert.equal((await post(500)).status, 200)
 			} finally {
@@ -358,11 +463,14 @@ describe("Web application", () => {
 			return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 		}
 		let base = ""
-		before(async () => { base = await listen() })
+		before(async () => {
+			base = await listen()
+		})
 		after(() => servers.forEach((s) => s.close()))
 		const status = async (path: string, init?: RequestInit) => (await fetch(base + path, init)).status
 
-		test("only the enabled features are built", () => assert.ok(services.slcheck && services.csr && !services.cgcheck && !services.plcheck && !services.slrcheck && !services.aitcheck))
+		test("only the enabled features are built", () =>
+			assert.ok(services.slcheck && services.csr && !services.cgcheck && !services.plcheck && !services.slrcheck && !services.aitcheck))
 		test("the enabled routes respond", async () => {
 			assert.equal(await status("/check"), 200)
 			assert.equal(await status("/validate_sl_json?url=https://example.invalid/x"), 200)
@@ -383,16 +491,25 @@ describe("Web application", () => {
 		test("an unhandled error is reported without details", async () => {
 			const logged: string[] = []
 			const log = console.log
-			console.log = (...args: unknown[]) => { logged.push(args.map(String).join(" ")) }
+			console.log = (...args: unknown[]) => {
+				logged.push(args.map(String).join(" "))
+			}
 			let r: Response
 			try {
-				r = await fetch(base + "/check", { method: "POST", headers: { "Content-Type": "multipart/form-data; boundary=zz" }, body: "--zz\r\nContent-Disposition: form-data; name=x\r\n\r\n" })
+				r = await fetch(base + "/check", {
+					method: "POST",
+					headers: { "Content-Type": "multipart/form-data; boundary=zz" },
+					body: "--zz\r\nContent-Disposition: form-data; name=x\r\n\r\n",
+				})
 			} finally {
 				console.log = log
 			}
 			assert.equal(r.status, 500)
 			assert.equal(await r.text(), "internal error while processing the request")
-			assert.ok(logged.some((l) => l.includes("unhandled error for POST /check: Error: Unexpected end of form")), "the error is logged")
+			assert.ok(
+				logged.some((l) => l.includes("unhandled error for POST /check: Error: Unexpected end of form")),
+				"the error is logged"
+			)
 		})
 		test("CORS headers on every route in library mode", async () => assert.equal((await fetch(base + "/check")).headers.get("access-control-allow-origin"), "*"))
 		test("CORS headers only for /query in manual mode", async () => {
@@ -467,7 +584,8 @@ describe("Web application", () => {
 		const services = createServices(config)
 		// all its applications should have the same orgId and appId when it is a deep link or a template, but not as a linked application
 		const differentIds = readFileSync(join(import.meta.dirname, "test-018", "deeplink", "0002 different appId.xml"), "utf8")
-		let server: Server, base = ""
+		let server: Server,
+			base = ""
 		before(async () => {
 			server = createServer(createApp(config, services))
 			await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
@@ -477,7 +595,8 @@ describe("Web application", () => {
 		const validate = async (query: string, body = differentIds) =>
 			(await fetch(`${base}/validate_ait_json?results=all${query}`, { method: "POST", body, headers: { "Content-Type": "application/xml" } })).text()
 
-		test("only the XML AIT checker is built", () => assert.ok(services.aitcheck && !services.slcheck && !services.cgcheck && !services.plcheck && !services.slrcheck && !services.csr))
+		test("only the XML AIT checker is built", () =>
+			assert.ok(services.aitcheck && !services.slcheck && !services.cgcheck && !services.plcheck && !services.slrcheck && !services.csr))
 		test("the role decides the rules", async () => {
 			assert.ok((await validate("&role=deeplink")).includes('"AIT015"'), "a deep link")
 			assert.ok((await validate("&role=template")).includes('"AIT015"'), "a template")
@@ -487,7 +606,10 @@ describe("Web application", () => {
 		test("an unknown role is reported", async () => assert.ok((await validate("&role=sideways")).includes('"AIT009"')))
 		test("urn:dvb:mhp:2009 is out of date, urn:dvb:mhp:2026 is the ETSI version", async () => {
 			const old = JSON.parse(await validate("")).errs
-			assert.ok(old.warnings.some((w: { code: string }) => w.code == "AIT006a"), "2009 is reported as out of date, with a warning")
+			assert.ok(
+				old.warnings.some((w: { code: string }) => w.code == "AIT006a"),
+				"2009 is reported as out of date, with a warning"
+			)
 			assert.ok(!old.errors.some((e: { code: string }) => e.code.startsWith("AIT006")), "an old schema is not an error")
 			const current = await validate("", readFileSync(join(import.meta.dirname, "test-018", "linked", "0002 HbbTV application 2026.xml"), "utf8"))
 			assert.ok(!current.includes('"AIT006a"') && !current.includes('"AIT006b"'), "2026 is neither out of date nor a draft")
@@ -525,7 +647,7 @@ describe("Web application", () => {
 		const withoutAIT = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true, noait: true }))
 		const AIT = "application/vnd.dvb.ait+xml"
 		// an XML AIT with one HbbTV application, in the 2026 namespace unless the 2009 one is asked for
-		const ait = (options: { ns?: string, appId?: string, policy?: string, icon?: boolean, urlBase?: string, location?: string } = {}) => `<?xml version="1.0" encoding="UTF-8"?>
+		const ait = (options: { ns?: string; appId?: string; policy?: string; icon?: boolean; urlBase?: string; location?: string } = {}) => `<?xml version="1.0" encoding="UTF-8"?>
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="${options.ns ?? "urn:dvb:mhp:2026"}">
 	<mhp:ApplicationDiscovery DomainName="example.com">
 		<mhp:ApplicationList>
@@ -539,8 +661,12 @@ describe("Web application", () => {
 					<mhp:serviceBound>false</mhp:serviceBound>
 					<mhp:priority>1</mhp:priority>
 					<mhp:version>01</mhp:version>
-					<mhp:mhpVersion><mhp:profile>0</mhp:profile><mhp:versionMajor>1</mhp:versionMajor><mhp:versionMinor>8</mhp:versionMinor><mhp:versionMicro>1</mhp:versionMicro></mhp:mhpVersion>${options.icon ? `
-					<mhp:icon mhp:filename="icon.png" mhp:aspectRatio="4_3"/>` : ""}
+					<mhp:mhpVersion><mhp:profile>0</mhp:profile><mhp:versionMajor>1</mhp:versionMajor><mhp:versionMinor>8</mhp:versionMinor><mhp:versionMicro>1</mhp:versionMicro></mhp:mhpVersion>${
+						options.icon
+							? `
+					<mhp:icon mhp:filename="icon.png" mhp:aspectRatio="4_3"/>`
+							: ""
+					}
 				</mhp:applicationDescriptor>
 				<mhp:applicationTransport xsi:type="mhp:HTTPTransportType"><mhp:URLBase>${options.urlBase ?? "https://www.example.com/"}</mhp:URLBase></mhp:applicationTransport>
 				<mhp:applicationLocation${options.policy ? ` mhp:verificationPolicy="${options.policy}"` : ""}>${options.location ?? "app.html"}</mhp:applicationLocation>
@@ -549,7 +675,7 @@ describe("Web application", () => {
 	</mhp:ApplicationDiscovery>
 </mhp:ServiceDiscovery>`
 		// the documents of the server: the body, its Content-Type and any other headers
-		const documents: Record<string, { body: string, type: string, headers?: Record<string, string> }> = {
+		const documents: Record<string, { body: string; type: string; headers?: Record<string, string> }> = {
 			"/linked.aitx": { body: ait({ policy: "urn:dvb:policies:signature:1" }), type: AIT },
 			"/undefined-policy.aitx": { body: ait({ policy: "urn:dvb:policies:signature:9" }), type: AIT },
 			"/provider.aitx": { body: ait(), type: AIT },
@@ -605,7 +731,8 @@ describe("Web application", () => {
 		const requests: Record<string, number> = {}
 		const servers: Server[] = []
 		const hosts: Record<string, string> = {}
-		let server: Server, base = ""
+		let server: Server,
+			base = ""
 		before(async () => {
 			configureFetchPolicy({ allowPrivateAddresses: true })
 			const listen = async (s: Server) => {
@@ -677,28 +804,39 @@ describe("Web application", () => {
 		</dt:SignaturePolicy>
 	</SignaturePolicies>
 	<Service version="1">
-		<UniqueIdentifier>tag:dvb.org,2026:ait:svc1</UniqueIdentifier>${instanceApps.map((path, i) => `
+		<UniqueIdentifier>tag:dvb.org,2026:ait:svc1</UniqueIdentifier>${instanceApps
+			.map(
+				(path, i) => `
 		<ServiceInstance>
 			<RelatedMaterial>
 				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.${i + 1}"/>
 				<tva:MediaLocator><tva:MediaUri contentType="${AIT}">${base}${path}</tva:MediaUri></tva:MediaLocator>
 			</RelatedMaterial>
-		</ServiceInstance>`).join("")}
+		</ServiceInstance>`
+			)
+			.join("")}
 		<ServiceName>AIT service</ServiceName>
-		<ProviderName>Regression Test</ProviderName>${providerApp ? `
+		<ProviderName>Regression Test</ProviderName>${
+			providerApp
+				? `
 		<RelatedMaterial>
 			<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:3"/>
 			<tva:MediaLocator><tva:MediaUri contentType="${AIT}">${base}${providerApp}</tva:MediaUri></tva:MediaLocator>
-		</RelatedMaterial>` : ""}
+		</RelatedMaterial>`
+				: ""
+		}
 	</Service>
 </ServiceList>`
 		// the results of each referenced AIT: its URL path, type, and codes
-		const referenced = (errs: ErrorList) => errs.nestedErrors.filter((e) => e.type?.startsWith("XML AIT")).map((e) => ({
-			path: (e.source ?? "").replace(base, ""),
-			type: e.type,
-			references: e.references,
-			codes: (["errors", "warnings", "informationals"] as const).flatMap((list) => e.codesReported(list).map(([code]) => code)),
-		}))
+		const referenced = (errs: ErrorList) =>
+			errs.nestedErrors
+				.filter((e) => e.type?.startsWith("XML AIT"))
+				.map((e) => ({
+					path: (e.source ?? "").replace(base, ""),
+					type: e.type,
+					references: e.references,
+					codes: (["errors", "warnings", "informationals"] as const).flatMap((list) => e.codesReported(list).map(([code]) => code)),
+				}))
 		const validateSL = async (text: string, aits = true, checker = services.slcheck!) => {
 			const errs = new ErrorList()
 			await checker.doValidateServiceList(text, errs, { aits, images: "no", report_schema_version: false })
@@ -719,7 +857,10 @@ describe("Web application", () => {
 		})
 		test("an AIT delivered with another Content-Type, and one that is not found", async () => {
 			const { aits } = await validateSL(serviceList(["/wrong-type.aitx", "/missing.aitx"]))
-			assert.deepEqual(aits.map((a) => a.codes), [["AIT020"], ["AIT031"]])
+			assert.deepEqual(
+				aits.map((a) => a.codes),
+				[["AIT020"], ["AIT031"]]
+			)
 		})
 		test("an AIT is validated once, however often it is referenced", async () => {
 			const { aits } = await validateSL(serviceList(["/linked.aitx", "/linked.aitx"]))
@@ -781,7 +922,8 @@ describe("Web application", () => {
 			await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
 			try {
 				const url = `http://127.0.0.1:${(app.address() as AddressInfo).port}/validate_sl_json?results=all`
-				const post = async (headers: Record<string, string>) => (await fetch(url, { method: "POST", body: serviceList(["/wrong-type.aitx"]), headers: { "Content-Type": "application/xml", ...headers } })).text()
+				const post = async (headers: Record<string, string>) =>
+					(await fetch(url, { method: "POST", body: serviceList(["/wrong-type.aitx"]), headers: { "Content-Type": "application/xml", ...headers } })).text()
 				assert.ok((await post({ "X-aits": "true" })).includes('"AIT020"'))
 				assert.ok(!(await post({})).includes('"AIT020"'))
 			} finally {
@@ -793,16 +935,29 @@ describe("Web application", () => {
 			await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
 			try {
 				const server = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
-				const page = await (await fetch(`${server}/validate_sl`, { method: "POST", body: serviceList(["/wrong-type.aitx"], "/provider.aitx"), headers: { "Content-Type": "application/xml", "X-aits": "true" } })).text()
+				const page = await (
+					await fetch(`${server}/validate_sl`, {
+						method: "POST",
+						body: serviceList(["/wrong-type.aitx"], "/provider.aitx"),
+						headers: { "Content-Type": "application/xml", "X-aits": "true" },
+					})
+				).text()
 				const link = (path: string) => `${server}/validate_ait?url=${encodeURIComponent(base + path)}&role=linked`
 				// the links always name the market, none included, so that they do not depend on a default market (dvb-i-tools #209)
-				for (const path of ["/wrong-type.aitx", "/provider.aitx"]) assert.ok(page.includes(`href="${(link(path) + "&market=none&ua_revision=r8").replaceAll("&", "&amp;")}"`), `a link to the validation of ${path}`)
+				for (const path of ["/wrong-type.aitx", "/provider.aitx"])
+					assert.ok(page.includes(`href="${(link(path) + "&market=none&ua_revision=r8").replaceAll("&", "&amp;")}"`), `a link to the validation of ${path}`)
 				// the link validates the AIT on its own, as the traversal did (the Content-Type is only checked when it is referenced)
 				const own = await (await fetch(link("/provider.aitx"))).text()
 				assert.ok(own.includes("mhp:ServiceDiscovery") && own.includes('class="all-clear"'), "with a role the endpoint accepts")
 				// the links keep the market of the validation, so that the document is validated with the same settings
 				addMarkets(parseMarkets(JSON.stringify([{ id: "APP-LINKS", name: "Links", revisions: [{ from: "r0", to: "latest" }] }]), "test-app"))
-				const forMarket = await (await fetch(`${server}/validate_sl`, { method: "POST", body: serviceList(["/wrong-type.aitx"]), headers: { "Content-Type": "application/xml", "X-aits": "true", "X-market": "APP-LINKS" } })).text()
+				const forMarket = await (
+					await fetch(`${server}/validate_sl`, {
+						method: "POST",
+						body: serviceList(["/wrong-type.aitx"]),
+						headers: { "Content-Type": "application/xml", "X-aits": "true", "X-market": "APP-LINKS" },
+					})
+				).text()
 				assert.ok(forMarket.includes(`href="${(link("/wrong-type.aitx") + "&market=APP-LINKS&ua_revision=r8").replaceAll("&", "&amp;")}"`), "the market of the validation")
 			} finally {
 				app.close()
@@ -819,24 +974,36 @@ describe("Web application", () => {
 			assert.deepEqual([without.warnings.some((e) => e.code == "AIT006a"), without.numSuppressed()], [true, 0], "a warning without a market")
 			const de = await validate("DE")
 			assert.ok(!de.warnings.some((e) => e.code == "AIT006a"), "not a warning for DE")
-			assert.deepEqual(de.suppressed.map((e) => e.code), ["AIT006a"])
+			assert.deepEqual(
+				de.suppressed.map((e) => e.code),
+				["AIT006a"]
+			)
 			assert.ok(de.suppressed[0].message.endsWith("(a warning in A177, suppressed for the market DE)"), de.suppressed[0].message)
 			// the HTML results show it in its own table, and the JSON results count it
 			const app = createServer(createApp(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }), services))
 			await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
 			try {
 				const server = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
-				const post = async (path: string) => (await fetch(`${server}${path}?role=linked`, { method: "POST", body: OLD, headers: { "Content-Type": "application/xml", "X-market": "DE" } })).text()
+				const post = async (path: string) =>
+					(await fetch(`${server}${path}?role=linked`, { method: "POST", body: OLD, headers: { "Content-Type": "application/xml", "X-market": "DE" } })).text()
 				const page = await post("/validate_ait")
 				assert.ok(page.includes('<details class="section s-supp" id="suppressed"'), "a table of the suppressed findings")
 				assert.ok(page.includes("Suppressed by the market Germany (DE)"))
 				assert.ok(page.includes('href="#suppressed"><span class="n">1</span><span class="label">suppressed by the market</span>'), "and its count")
 				assert.ok(page.includes("Suppressed AIT006a"), "marked as suppressed in the listing")
 				// long lines of the listing wrap, unless the checkbox directly before it (which the stylesheet reads) is cleared (dvb-i-tools #205)
-				assert.match(page, /<div class="listing-options"><label><input type="checkbox" id="wrapLines" checked>Wrap long lines<\/label><\/div><pre class="listing"><span id="line-1"/)
+				assert.match(
+					page,
+					/<div class="listing-options"><label><input type="checkbox" id="wrapLines" checked>Wrap long lines<\/label><\/div><pre class="listing"><span id="line-1"/
+				)
 				const json = JSON.parse(await post("/validate_ait_json"))
 				assert.equal(json.suppressed, 1)
-				assert.ok(!(await (await fetch(`${server}/validate_ait?role=linked`, { method: "POST", body: OLD, headers: { "Content-Type": "application/xml" } })).text()).includes('id="suppressed"'), "nothing suppressed without the market")
+				assert.ok(
+					!(await (await fetch(`${server}/validate_ait?role=linked`, { method: "POST", body: OLD, headers: { "Content-Type": "application/xml" } })).text()).includes(
+						'id="suppressed"'
+					),
+					"nothing suppressed without the market"
+				)
 			} finally {
 				app.close()
 			}
@@ -873,7 +1040,13 @@ describe("Web application", () => {
 			try {
 				const codes = async (path: string, connectionCertificates = true) => {
 					const errs = new ErrorList()
-					await services.slcheck!.doValidateServiceList(serviceList([path]), errs, { aits: true, images: "no", report_schema_version: false, responseSignatures: false, connectionCertificates })
+					await services.slcheck!.doValidateServiceList(serviceList([path]), errs, {
+						aits: true,
+						images: "no",
+						report_schema_version: false,
+						responseSignatures: false,
+						connectionCertificates,
+					})
 					return referenced(errs)[0].codes.sort()
 				}
 				assert.deepEqual(await codes("/launch-tls.aitx"), [], "a chain with the policy's trust anchor")
@@ -888,14 +1061,19 @@ describe("Web application", () => {
 		})
 		test("an AIT with a content digest is retrieved once for the digest and its validation", async () => {
 			const digest = createHash("sha256").update(documents["/counted.aitx"].body).digest("hex")
-			const withDigest = (value: string) => serviceList(["/counted.aitx"]).replace(`contentType="${AIT}">${base}/counted.aitx`, `contentType="${AIT}" integrity="sha256=:${value}:">${base}/counted.aitx`)
+			const withDigest = (value: string) =>
+				serviceList(["/counted.aitx"]).replace(`contentType="${AIT}">${base}/counted.aitx`, `contentType="${AIT}" integrity="sha256=:${value}:">${base}/counted.aitx`)
 			const validate = async (text: string, aits: boolean) => {
 				requests["/counted.aitx"] = 0
 				const errs = new ErrorList()
 				await services.slcheck!.doValidateServiceList(text, errs, { aits, images: "no", report_schema_version: false })
 				return { requests: requests["/counted.aitx"], aits: referenced(errs), digestErrors: errs.codesReported("errors").filter(([code]) => code.startsWith("SA015")) }
 			}
-			assert.deepEqual(await validate(withDigest(digest), true), { requests: 1, aits: [{ path: "/counted.aitx", type: "XML AIT-linked", references: 1, codes: [] }], digestErrors: [] }, "validated, and the digest matches")
+			assert.deepEqual(
+				await validate(withDigest(digest), true),
+				{ requests: 1, aits: [{ path: "/counted.aitx", type: "XML AIT-linked", references: 1, codes: [] }], digestErrors: [] },
+				"validated, and the digest matches"
+			)
 			assert.deepEqual(await validate(withDigest(digest), false), { requests: 1, aits: [], digestErrors: [] }, "only the digest, without aits")
 			const wrong = await validate(withDigest("0".repeat(64)), true)
 			assert.equal(wrong.requests, 1)
@@ -924,7 +1102,8 @@ describe("Web application", () => {
 		const services = createServices(config)
 		const csr = services.csr!
 		const r8 = "DVB-I/A177r8 (;Vendor;Model;1.0;1.0;TV;)"
-		let server: Server, base = ""
+		let server: Server,
+			base = ""
 		before(async () => {
 			// the master registry document is held by the module, and is read asynchronously: it is read again here, after the
 			// registries of the other tests have been read
@@ -955,10 +1134,20 @@ describe("Web application", () => {
 			assert.ok(r.headers.get("vary")?.includes("User-Agent"))
 		})
 		test("a User-Agent with or without spaces after each ;, and with another product after it (dvb-i-tools #208)", () => {
-			const forms = [r8, "DVB-I/A177r8 (; Vendor; Model; 1.0; 1.0; TV;)", "DVB-I/A177r8 (;Vendor; Model;1.0 ; 1.0;TV; )", `DVB-I/A177r8 (; Vendor; Model; 1.0; 1.0; TV;) ${NODE_PRODUCT}`, `${r8} Other/1.0 (a comment)`]
+			const forms = [
+				r8,
+				"DVB-I/A177r8 (; Vendor; Model; 1.0; 1.0; TV;)",
+				"DVB-I/A177r8 (;Vendor; Model;1.0 ; 1.0;TV; )",
+				`DVB-I/A177r8 (; Vendor; Model; 1.0; 1.0; TV;) ${NODE_PRODUCT}`,
+				`${r8} Other/1.0 (a comment)`,
+			]
 			const expected = csr.processServiceListRequest({}, r8)
 			for (const form of forms) {
-				assert.deepEqual(parse_UAS_loose(form), { ok: true, version: 8, capabilities: "", vendorName: "Vendor", modelName: "Model", softwareVersion: "1.0", hardwareVersion: "1.0", family: "TV", reserved: "" }, form)
+				assert.deepEqual(
+					parse_UAS_loose(form),
+					{ ok: true, version: 8, capabilities: "", vendorName: "Vendor", modelName: "Model", softwareVersion: "1.0", hardwareVersion: "1.0", family: "TV", reserved: "" },
+					form
+				)
 				const response = csr.processServiceListRequest({}, form)
 				assert.deepEqual([response.status, response.body, response.vary], [200, expected.body, ["User-Agent"]], form)
 			}
@@ -1005,7 +1194,10 @@ describe("Web application", () => {
 		const config = loadConfig(options)
 		const services = createServices(config)
 		const servers: Server[] = []
-		let base = "", slURL = "", requests = 0, delay = 0
+		let base = "",
+			slURL = "",
+			requests = 0,
+			delay = 0
 		const start = async (handler: (req: IncomingMessage, res: ServerResponse) => void): Promise<string> => {
 			const server = createServer(handler)
 			servers.push(server)
@@ -1024,7 +1216,11 @@ describe("Web application", () => {
 				'\t<Service version="1">',
 				`\t<ContentGuideSource CGSID="cgs1"><ProviderName>Example</ProviderName><ScheduleInfoEndpoint contentType="application/xml"><URI>${cg}/schedule</URI></ScheduleInfoEndpoint></ContentGuideSource>\n\t<Service version="1">`
 			)
-			slURL = (await start((_req, res) => { res.setHeader("Content-Type", "application/xml"); res.end(sl) })) + "/sl.xml"
+			slURL =
+				(await start((_req, res) => {
+					res.setHeader("Content-Type", "application/xml")
+					res.end(sl)
+				})) + "/sl.xml"
 			base = await start(createApp(config, services))
 		})
 		after(() => {
@@ -1041,7 +1237,11 @@ describe("Web application", () => {
 		const read = (text: string) => {
 			const marker = text.indexOf('{"event":"results"}\n')
 			assert.ok(marker >= 0, "the results follow the events")
-			const events = text.slice(0, marker).split("\n").filter((l) => l.length > 0).map((l) => JSON.parse(l))
+			const events = text
+				.slice(0, marker)
+				.split("\n")
+				.filter((l) => l.length > 0)
+				.map((l) => JSON.parse(l))
 			return { events, html: text.slice(marker + '{"event":"results"}\n'.length) }
 		}
 
@@ -1084,8 +1284,13 @@ describe("Web application", () => {
 		// permits A177r6 and later: the service list is the r6 SAT-IP example
 		test("the root event has the market of the validation", async () => {
 			const r6 = readFileSync(join(import.meta.dirname, "test-002", "SAT-IPr6.xml"), "utf-8")
-			const r6URL = (await start((_req, res) => { res.setHeader("Content-Type", "application/xml"); res.end(r6) })) + "/sl.xml"
-			const root = async (fields: Record<string, string>) => read(await (await fetch(base + "/check", { method: "POST", body: form({ XMLurl: r6URL, ...fields }), headers: LIVE })).text()).events.find((e) => e.event == "root")
+			const r6URL =
+				(await start((_req, res) => {
+					res.setHeader("Content-Type", "application/xml")
+					res.end(r6)
+				})) + "/sl.xml"
+			const root = async (fields: Record<string, string>) =>
+				read(await (await fetch(base + "/check", { method: "POST", body: form({ XMLurl: r6URL, ...fields }), headers: LIVE })).text()).events.find((e) => e.event == "root")
 			assert.deepEqual((await root({ market: "DE" })).market, { id: "DE", name: "Germany" })
 			assert.equal((await root({})).market, undefined, "none without a market")
 			const script = await (await fetch(base + PAGE_ASSETS[1].path)).text()
@@ -1139,7 +1344,8 @@ describe("Web application", () => {
 	describe("Markets", () => {
 		const options = { ...defaults, nopl: true, nocg: true, noslr: true, noait: true, nocsr: true }
 		const services = createServices(loadConfig(options))
-		let server: Server, base = ""
+		let server: Server,
+			base = ""
 		before(async () => {
 			server = createServer(createApp(loadConfig(options), services))
 			await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
@@ -1148,7 +1354,10 @@ describe("Web application", () => {
 		after(() => server.close())
 
 		test("the markets of markets.json", () => {
-			assert.deepEqual(JSON.parse(readFileSync(join(import.meta.dirname, "..", "markets.json"), "utf8")).map((m: { id: string }) => m.id), ["DE", "IT"])
+			assert.deepEqual(
+				JSON.parse(readFileSync(join(import.meta.dirname, "..", "markets.json"), "utf8")).map((m: { id: string }) => m.id),
+				["DE", "IT"]
+			)
 			assert.ok(definedMarkets().some((m) => m.id == "DE"))
 			assert.equal(findMarket("de")?.id, "DE", "an id is found in any case")
 			assert.equal(findMarket(" DE "), findMarket("DE"))
@@ -1199,7 +1408,13 @@ describe("Web application", () => {
 			const [r7, ...others] = describeMarket(it).revisions
 			assert.equal(others.length, 0)
 			assert.deepEqual(r7.images, [{ kind: "service logo", aspect: "16:9" }], "on the /markets page")
-			assert.deepEqual(r7.parameters.map((p) => [p.name, p.value, p.a177]), [["lcn.max", "999", "9999"], ["dvbt.originalNetworkIds", "8572", "none"]])
+			assert.deepEqual(
+				r7.parameters.map((p) => [p.name, p.value, p.a177]),
+				[
+					["lcn.max", "999", "9999"],
+					["dvbt.originalNetworkIds", "8572", "none"],
+				]
+			)
 		})
 		// an Italian service list is of A177r7, which is out of date for A177 but the newest that the market permits (dvb-i-tools #143)
 		describe("the newest revision that a market permits is not out of date", () => {
@@ -1255,7 +1470,10 @@ describe("Web application", () => {
 					parseMarkets(JSON.stringify(markets), "test.json")
 				} catch (err) {
 					assert.ok(err instanceof MarketsError)
-					return (err as Error).message.split("\n").slice(1).map((p) => p.trim())
+					return (err as Error).message
+						.split("\n")
+						.slice(1)
+						.map((p) => p.trim())
 				}
 				assert.fail("the markets are accepted")
 			}
@@ -1266,16 +1484,31 @@ describe("Web application", () => {
 				const revisions = [{ from: "r8", to: "r8" }]
 				for (const id of ["none", "None", "NONE"])
 					assert.deepEqual(problems([{ id, name: "Test", revisions }]), [`test.json: market "${id}": the id "none" is reserved, for a validation for no market`])
-				assert.deepEqual(problems([{ id: "XX", name: "Test", revisions }, { id: "xx", name: "Test", revisions }]), ['test.json: market "xx" is defined more than once'])
+				assert.deepEqual(
+					problems([
+						{ id: "XX", name: "Test", revisions },
+						{ id: "xx", name: "Test", revisions },
+					]),
+					['test.json: market "xx" is defined more than once']
+				)
 				assert.equal(parseMarkets(JSON.stringify([{ id: "NONE-1", name: "Test", revisions }]), "test.json").length, 1, "only the id itself is reserved")
 			})
 			test("a file that is not JSON, or not an array", () => {
-				assert.throws(() => parseMarkets("[{", "test.json"), (e: unknown) => e instanceof MarketsError && /not valid JSON/.test((e as Error).message))
-				assert.throws(() => parseMarkets("{}", "test.json"), (e: unknown) => e instanceof MarketsError && /must be an array of markets/.test((e as Error).message))
+				assert.throws(
+					() => parseMarkets("[{", "test.json"),
+					(e: unknown) => e instanceof MarketsError && /not valid JSON/.test((e as Error).message)
+				)
+				assert.throws(
+					() => parseMarkets("{}", "test.json"),
+					(e: unknown) => e instanceof MarketsError && /must be an array of markets/.test((e as Error).message)
+				)
 			})
 			// the description of a market on the /markets page (decision 31)
 			test("references and notes", () => {
-				const [m] = parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8" }], { references: [{ title: "Profile", url: "https://example.tv/profile.pdf" }], notes: ["A consideration."] })), "test.json")
+				const [m] = parseMarkets(
+					JSON.stringify(market([{ from: "r8", to: "r8" }], { references: [{ title: "Profile", url: "https://example.tv/profile.pdf" }], notes: ["A consideration."] })),
+					"test.json"
+				)
 				assert.deepEqual([m.references, m.notes], [[{ title: "Profile", url: "https://example.tv/profile.pdf" }], ["A consideration."]])
 				const at = 'test.json: market "XX"'
 				assert.deepEqual(problems(market([{ from: "r8", to: "r8" }], { references: "Profile" })), [`${at}: references must be a list of { "title", "url" }`])
@@ -1356,18 +1589,28 @@ describe("Web application", () => {
 				assert.deepEqual(range({ schedule: { days: 7 } }), [`${where} "schedule.days" is not a parameter`])
 				assert.deepEqual(range({ schedule: 7 }), [`${where} parameter "schedule" must be an object`])
 				assert.deepEqual(range({ postcode: { digits: 0 } }), [`${where} "postcode.digits" must be a positive whole number`])
-				assert.deepEqual(parseMarkets(JSON.stringify(market([{ from: "r0", to: "r8", parameters: { postcode: { digits: 4 } } }])), "test.json")[0].settings(A177Revision.r8).parameters.postcode, { digits: 4 })
+				assert.deepEqual(
+					parseMarkets(JSON.stringify(market([{ from: "r0", to: "r8", parameters: { postcode: { digits: 4 } } }])), "test.json")[0].settings(A177Revision.r8).parameters.postcode,
+					{ digits: 4 }
+				)
 				assert.deepEqual(MARKET_DEFAULTS.parameters.postcode, {}, "A177 gives no postcode format")
 				assert.deepEqual(range([]), [`${where} parameters must be an object`])
 				// the days before and after today: 0 or more (today itself is always needed)
 				for (const name of ["daysBefore", "daysAfter"]) {
 					for (const value of [-1, 1.5, "7", null])
 						assert.deepEqual(range({ schedule: { [name]: value } }), [`${where} "schedule.${name}" must be a whole number`], `${name} ${String(value)}`)
-					assert.equal(parseMarkets(JSON.stringify(market([{ from: "r0", to: "r8", parameters: { schedule: { [name]: 0 } } }])), "test.json")[0].settings(A177Revision.r8).parameters.schedule[name as "daysBefore" | "daysAfter"], 0, `${name} 0`)
+					assert.equal(
+						parseMarkets(JSON.stringify(market([{ from: "r0", to: "r8", parameters: { schedule: { [name]: 0 } } }])), "test.json")[0].settings(A177Revision.r8).parameters.schedule[
+							name as "daysBefore" | "daysAfter"
+						],
+						0,
+						`${name} 0`
+					)
 				}
 				assert.deepEqual(range({ schedule: { daysEitherSide: 7 } }), [`${where} "schedule.daysEitherSide" is not a parameter`], "replaced by daysBefore and daysAfter")
 				// the media types of an Icecast service instance (#139 DE-6)
-				const icecast = (contentTypes: string[]) => parseMarkets(JSON.stringify(market([{ from: "r0", to: "r8", parameters: { icecast: { contentTypes } } }])), "test.json")[0].settings(A177Revision.r8).parameters.icecast
+				const icecast = (contentTypes: string[]) =>
+					parseMarkets(JSON.stringify(market([{ from: "r0", to: "r8", parameters: { icecast: { contentTypes } } }])), "test.json")[0].settings(A177Revision.r8).parameters.icecast
 				assert.deepEqual(icecast(["audio/mpeg", "audio/aac"]), { contentTypes: ["audio/mpeg", "audio/aac"] })
 				assert.deepEqual(icecast(["audio/ogg"]), { contentTypes: ["audio/ogg"] }, "one media type")
 				for (const value of [[], "audio/mpeg", ["audio"], ["audio/mpeg", 3], ["audio/ mpeg"], null])
@@ -1379,12 +1622,21 @@ describe("Web application", () => {
 				assert.deepEqual(settings([{ from: "r8", to: "r8", parameters: { lcn: { max: 99 } } }]).settings(A177Revision.r8).parameters.lcn, { min: 1, max: 99 }, "only the maximum")
 				assert.deepEqual(settings([{ from: "r0", to: "r8", parameters: { lcn: { min: 5, max: 5 } } }]).settings(A177Revision.r0).parameters.lcn, { min: 5, max: 5 }, "one number")
 				assert.deepEqual(problems(market([{ from: "r0", to: "r8", parameters: { lcn: { min: 0 } } }])), [`${where} "lcn.min" must be a positive whole number`])
-				assert.deepEqual(problems(market([{ from: "r7", to: "r8", parameters: { lcn: { min: 100, max: 99 } } }])), ['test.json: market "XX": "lcn.min" is above "lcn.max" for r7 (100 > 99), r8 (100 > 99)'])
-				assert.deepEqual(problems(market([{ from: "r8", to: "r8", parameters: { lcn: { min: 10000 } } }])), ['test.json: market "XX": "lcn.min" is above "lcn.max" for r8 (10000 > 9999)'], "above A177's maximum")
+				assert.deepEqual(problems(market([{ from: "r7", to: "r8", parameters: { lcn: { min: 100, max: 99 } } }])), [
+					'test.json: market "XX": "lcn.min" is above "lcn.max" for r7 (100 > 99), r8 (100 > 99)',
+				])
+				assert.deepEqual(
+					problems(market([{ from: "r8", to: "r8", parameters: { lcn: { min: 10000 } } }])),
+					['test.json: market "XX": "lcn.min" is above "lcn.max" for r8 (10000 > 9999)'],
+					"above A177's maximum"
+				)
 			})
 			test("the severities", () => {
 				const range = (severity: unknown) => problems(market([{ from: "r8", to: "r8", severity }]))
-				const [m] = parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8", severity: { SL264: "warning", "SI020-1-*": "off", "AV051-53": "information", SL244: "error", SL262: "suppressed" } }])), "test.json")
+				const [m] = parseMarkets(
+					JSON.stringify(market([{ from: "r8", to: "r8", severity: { SL264: "warning", "SI020-1-*": "off", "AV051-53": "information", SL244: "error", SL262: "suppressed" } }])),
+					"test.json"
+				)
 				assert.deepEqual(m.settings(A177Revision.r8).severity, { SL264: "warning", "SI020-1-*": "off", "AV051-53": "information", SL244: "error", SL262: "suppressed" })
 				assert.deepEqual(m.settings(A177Revision.r7).severity, {}, "outside the range")
 				assert.deepEqual(range([]), [`${where} severity must be an object`])
@@ -1401,7 +1653,15 @@ describe("Web application", () => {
 				assert.deepEqual(other.settings(A177Revision.r8).severity, { SL0051: "warning", "SL00511*": "off" }, "other codes that start with the same digits")
 			})
 			test("a later range wins for a severity", () => {
-				const [m] = parseMarkets(JSON.stringify(market([{ from: "r0", to: "latest", severity: { SL264: "warning" } }, { from: "r8", to: "r8", severity: { SL264: "off" } }])), "test.json")
+				const [m] = parseMarkets(
+					JSON.stringify(
+						market([
+							{ from: "r0", to: "latest", severity: { SL264: "warning" } },
+							{ from: "r8", to: "r8", severity: { SL264: "off" } },
+						])
+					),
+					"test.json"
+				)
 				assert.equal(m.settings(A177Revision.r7).severity.SL264, "warning")
 				assert.equal(m.settings(A177Revision.r8).severity.SL264, "off")
 			})
@@ -1414,20 +1674,50 @@ describe("Web application", () => {
 				assert.deepEqual(parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8" }], { permitted: ["latest"] })), "test.json")[0].permitted, [A177Revision.r8], "latest")
 				assert.deepEqual(problems(market([{ from: "r6", to: "r6" }], { permitted: [] })), ['test.json: market "XX": permitted must be a list of A177 revisions'])
 				assert.deepEqual(problems(market([{ from: "r6", to: "r6" }], { permitted: "r6" })), ['test.json: market "XX": permitted must be a list of A177 revisions'])
-				assert.deepEqual(problems(market([{ from: "r6", to: "r6" }], { permitted: ["r6", "r9"] })), ['test.json: market "XX": permitted revision "r9" is not a revision of A177 (r0 to r8, or latest)'])
-				assert.deepEqual(problems(market([{ from: "r6", to: "r6" }, { from: "r7", to: "latest" }], { permitted: ["r6"] })), ['test.json: market "XX", revision range 2: includes no revision that the market permits'])
-				assert.deepEqual(problems(market([{ from: "r8", to: "r8", severity: { MKT001: "off" } }])), [`${where} the severity of "MKT001" cannot be changed (a fatal or XSD finding)`], "the refusal cannot be turned off")
+				assert.deepEqual(problems(market([{ from: "r6", to: "r6" }], { permitted: ["r6", "r9"] })), [
+					'test.json: market "XX": permitted revision "r9" is not a revision of A177 (r0 to r8, or latest)',
+				])
+				assert.deepEqual(
+					problems(
+						market(
+							[
+								{ from: "r6", to: "r6" },
+								{ from: "r7", to: "latest" },
+							],
+							{ permitted: ["r6"] }
+						)
+					),
+					['test.json: market "XX", revision range 2: includes no revision that the market permits']
+				)
+				assert.deepEqual(
+					problems(market([{ from: "r8", to: "r8", severity: { MKT001: "off" } }])),
+					[`${where} the severity of "MKT001" cannot be changed (a fatal or XSD finding)`],
+					"the refusal cannot be turned off"
+				)
 			})
 			test("the images", () => {
 				const range = (images: unknown) => problems(market([{ from: "r8", to: "r8", images }]))
 				const images = (images: unknown, ranges: unknown[] = []) => parseMarkets(JSON.stringify(market([{ from: "r0", to: "r8", images }, ...ranges])), "test.json")[0]
-				assert.deepEqual(images({ serviceLogo: { width: 320 }, promotionalStillImage: { width: 640, maxBytes: 102400 }, serviceListLogo: { width: 1, height: 1 }, contentGuideSourceLogo: { maxBytes: 1 } }).settings(A177Revision.r8).images, {
-					serviceLogo: { width: 320 },
-					promotionalStillImage: { width: 640, maxBytes: 102400 },
-					serviceListLogo: { width: 1, height: 1 },
-					contentGuideSourceLogo: { maxBytes: 1 },
-				}, "width only, width and file size, the smallest size, file size only")
-				assert.deepEqual(images({ serviceLogo: { width: 320, maxBytes: 100 } }, [{ from: "r8", to: "r8", images: { serviceLogo: { width: 256 } } }]).settings(A177Revision.r8).images, { serviceLogo: { width: 256 } }, "a later range replaces a kind")
+				assert.deepEqual(
+					images({
+						serviceLogo: { width: 320 },
+						promotionalStillImage: { width: 640, maxBytes: 102400 },
+						serviceListLogo: { width: 1, height: 1 },
+						contentGuideSourceLogo: { maxBytes: 1 },
+					}).settings(A177Revision.r8).images,
+					{
+						serviceLogo: { width: 320 },
+						promotionalStillImage: { width: 640, maxBytes: 102400 },
+						serviceListLogo: { width: 1, height: 1 },
+						contentGuideSourceLogo: { maxBytes: 1 },
+					},
+					"width only, width and file size, the smallest size, file size only"
+				)
+				assert.deepEqual(
+					images({ serviceLogo: { width: 320, maxBytes: 100 } }, [{ from: "r8", to: "r8", images: { serviceLogo: { width: 256 } } }]).settings(A177Revision.r8).images,
+					{ serviceLogo: { width: 256 } },
+					"a later range replaces a kind"
+				)
 				assert.deepEqual(range([]), [`${where} images must be an object`])
 				assert.deepEqual(range({ serviceBanner: { width: 1 } }), [`${where} unknown kind of image "serviceBanner"`])
 				assert.deepEqual(range({ serviceLogo: 320 }), [`${where} image "serviceLogo" must be an object`])
@@ -1438,26 +1728,45 @@ describe("Web application", () => {
 					assert.deepEqual(range({ serviceLogo: { width: value } }), [`${where} image "serviceLogo": width must be a positive whole number`], String(value))
 				assert.deepEqual(range({ serviceLogo: { width: 16, maxBytes: 0 } }), [`${where} image "serviceLogo": maxBytes must be a positive whole number`])
 				// the aspect ratio (dvb-i-tools #143)
-				assert.deepEqual(images({ serviceLogo: { aspect: "16:9" }, serviceListLogo: { width: 1, aspect: "1:1" } }).settings(A177Revision.r8).images, { serviceLogo: { aspect: "16:9" }, serviceListLogo: { width: 1, aspect: "1:1" } })
+				assert.deepEqual(images({ serviceLogo: { aspect: "16:9" }, serviceListLogo: { width: 1, aspect: "1:1" } }).settings(A177Revision.r8).images, {
+					serviceLogo: { aspect: "16:9" },
+					serviceListLogo: { width: 1, aspect: "1:1" },
+				})
 				for (const value of ["16x9", "0:9", "16:0", "16:9:1", "", 1.78])
 					assert.deepEqual(range({ serviceLogo: { width: 16, aspect: value } }), [`${where} image "serviceLogo": aspect must be a ratio, such as "16:9"`], String(value))
 				assert.deepEqual(range({ serviceLogo: { width: 16, height: 9, aspect: "16:9" } }), [`${where} image "serviceLogo": has a height or an aspect, not both`])
 			})
 			test("the original_network_ids of DVB-T (dvb-i-tools #143)", () => {
 				const range = (originalNetworkIds: unknown) => [{ from: "r0", to: "r8", parameters: { dvbt: { originalNetworkIds } } }]
-				assert.deepEqual(parseMarkets(JSON.stringify(market(range([0, 65535]))), "test.json")[0].settings(A177Revision.r8).parameters.dvbt, { originalNetworkIds: [0, 65535] }, "the limits")
+				assert.deepEqual(
+					parseMarkets(JSON.stringify(market(range([0, 65535]))), "test.json")[0].settings(A177Revision.r8).parameters.dvbt,
+					{ originalNetworkIds: [0, 65535] },
+					"the limits"
+				)
 				for (const value of [[], 8572, [65536], [-1], [1.5], ["8572"], [8572, 8572]])
 					assert.deepEqual(problems(market(range(value))), [`${where} "dvbt.originalNetworkIds" must be a list of whole numbers up to 65535, each once`], JSON.stringify(value))
 			})
 			test("the rules", () => {
 				const range = (rules: unknown) => problems(market([{ from: "r8", to: "r8", rules }]))
-				const [m] = parseMarkets(JSON.stringify(market([{ from: "r0", to: "r8", rules: { serviceLogoRequired: true } }, { from: "r8", to: "r8", rules: { serviceLogoRequired: false } }])), "test.json")
+				const [m] = parseMarkets(
+					JSON.stringify(
+						market([
+							{ from: "r0", to: "r8", rules: { serviceLogoRequired: true } },
+							{ from: "r8", to: "r8", rules: { serviceLogoRequired: false } },
+						])
+					),
+					"test.json"
+				)
 				assert.equal(m.settings(A177Revision.r7).rules.serviceLogoRequired, true)
 				assert.equal(m.settings(A177Revision.r8).rules.serviceLogoRequired, false, "a later range turns it off")
 				assert.deepEqual(range([]), [`${where} rules must be an object`])
 				assert.deepEqual(range({ presentableTextLanguage: true }), [`${where} unknown rule "presentableTextLanguage"`])
 				assert.deepEqual(range({ serviceLogoRequired: "yes" }), [`${where} rule "serviceLogoRequired" must be true or false`])
-				assert.equal(parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8", rules: { dvbsDirectTuning: true } }])), "test.json")[0].settings(A177Revision.r8).rules.dvbsDirectTuning, true, "dvbsDirectTuning")
+				assert.equal(
+					parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8", rules: { dvbsDirectTuning: true } }])), "test.json")[0].settings(A177Revision.r8).rules.dvbsDirectTuning,
+					true,
+					"dvbsDirectTuning"
+				)
 			})
 			test("the schemas", () => {
 				const range = (schemas: unknown) => problems(market([{ from: "r6", to: "r6", schemas }]))
@@ -1474,7 +1783,12 @@ describe("Web application", () => {
 		})
 
 		test("the severity of a code: its own entry, or else the longest prefix", () => {
-			const [m] = parseMarkets(JSON.stringify([{ id: "XX", name: "Test", revisions: [{ from: "r8", to: "r8", severity: { "SI020-*": "warning", "SI020-1-*": "off", "SI020-1-2": "error", "SI0*": "information" } }] }]), "test.json")
+			const [m] = parseMarkets(
+				JSON.stringify([
+					{ id: "XX", name: "Test", revisions: [{ from: "r8", to: "r8", severity: { "SI020-*": "warning", "SI020-1-*": "off", "SI020-1-2": "error", "SI0*": "information" } }] },
+				]),
+				"test.json"
+			)
 			const settings = m.settings(A177Revision.r8)
 			assert.equal(marketSeverity(settings, "SI020-1-2"), "error", "its own entry")
 			assert.equal(marketSeverity(settings, "SI020-1-3"), "off", "the longest prefix")
@@ -1486,7 +1800,12 @@ describe("Web application", () => {
 
 		describe("the findings of a validation for a market", () => {
 			// a market defined for these tests: every finding of SL263 off, SL262 a warning, and SL244 an error (r8 only)
-			addMarkets(parseMarkets(JSON.stringify([{ id: "APP-TEST", name: "Test", revisions: [{ from: "r8", to: "r8", severity: { SL263: "off", SL262: "warning", SL244: "error" } }] }]), "test-app"))
+			addMarkets(
+				parseMarkets(
+					JSON.stringify([{ id: "APP-TEST", name: "Test", revisions: [{ from: "r8", to: "r8", severity: { SL263: "off", SL262: "warning", SL244: "error" } }] }]),
+					"test-app"
+				)
+			)
 			const list = (lcn: string, ns = "2026") => `<?xml version="1.0" encoding="UTF-8"?>
 <ServiceList id="tag:dvb.org,2026:app" version="1" xmlns="urn:dvb:metadata:servicediscovery:${ns}" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:${ns == "2026" ? 8 : 7}</StandardVersion>
@@ -1500,7 +1819,8 @@ describe("Web application", () => {
 	</Service>
 	<SubscriptionPackageList><SubscriptionPackage>Gold</SubscriptionPackage></SubscriptionPackageList>
 </ServiceList>`
-			const LCNS = '<LCN channelNumber="1" serviceRef="tag:dvb.org,2026:svc1"/><LCN channelNumber="1" serviceRef="tag:dvb.org,2026:svc1"/><LCN channelNumber="2" serviceRef="tag:dvb.org,2026:none"/>'
+			const LCNS =
+				'<LCN channelNumber="1" serviceRef="tag:dvb.org,2026:svc1"/><LCN channelNumber="1" serviceRef="tag:dvb.org,2026:svc1"/><LCN channelNumber="2" serviceRef="tag:dvb.org,2026:none"/>'
 			const validate = async (market: string | undefined, ns?: string) => {
 				const errs = new ErrorList()
 				await services.slcheck!.doValidateServiceList(list(LCNS, ns), errs, { market, images: "no", report_schema_version: false })
@@ -1516,10 +1836,16 @@ describe("Web application", () => {
 				assert.ok(errs.errors[0].message.endsWith("(a warning in A177, an error for the market APP-TEST)"), errs.errors[0].message)
 				assert.ok(!JSON.stringify(jsonResult(errs, "all")).includes("SL263"), "a finding turned off is not reported at all")
 			})
-			test("with the market, for a revision it does not change", async () => assert.deepEqual(codes(await validate("APP-TEST", "2025")), { errors: ["SL262", "SL263"], warnings: ["SL244"] }))
+			test("with the market, for a revision it does not change", async () =>
+				assert.deepEqual(codes(await validate("APP-TEST", "2025")), { errors: ["SL262", "SL263"], warnings: ["SL244"] }))
 			test("suppressed by the market: listed, with its type in A177, but not counted", async () => {
 				// an error (SL262) and a warning (SL244) of A177 suppressed, and SL263 kept
-				addMarkets(parseMarkets(JSON.stringify([{ id: "APP-SUPP", name: "Suppressing", revisions: [{ from: "r8", to: "r8", severity: { SL262: "suppressed", SL244: "suppressed" } }] }]), "test-app"))
+				addMarkets(
+					parseMarkets(
+						JSON.stringify([{ id: "APP-SUPP", name: "Suppressing", revisions: [{ from: "r8", to: "r8", severity: { SL262: "suppressed", SL244: "suppressed" } }] }]),
+						"test-app"
+					)
+				)
 				const errs = await validate("APP-SUPP")
 				assert.deepEqual(codes(errs), { errors: ["SL263"], warnings: [] })
 				assert.deepEqual(errs.suppressed.map((e) => e.code).sort(), ["SL244", "SL262"])
@@ -1557,7 +1883,10 @@ describe("Web application", () => {
 			}
 			test("a revision the market does not permit: only MKT001, and the document is not validated", async () => {
 				const errs = await validate(list("r5"), "DE")
-				assert.deepEqual(errs.errors.map((e) => e.code), ["MKT001"])
+				assert.deepEqual(
+					errs.errors.map((e) => e.code),
+					["MKT001"]
+				)
 				assert.equal(errs.warnings.length + errs.informationals.length, 0)
 				assert.equal(errs.errors[0].message, "A177r5 is not permitted for the market DE (permitted: A177r6, A177r7, A177r8), so the document is not validated")
 			})
@@ -1570,7 +1899,9 @@ describe("Web application", () => {
 			// the German schemas of A177r6 allow a DVB-C service instance without a NetworkID, as A177 does from r7
 			test("what the German schemas relax in A177r6 is permitted by the schemas of A177r7", async () => {
 				const r6 = readFileSync(join(import.meta.dirname, "test-016", "DE", "0001r6 tc-62-DE.xml"), "utf8"),
-					r7 = r6.replace('xmlns="urn:dvb:metadata:servicediscovery:2024"', 'xmlns="urn:dvb:metadata:servicediscovery:2025"').replace("servicediscovery-types:2023", "servicediscovery-types:2025")
+					r7 = r6
+						.replace('xmlns="urn:dvb:metadata:servicediscovery:2024"', 'xmlns="urn:dvb:metadata:servicediscovery:2025"')
+						.replace("servicediscovery-types:2023", "servicediscovery-types:2025")
 				const xsd = async (text: string, market?: string) => (await validate(text, market)).errors.filter((e) => e.code.startsWith("SL005")).length
 				assert.ok((await xsd(r6)) > 0, "not in A177r6 itself")
 				assert.deepEqual([await xsd(r6, "DE"), await xsd(r7, "DE"), await xsd(r7)], [0, 0, 0])
@@ -1586,7 +1917,10 @@ describe("Web application", () => {
 			})
 			test("a namespace that is not known keeps its own error", async () => {
 				const errs = await validate(list("r8").replace("urn:dvb:metadata:servicediscovery:2026", "urn:example:unknown"), "DE")
-				assert.deepEqual(errs.errors.map((e) => e.code), ["SL010"])
+				assert.deepEqual(
+					errs.errors.map((e) => e.code),
+					["SL010"]
+				)
 			})
 			describe("a content guide document validated on its own", () => {
 				const cg = createServices(loadConfig({ ...defaults, nosl: true, nopl: true, noslr: true, noait: true, nocsr: true })).cgcheck!
@@ -1631,10 +1965,20 @@ describe("Web application", () => {
 				header.writeUInt32BE(height, 4)
 				header.set([8, 6, 0, 0, 0], 8)
 				const rows = Buffer.concat(Array.from({ length: height }, () => Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 4, 0x80)])))
-				return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))])
+				return Buffer.concat([
+					Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+					chunk("IHDR", header),
+					chunk("IDAT", deflateSync(rows)),
+					chunk("IEND", Buffer.alloc(0)),
+				])
 			}
 			const image = png(16, 9)
-			addMarkets(parseMarkets(JSON.stringify([{ id: "APP-IMG", name: "Test", revisions: [{ from: "r8", to: "r8", images: { serviceLogo: { width: 16, maxBytes: image.length } } }] }]), "test-app"))
+			addMarkets(
+				parseMarkets(
+					JSON.stringify([{ id: "APP-IMG", name: "Test", revisions: [{ from: "r8", to: "r8", images: { serviceLogo: { width: 16, maxBytes: image.length } } }] }]),
+					"test-app"
+				)
+			)
 			const list = (logo: Buffer) => `<?xml version="1.0" encoding="UTF-8"?>
 <ServiceList id="tag:dvb.org,2026:app-img" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
@@ -1686,7 +2030,8 @@ describe("Web application", () => {
 			const LOGO = image("1001.2", testPNG(320, 180)),
 				BANNER = image("1000.1", testPNG(1280, 720))
 			// and a content guide source, the default of the ServiceList, before its first <Service>
-			const CG_SOURCE = '<ContentGuideSource CGSID="cgs1"><ProviderName>ARD</ProviderName><ScheduleInfoEndpoint contentType="application/xml"><dvbi-types:URI>https://cg.example.com/schedule</dvbi-types:URI></ScheduleInfoEndpoint></ContentGuideSource>'
+			const CG_SOURCE =
+				'<ContentGuideSource CGSID="cgs1"><ProviderName>ARD</ProviderName><ScheduleInfoEndpoint contentType="application/xml"><dvbi-types:URI>https://cg.example.com/schedule</dvbi-types:URI></ScheduleInfoEndpoint></ContentGuideSource>'
 			// and an LCN range for broadcast services in each LCN table, after its LCNs
 			const RANGE = '<LCNRange start="100" end="199" serviceOrigin="targetBroadcast"/>'
 			const requirements = (text: string, logo = true) =>
@@ -1742,26 +2087,39 @@ describe("Web application", () => {
 				const SERVICE_ID = "tag:daserste.de,2019:DasErste"
 				test("a service logo (MKT002)", async () => {
 					const errs = await validate(TUNED.replace(LOGO, ""))
-					assert.deepEqual(errs.errors.map((e) => e.code), ["MKT002"])
+					assert.deepEqual(
+						errs.errors.map((e) => e.code),
+						["MKT002"]
+					)
 					assert.equal(errs.errors[0].message, `service "${SERVICE_ID}" has no service logo in its <Service>, which the market DE requires`)
 				})
 				test("a service logo only in a service instance does not count", async () =>
-					assert.deepEqual(await marketCodes(TUNED.replace(LOGO, "").replace("<DisplayName>Das Erste HD</DisplayName>", `<DisplayName>Das Erste HD</DisplayName>${LOGO}`)), ["MKT002"]))
+					assert.deepEqual(await marketCodes(TUNED.replace(LOGO, "").replace("<DisplayName>Das Erste HD</DisplayName>", `<DisplayName>Das Erste HD</DisplayName>${LOGO}`)), [
+						"MKT002",
+					]))
 				test("an out-of-service banner (MKT008)", async () => {
 					const errs = await validate(TUNED.replace(BANNER, ""))
-					assert.deepEqual(errs.errors.map((e) => e.code), ["MKT008"])
+					assert.deepEqual(
+						errs.errors.map((e) => e.code),
+						["MKT008"]
+					)
 					assert.equal(errs.errors[0].message, `service "${SERVICE_ID}" has no out-of-service banner in its <Service>, which the market DE requires`)
 				})
-				test("another kind of banner does not count", async () =>
-					assert.deepEqual(await marketCodes(TUNED.replace(BANNER, image("1001.3", testPNG(1280, 720)))), ["MKT008"]))
+				test("another kind of banner does not count", async () => assert.deepEqual(await marketCodes(TUNED.replace(BANNER, image("1001.3", testPNG(1280, 720)))), ["MKT008"]))
 				test("a ServiceType (MKT009)", async () => {
 					const errs = await validate(TUNED.replace(/[ \t]*<ServiceType [^>]*\/>\r?\n?/, ""))
-					assert.deepEqual(errs.errors.map((e) => e.code), ["MKT009"])
+					assert.deepEqual(
+						errs.errors.map((e) => e.code),
+						["MKT009"]
+					)
 					assert.equal(errs.errors[0].message, `service "${SERVICE_ID}" has no <ServiceType>, which the market DE requires`)
 				})
 				test("a DisplayName in every service instance (MKT010)", async () => {
 					const errs = await validate(TUNED.replace("<DisplayName>Das Erste HD</DisplayName>", ""))
-					assert.deepEqual(errs.errors.map((e) => e.code), ["MKT010"])
+					assert.deepEqual(
+						errs.errors.map((e) => e.code),
+						["MKT010"]
+					)
 					assert.equal(errs.errors[0].message, `a <ServiceInstance> (priority 1) of service "${SERVICE_ID}" has no <DisplayName>, which the market DE requires`)
 					assert.deepEqual(await marketCodes(TUNED.replaceAll(/<DisplayName>[^<]*<\/DisplayName>/g, "")), ["MKT010", "MKT010", "MKT010"], "once for each instance")
 				})
@@ -1770,11 +2128,16 @@ describe("Web application", () => {
 					test("the default of the service list", async () => assert.deepEqual(await marketCodes(TUNED), []))
 					test("none", async () => {
 						const errs = await validate(NO_DEFAULT)
-						assert.deepEqual(errs.errors.map((e) => e.code), ["MKT011"])
-						assert.equal(errs.errors[0].message, `service "${SERVICE_ID}" has no content guide source (<ContentGuideSource> or <ContentGuideSourceRef>, or a default in the <ServiceList>), which the market DE requires`)
+						assert.deepEqual(
+							errs.errors.map((e) => e.code),
+							["MKT011"]
+						)
+						assert.equal(
+							errs.errors[0].message,
+							`service "${SERVICE_ID}" has no content guide source (<ContentGuideSource> or <ContentGuideSourceRef>, or a default in the <ServiceList>), which the market DE requires`
+						)
 					})
-					test("the service's own ContentGuideSource", async () =>
-						assert.deepEqual(await marketCodes(NO_DEFAULT.replace(/(<ServiceType [^>]*\/>)/, `$1${CG_SOURCE}`)), []))
+					test("the service's own ContentGuideSource", async () => assert.deepEqual(await marketCodes(NO_DEFAULT.replace(/(<ServiceType [^>]*\/>)/, `$1${CG_SOURCE}`)), []))
 					test("a ContentGuideSourceRef", async () => {
 						const withList = NO_DEFAULT.replace('\t<Service version="1">', `\t<ContentGuideSourceList>${CG_SOURCE}</ContentGuideSourceList>\n\t<Service version="1">`)
 						assert.deepEqual(await marketCodes(withList.replace(/(<ServiceType [^>]*\/>)/, "$1<ContentGuideSourceRef>cgs1</ContentGuideSourceRef>")), [])
@@ -1782,7 +2145,10 @@ describe("Web application", () => {
 				})
 				test("a ServiceInstance (MKT012)", async () => {
 					const errs = await validate(TUNED.replaceAll(/[ \t]*<ServiceInstance[ >][\s\S]*?<\/ServiceInstance>\r?\n?/g, ""))
-					assert.deepEqual(errs.errors.filter((e) => e.code.startsWith("MKT")).map((e) => e.code), ["MKT012"])
+					assert.deepEqual(
+						errs.errors.filter((e) => e.code.startsWith("MKT")).map((e) => e.code),
+						["MKT012"]
+					)
 					assert.equal(errs.errors.find((e) => e.code == "MKT012")!.message, `service "${SERVICE_ID}" has no <ServiceInstance>, which the market DE requires`)
 				})
 				test("all of them missing", async () => {
@@ -1799,14 +2165,21 @@ describe("Web application", () => {
 						assert.deepEqual(await marketCodes(withRanges(range("dvbi"), '<LCNRange start="200" end="299" serviceOrigin="otherBroadcast"/>')), []))
 					test("invalid: no LCNRange", async () => {
 						const errs = await validate(withRanges())
-						assert.deepEqual(errs.errors.map((e) => e.code), ["MKT013", "MKT013"], "each of the two tables")
+						assert.deepEqual(
+							errs.errors.map((e) => e.code),
+							["MKT013", "MKT013"],
+							"each of the two tables"
+						)
 						assert.equal(errs.errors[0].message, 'the <LCNTable> for "Deutschland" has no <LCNRange>, which the market DE requires')
 						assert.ok(errs.errors[1].message.startsWith('the <LCNTable> for "Saarland" '), errs.errors[1].message)
 					})
 					test("only the table without one is reported", async () => {
 						const second = TUNED.lastIndexOf(RANGE)
 						const errs = await validate(TUNED.slice(0, second) + TUNED.slice(second + RANGE.length))
-						assert.deepEqual(errs.errors.map((e) => e.code), ["MKT013"])
+						assert.deepEqual(
+							errs.errors.map((e) => e.code),
+							["MKT013"]
+						)
 						assert.ok(errs.errors[0].message.includes('"Saarland"'), errs.errors[0].message)
 					})
 					test("not required without the market", async () => assert.deepEqual(await marketCodes(withRanges(), null), []))
@@ -1819,7 +2192,8 @@ describe("Web application", () => {
 			// the third service instance, with Icecast delivery instead of DASH (A177r8 annex K)
 			const DASH = TUNED.slice(TUNED.indexOf("\t\t\t<DASHDeliveryParameters>"), TUNED.indexOf("</DASHDeliveryParameters>") + "</DASHDeliveryParameters>".length)
 			const ICECAST_URL = "urn:dvb:icecast:v1:https%3A%2F%2Fstream.example.com%2Fradio.mp3"
-			const withIcecast = (attributes: string, identifier = ICECAST_URL) => TUNED.replace(DASH, `\t\t\t<IdentifierBasedDeliveryParameters${attributes}>${identifier}</IdentifierBasedDeliveryParameters>`)
+			const withIcecast = (attributes: string, identifier = ICECAST_URL) =>
+				TUNED.replace(DASH, `\t\t\t<IdentifierBasedDeliveryParameters${attributes}>${identifier}</IdentifierBasedDeliveryParameters>`)
 			describe("Icecast media types (DE-6)", () => {
 				const icecastCodes = async (text: string, market: string | null = "DE") => (await codes(text, market)).filter((c) => c.startsWith("MKT"))
 				test("the document has a place for Icecast delivery", () => assert.ok(DASH.length > 0 && withIcecast("") != TUNED))
@@ -1851,7 +2225,9 @@ describe("Web application", () => {
 				const aitOf = (...types: string[]) => `<?xml version="1.0" encoding="UTF-8"?>
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2026">
 	<mhp:ApplicationDiscovery DomainName="example.com">
-		<mhp:ApplicationList>${types.map((type, i) => `
+		<mhp:ApplicationList>${types
+			.map(
+				(type, i) => `
 			<mhp:Application>
 				<mhp:appName Language="eng">Test application</mhp:appName>
 				<mhp:applicationIdentifier><mhp:orgId>123</mhp:orgId><mhp:appId>${456 + i}</mhp:appId></mhp:applicationIdentifier>
@@ -1866,7 +2242,9 @@ describe("Web application", () => {
 				</mhp:applicationDescriptor>
 				<mhp:applicationTransport xsi:type="mhp:HTTPTransportType"><mhp:URLBase>https://www.example.com/</mhp:URLBase></mhp:applicationTransport>
 				<mhp:applicationLocation>app.html</mhp:applicationLocation>
-			</mhp:Application>`).join("")}
+			</mhp:Application>`
+			)
+			.join("")}
 		</mhp:ApplicationList>
 	</mhp:ApplicationDiscovery>
 </mhp:ServiceDiscovery>`
@@ -1875,7 +2253,8 @@ describe("Web application", () => {
 					"/html5-and-hbbtv.aitx": aitOf("text/html", "application/vnd.hbbtv.xhtml+xml"),
 					"/html5.aitx": aitOf("text/html"),
 				}
-				let server: Server, base = ""
+				let server: Server,
+					base = ""
 				before(async () => {
 					configureFetchPolicy({ allowPrivateAddresses: true })
 					server = createServer((req, res) => {
@@ -1920,7 +2299,10 @@ describe("Web application", () => {
 				test("invalid: a linked application that is not an XML AIT", async () => {
 					const { codes, errs } = await appCodes(withApp("/app.html", "text/html"))
 					assert.deepEqual(codes, ["MKT006"])
-					assert.equal(errs.errors.find((e) => e.code == "MKT006")!.message, `the linked application "urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.2" is of type "text/html", but the market DE requires an XML AIT ("${AIT}")`)
+					assert.equal(
+						errs.errors.find((e) => e.code == "MKT006")!.message,
+						`the linked application "urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.2" is of type "text/html", but the market DE requires an XML AIT ("${AIT}")`
+					)
 				})
 				test("invalid: a linked application without a media type", async () => assert.deepEqual((await appCodes(withApp("/hbbtv.aitx", null))).codes, ["MKT006"]))
 				test("the AIT is only checked when the AITs are", async () => assert.deepEqual((await appCodes(withApp("/html5.aitx"), "DE", false)).codes, []))
@@ -1937,13 +2319,19 @@ describe("Web application", () => {
 				test("without the market there are no findings", async () => assert.deepEqual(await codes(FULL, null), []))
 				test("a DVB-S service instance without SymbolRate", async () => {
 					const errs = await validate(FULL)
-					assert.deepEqual(errs.errors.map((e) => e.code), ["MKT004", "MKT004"])
+					assert.deepEqual(
+						errs.errors.map((e) => e.code),
+						["MKT004", "MKT004"]
+					)
 					assert.equal(errs.errors[0].message, "<DVBSDeliveryParameters> has no <SymbolRate>, which the market DE requires for direct tuning")
 				})
 				test("with all of OrbitalPosition, Frequency, Polarization and SymbolRate", async () => assert.deepEqual(await codes(TUNED), []))
 				test("without several", async () => {
 					const errs = await validate(FULL.replace(/[ \t]*<OrbitalPosition>19\.2<\/OrbitalPosition>\r?\n/, ""))
-					assert.ok(errs.errors.some((e) => e.message.startsWith("<DVBSDeliveryParameters> has no <OrbitalPosition>, <SymbolRate>")), JSON.stringify(errs.errors.map((e) => e.message)))
+					assert.ok(
+						errs.errors.some((e) => e.message.startsWith("<DVBSDeliveryParameters> has no <OrbitalPosition>, <SymbolRate>")),
+						JSON.stringify(errs.errors.map((e) => e.message))
+					)
 				})
 			})
 			describe("postcodes of 5 digits (DE-18)", () => {
@@ -1973,7 +2361,10 @@ describe("Web application", () => {
 				])
 					test(`invalid: ${element}`, async () => assert.deepEqual(await postcodeCodes(element), ["MKT003"]))
 				test("without the market, any postcode A177 allows", async () =>
-					assert.deepEqual((await codes(withPostcode("<Postcode>8615A</Postcode>"), null)).filter((c) => c.startsWith("MKT")), []))
+					assert.deepEqual(
+						(await codes(withPostcode("<Postcode>8615A</Postcode>"), null)).filter((c) => c.startsWith("MKT")),
+						[]
+					))
 			})
 			describe("service logos of 320 pixels and at most 64000 bytes (DE-2)", () => {
 				// in place of the base document's logo
@@ -2006,7 +2397,10 @@ describe("Web application", () => {
 				assert.equal((await (await post("/validate_sl_json")).json()).market, undefined, "none without a market")
 			})
 			test("the HTML results name the market", async () => {
-				assert.ok((await (await post("/validate_sl", { "X-market": "DE" })).text()).includes("for the market <a href=\"/markets#DE\">Germany (DE)</a>"), "linked to its section of /markets")
+				assert.ok(
+					(await (await post("/validate_sl", { "X-market": "DE" })).text()).includes('for the market <a href="/markets#DE">Germany (DE)</a>'),
+					"linked to its section of /markets"
+				)
 				assert.ok(!(await (await post("/validate_sl")).text()).includes("for the market"))
 			})
 			test("what the MKT codes mean for the market, with a link to the profile (dvb-i-tools #139)", async () => {
@@ -2019,7 +2413,11 @@ describe("Web application", () => {
 				}
 				const { MKT001, MKT010 } = findMarket("DE")!.findings
 				const de = await described(SL, "DE")
-				assert.deepEqual(de.descriptions.filter((d) => d.code == "MKT010"), [{ code: "MKT010", ...MKT010 }], "once, however many findings")
+				assert.deepEqual(
+					de.descriptions.filter((d) => d.code == "MKT010"),
+					[{ code: "MKT010", ...MKT010 }],
+					"once, however many findings"
+				)
 				assert.ok(de.page.includes(`Reference: <a href="${MKT010.url}" target="_blank" rel="noopener noreferrer">${MKT010.clause}</a>`), "linked in the HTML results")
 				// a document that is refused, before the revision of its rules is set
 				const refused = await described(readFileSync(join(import.meta.dirname, "test-016", "DE", "0002r5 A177r5 is not permitted.xml"), "utf8"), "DE")
@@ -2036,7 +2434,15 @@ describe("Web application", () => {
 
 		describe("a validation for a market", () => {
 			const folder = join(import.meta.dirname, "test-016", "DE")
-			const SL = readFileSync(join(folder, readdirSync(folder).filter((f) => f.endsWith(".xml")).sort()[0]), "utf8")
+			const SL = readFileSync(
+				join(
+					folder,
+					readdirSync(folder)
+						.filter((f) => f.endsWith(".xml"))
+						.sort()[0]
+				),
+				"utf8"
+			)
 			const post = (headers: Record<string, string>) =>
 				fetch(`${base}/validate_sl_json`, { method: "POST", body: SL, headers: { "Content-Type": "application/xml", "X-images": "no", ...headers } })
 			test("an undefined market is answered with 400", async () => {
@@ -2099,7 +2505,8 @@ describe("Web application", () => {
 		const POLICY = "default-src 'none';script-src 'self';style-src 'self';img-src 'self';connect-src 'self';form-action 'self';frame-ancestors 'self';base-uri 'none'"
 		const options = { ...defaults, nopl: true, noslr: true, allow_traversal: true }
 		const services = createServices(loadConfig(options))
-		let server: Server, base = ""
+		let server: Server,
+			base = ""
 		before(async () => {
 			server = createServer(createApp(loadConfig(options), services))
 			await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
@@ -2143,7 +2550,10 @@ describe("Web application", () => {
 			assert.ok((await page("/stats")).includes(`<script src="${SCRIPT.href}" defer></script></head>`))
 		})
 		test("the stylesheet and script are served, and can be cached", async () => {
-			for (const [asset, type] of [[STYLESHEET, "text/css; charset=utf-8"], [SCRIPT, "text/javascript; charset=utf-8"]] as const) {
+			for (const [asset, type] of [
+				[STYLESHEET, "text/css; charset=utf-8"],
+				[SCRIPT, "text/javascript; charset=utf-8"],
+			] as const) {
 				const r = await fetch(base + asset.href)
 				assert.equal(r.status, 200)
 				assert.equal(r.headers.get("content-type"), type)
@@ -2182,7 +2592,8 @@ describe("Web application", () => {
 			}
 		}
 		const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, allow_traversal: true }))
-		let cgServer: Server, slText = ""
+		let cgServer: Server,
+			slText = ""
 		before(async () => {
 			configureFetchPolicy({ allowPrivateAddresses: true })
 			// a content guide source whose schedules are not found (VCG002), on a server that keeps its connections open
@@ -2245,7 +2656,8 @@ describe("Web application", () => {
 		describe("Summary lists", () => {
 			const SHARED = ["countsFatal", "countsErr", "countsWarn", "countsInfo", "fatals", "errors", "warnings", "informationals", "suppressed", "errorDescriptions"] as const
 			test("share the arrays they do not use", () => {
-				const a = ErrorList.summaryOnly("https://example.invalid/a", "Time", "a"), b = ErrorList.summaryOnly("https://example.invalid/b", "Time", "b")
+				const a = ErrorList.summaryOnly("https://example.invalid/a", "Time", "a"),
+					b = ErrorList.summaryOnly("https://example.invalid/b", "Time", "b")
 				for (const field of SHARED) {
 					assert.equal(a[field], b[field], field)
 					assert.ok(Object.isFrozen(a[field]) && a[field].length == 0, field)
@@ -2264,7 +2676,8 @@ describe("Web application", () => {
 			// item 3 of dvb-i-tools #99: the debug messages, nested lists and code counts are also shared until the list has some
 			const summary = (name: string) => ErrorList.summaryOnly(`https://example.invalid/${name}`, "Time", name)
 			test("share their debug messages, nested lists and code counts while they have none", () => {
-				const a = summary("a"), b = summary("b")
+				const a = summary("a"),
+					b = summary("b")
 				assert.equal(a.debugs, b.debugs)
 				assert.equal(a.nestedErrors, b.nestedErrors)
 				assert.equal(a.codeCounts, b.codeCounts)
@@ -2273,7 +2686,9 @@ describe("Web application", () => {
 			})
 			test("lists with one code, reported once, share its count", () => {
 				// as every document skipped because a traversal limit was reached does
-				const a = summary("a"), b = summary("b"), c = summary("c")
+				const a = summary("a"),
+					b = summary("b"),
+					c = summary("c")
 				for (const list of [a, b]) list.addError({ type: WARNING, code: "TRAV003", message: "limit reached", key: "traversal" })
 				c.addError({ type: WARNING, code: "TRAV002", message: "depth reached", key: "traversal" })
 				assert.equal(a.codeCounts, b.codeCounts)
@@ -2282,7 +2697,8 @@ describe("Web application", () => {
 				assert.deepEqual(c.codesReported("warnings"), [["TRAV002", 1]])
 			})
 			test("a second report gives the list its own counts, and the others are not changed", () => {
-				const a = summary("a"), b = summary("b")
+				const a = summary("a"),
+					b = summary("b")
 				for (const list of [a, b]) list.addError({ code: "VCG002", message: "not found" })
 				a.addError({ code: "VCG002", message: "not found" })
 				b.addError({ type: WARNING, code: "CG021", message: "w" })
@@ -2297,7 +2713,9 @@ describe("Web application", () => {
 				assert.deepEqual(d.codesReported("errors"), [["VCG002", 1]], "the shared count of VCG002 is unchanged")
 			})
 			test("the first debug message or nested list gives the list its own", () => {
-				const a = summary("a"), b = summary("b"), c = summary("c")
+				const a = summary("a"),
+					b = summary("b"),
+					c = summary("c")
 				a.addError({ type: DEBUG, code: "D1", message: "debug" })
 				a.addNested(b)
 				assert.equal(a.debugs.length, 1)
@@ -2308,7 +2726,9 @@ describe("Web application", () => {
 				assert.deepEqual(a.nestedErrors, [b, c])
 			})
 			test("are serialised as before", () => {
-				const none = summary("none"), one = summary("one"), more = summary("more")
+				const none = summary("none"),
+					one = summary("one"),
+					more = summary("more")
 				one.addError({ code: "VCG002", message: "not found" })
 				for (const code of ["VCG002", "VCG002"]) more.addError({ code, message: "not found" })
 				more.addError({ type: INFORMATION, code: "I1", message: "i" })
@@ -2319,7 +2739,8 @@ describe("Web application", () => {
 				assert.equal(JSON.stringify(json(more).codeCounts), JSON.stringify({ fatals: {}, errors: { VCG002: 2 }, warnings: {}, informationals: { I1: 1 }, suppressed: {} }))
 			})
 			test("a full list has its own arrays", () => {
-				const a = new ErrorList(), b = ErrorList.withMarkup()
+				const a = new ErrorList(),
+					b = ErrorList.withMarkup()
 				for (const field of SHARED) {
 					assert.notEqual(a[field], b[field], field)
 					assert.ok(!Object.isFrozen(a[field]), field)
@@ -2329,14 +2750,18 @@ describe("Web application", () => {
 				const a = ErrorList.summaryOnly("https://example.invalid/a", "Time", "a")
 				assert.throws(() => a.errors.push({ code: "X", message: "y" } as never), TypeError)
 				assert.throws(() => a.nestedErrors.push(summary("n")), TypeError)
-				assert.throws(() => { a.codeCounts!.errors.X = 1 }, TypeError)
+				assert.throws(() => {
+					a.codeCounts!.errors.X = 1
+				}, TypeError)
 				assert.equal(ErrorList.summaryOnly("https://example.invalid/b", "Time", "b").errors.length, 0)
 			})
 		})
 	})
 	// the coverage of the schedule of each service (dvb-i-tools #122)
 	describe("Schedule coverage", () => {
-		const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR
+		const MIN = 60_000,
+			HOUR = 60 * MIN,
+			DAY = 24 * HOUR
 		const DAY0 = Date.UTC(2026, 10, 10)
 
 		describe("The state of a day", () => {
@@ -2348,9 +2773,18 @@ describe("Web application", () => {
 				const c = coverage()
 				c.addEvent(DAY0 - HOUR, DAY0 + 3 * DAY + HOUR)
 				const result = c.evaluate()
-				assert.deepEqual(result.days.map((d) => d.state), ["full", "full", "full"])
-				assert.deepEqual(result.days.map((d) => d.coveredMinutes), [1440, 1440, 1440])
-				assert.deepEqual(result.days.map((d) => d.date), ["2026-11-10", "2026-11-11", "2026-11-12"])
+				assert.deepEqual(
+					result.days.map((d) => d.state),
+					["full", "full", "full"]
+				)
+				assert.deepEqual(
+					result.days.map((d) => d.coveredMinutes),
+					[1440, 1440, 1440]
+				)
+				assert.deepEqual(
+					result.days.map((d) => d.date),
+					["2026-11-10", "2026-11-11", "2026-11-12"]
+				)
 				assert.deepEqual(result.counts, { full: 3, partial: 0, none: 0, indeterminate: 0 })
 			})
 			test("an event over midnight covers both days", () => {
@@ -2426,14 +2860,20 @@ describe("Web application", () => {
 			})
 			test("different numbers of days before and after today (#139 DE-1)", () => {
 				const result = new ScheduleCoverage("sid", DAY0, 2, 5).evaluate()
-				assert.deepEqual(result.days.map((d) => d.offset), [-2, -1, 0, 1, 2, 3, 4, 5])
+				assert.deepEqual(
+					result.days.map((d) => d.offset),
+					[-2, -1, 0, 1, 2, 3, 4, 5]
+				)
 				assert.equal(result.days[0].date, "2026-11-08")
 				assert.equal(result.days[7].date, "2026-11-15")
 				assert.deepEqual([result.daysBefore, result.daysAfter], [2, 5])
 			})
 			test("no days before or after: only today", () => {
 				const result = new ScheduleCoverage("sid", DAY0, 0, 0).evaluate()
-				assert.deepEqual(result.days.map((d) => [d.date, d.offset]), [["2026-11-10", 0]])
+				assert.deepEqual(
+					result.days.map((d) => [d.date, d.offset]),
+					[["2026-11-10", 0]]
+				)
 			})
 		})
 
@@ -2444,7 +2884,11 @@ describe("Web application", () => {
 				JSON.stringify([
 					{ id: "WEEK", name: "7 days", revisions: [{ from: "r0", to: "latest", parameters: { schedule: { daysBefore: 7, daysAfter: 7 } } }] },
 					{ id: "SHORT", name: "2 days back, 5 ahead", revisions: [{ from: "r0", to: "latest", parameters: { schedule: { daysBefore: 2, daysAfter: 5 } } }] },
-					{ id: "WEEK-AHEAD", name: "7 days, needed ahead", revisions: [{ from: "r0", to: "latest", parameters: { schedule: { daysBefore: 7, daysAfter: 7 } }, severity: { SL202: "error" } }] },
+					{
+						id: "WEEK-AHEAD",
+						name: "7 days, needed ahead",
+						revisions: [{ from: "r0", to: "latest", parameters: { schedule: { daysBefore: 7, daysAfter: 7 } }, severity: { SL202: "error" } }],
+					},
 					{ id: "NEAR", name: "1 day back, 2 ahead", revisions: [{ from: "r0", to: "latest", parameters: { schedule: { daysBefore: 1, daysAfter: 2 } } }] },
 					{ id: "TODAY", name: "today only", revisions: [{ from: "r0", to: "latest", parameters: { schedule: { daysBefore: 0, daysAfter: 0 } } }] },
 				]),
@@ -2467,32 +2911,47 @@ describe("Web application", () => {
 			const timeline = (): [number, number][] => {
 				const events: [number, number][] = []
 				for (let t = first - DAY + HOUR; t < first + 16 * DAY; t += 2 * HOUR) {
-					const hour = ((((t - first) % DAY) + DAY) % DAY) / HOUR, day = Math.floor((t - first) / DAY)
+					const hour = ((((t - first) % DAY) + DAY) % DAY) / HOUR,
+						day = Math.floor((t - first) / DAY)
 					const short = day == 10 && hour == 11 ? 5 * MIN : day == 11 && hour == 11 ? 6 * MIN : 0
 					if (hour == 23) events.push([t, t + HOUR], [t + HOUR, t + 2 * HOUR])
 					else events.push([t, t + 2 * HOUR - short])
 				}
-				const dayOf = (ms: number) => Math.floor((ms - first) / DAY), hourOf = (ms: number) => ((((ms - first) % DAY) + DAY) % DAY) / HOUR
-				return events
-					.filter(([s]) => dayOf(s) != 3 && !(dayOf(s) == 5 && [9, 11, 13].includes(hourOf(s))))
-					// day 5: from 9:00 to 10:00, and 14:00 to 15:00, so that the gap is from 10:00 to 14:00
-					.concat([[first + 5 * DAY + 9 * HOUR, first + 5 * DAY + 10 * HOUR], [first + 5 * DAY + 14 * HOUR, first + 5 * DAY + 15 * HOUR]])
+				const dayOf = (ms: number) => Math.floor((ms - first) / DAY),
+					hourOf = (ms: number) => ((((ms - first) % DAY) + DAY) % DAY) / HOUR
+				return (
+					events
+						.filter(([s]) => dayOf(s) != 3 && !(dayOf(s) == 5 && [9, 11, 13].includes(hourOf(s))))
+						// day 5: from 9:00 to 10:00, and 14:00 to 15:00, so that the gap is from 10:00 to 14:00
+						.concat([
+							[first + 5 * DAY + 9 * HOUR, first + 5 * DAY + 10 * HOUR],
+							[first + 5 * DAY + 14 * HOUR, first + 5 * DAY + 15 * HOUR],
+						])
+				)
 			}
 			const EVENTS = timeline()
 			const iso = (ms: number) => new Date(ms).toISOString().replace(".000", "")
 			const schedule = (start: number, end: number, events: [number, number][]) =>
 				`<?xml version="1.0" encoding="UTF-8"?><TVAMain xmlns="urn:tva:metadata:2027" xml:lang="en"><ProgramDescription><ProgramInformationTable xml:lang="en"/>` +
 				`<ProgramLocationTable xml:lang="en"><Schedule serviceIDRef="tag:example.com,2026:svc" start="${iso(start)}" end="${iso(end)}">` +
-				events.map(([s, e]) => `<ScheduleEvent><Program crid="crid://example.com/p${s}"/><PublishedStartTime>${iso(s)}</PublishedStartTime><PublishedDuration>PT${(e - s) / 1000}S</PublishedDuration></ScheduleEvent>`).join("") +
+				events
+					.map(
+						([s, e]) =>
+							`<ScheduleEvent><Program crid="crid://example.com/p${s}"/><PublishedStartTime>${iso(s)}</PublishedStartTime><PublishedDuration>PT${(e - s) / 1000}S</PublishedDuration></ScheduleEvent>`
+					)
+					.join("") +
 				`</Schedule></ProgramLocationTable></ProgramDescription></TVAMain>`
 			const servers: Server[] = []
-			let slText = "", requested: string[] = [], honourInclusive = true
+			let slText = "",
+				requested: string[] = [],
+				honourInclusive = true
 			before(async () => {
 				configureFetchPolicy({ allowPrivateAddresses: true })
 				const cg = createServer((req, res) => {
 					const url = new URL(req.url ?? "", "http://localhost")
 					requested.push(url.search)
-					const start = Number(url.searchParams.get("start")) * 1000, end = Number(url.searchParams.get("end")) * 1000
+					const start = Number(url.searchParams.get("start")) * 1000,
+						end = Number(url.searchParams.get("end")) * 1000
 					if (!url.searchParams.get("start") || Math.floor((start - first) / DAY) == 9) {
 						res.statusCode = 404
 						return res.end()
@@ -2510,7 +2969,10 @@ describe("Web application", () => {
 				)
 			})
 			after(() => {
-				servers.forEach((s) => { s.closeAllConnections(); s.close() })
+				servers.forEach((s) => {
+					s.closeAllConnections()
+					s.close()
+				})
 				configureFetchPolicy({ allowPrivateAddresses: false })
 			})
 			const validate = async (maxTraversal: number, market: string = "WEEK") => {
@@ -2535,27 +2997,42 @@ describe("Web application", () => {
 				const errs = await validate(Infinity)
 				const warnings = errs.warnings.filter((w) => w.code == "SL201")
 				assert.equal(warnings.length, 1)
-				assert.ok(warnings[0].message.includes("does not cover every day before today: of the 7 days from 7 days before today to yesterday, 5 fully covered, 1 partly, 1 not at all."), warnings[0].message)
+				assert.ok(
+					warnings[0].message.includes("does not cover every day before today: of the 7 days from 7 days before today to yesterday, 5 fully covered, 1 partly, 1 not at all."),
+					warnings[0].message
+				)
 				assert.ok(warnings[0].message.endsWith(`Not covered: ${day(3)}. Partly covered: ${day(5)}`), warnings[0].message)
 			})
 			test("a warning for today and the days after, with the dates (SL202)", async () => {
 				const errs = await validate(Infinity)
 				const warnings = errs.warnings.filter((w) => w.code == "SL202")
 				assert.equal(warnings.length, 1)
-				assert.ok(warnings[0].message.includes("does not cover every day from today: of the 8 days from today to 7 days after today, 6 fully covered, 1 partly, 1 not at all."), warnings[0].message)
+				assert.ok(
+					warnings[0].message.includes("does not cover every day from today: of the 8 days from today to 7 days after today, 6 fully covered, 1 partly, 1 not at all."),
+					warnings[0].message
+				)
 				assert.ok(warnings[0].message.endsWith(`Not covered: ${day(9)}. Partly covered: ${day(11)}`), warnings[0].message)
 				assert.equal(errs.errors.filter((e) => e.code.startsWith("SL20")).length, 0, "both are warnings in A177")
 			})
 			test("a market that needs the days ahead: SL202 is an error, SL201 still a warning (#139 DE-1)", async () => {
 				const errs = await validate(Infinity, "WEEK-AHEAD")
-				assert.deepEqual(errs.errors.filter((e) => e.code.startsWith("SL20")).map((e) => e.code), ["SL202"])
-				assert.deepEqual(errs.warnings.filter((e) => e.code.startsWith("SL20")).map((e) => e.code), ["SL201"])
+				assert.deepEqual(
+					errs.errors.filter((e) => e.code.startsWith("SL20")).map((e) => e.code),
+					["SL202"]
+				)
+				assert.deepEqual(
+					errs.warnings.filter((e) => e.code.startsWith("SL20")).map((e) => e.code),
+					["SL201"]
+				)
 			})
 			test("different numbers of days before and after today (#139 DE-1)", async () => {
 				// 2 days before and 5 after: days 5 to 12 of the timeline
 				const errs = await validate(Infinity, "SHORT")
 				assert.deepEqual(stateOf(errs), EXPECTED.slice(5, 13))
-				assert.deepEqual(errs.scheduleCoverage![0].days.map((d) => d.offset), [-2, -1, 0, 1, 2, 3, 4, 5])
+				assert.deepEqual(
+					errs.scheduleCoverage![0].days.map((d) => d.offset),
+					[-2, -1, 0, 1, 2, 3, 4, 5]
+				)
 				assert.equal(requested.filter((q) => q.includes("start=")).length, 32, "4 windows for each of the 8 days")
 				const message = (code: string) => errs.warnings.find((w) => w.code == code)?.message ?? ""
 				assert.ok(message("SL201").includes("of the 2 days from 2 days before today to yesterday, 1 fully covered, 1 partly, 0 not at all."), message("SL201"))
@@ -2565,7 +3042,10 @@ describe("Web application", () => {
 				// 1 day before (day 6, covered) and 2 after (days 7 and 8 covered, day 9 not)
 				const ahead = await validate(Infinity, "NEAR")
 				assert.deepEqual(stateOf(ahead), ["full", "full", "full", "none"])
-				assert.deepEqual(ahead.warnings.filter((w) => w.code.startsWith("SL20")).map((w) => w.code), ["SL202"])
+				assert.deepEqual(
+					ahead.warnings.filter((w) => w.code.startsWith("SL20")).map((w) => w.code),
+					["SL202"]
+				)
 				assert.ok(ahead.warnings.find((w) => w.code == "SL202")!.message.includes("of the 3 days from today to 2 days after today"))
 				// today only (day 7, covered)
 				const todayOnly = await validate(Infinity, "TODAY")
@@ -2591,7 +3071,10 @@ describe("Web application", () => {
 				const errs = await validate(30)
 				const states = stateOf(errs)
 				assert.deepEqual(states.slice(0, 7), EXPECTED.slice(0, 7))
-				assert.ok(states.slice(7).every((s) => s == "indeterminate"), states.join())
+				assert.ok(
+					states.slice(7).every((s) => s == "indeterminate"),
+					states.join()
+				)
 				assert.deepEqual(errs.scheduleCoverage![0].counts, { full: 5, partial: 1, none: 1, indeterminate: 8 })
 				// the days before today were all validated, and today and the days after are all indeterminate
 				assert.ok(!errs.warnings.find((w) => w.code == "SL201")!.message.includes("indeterminate"))
@@ -2605,8 +3088,16 @@ describe("Web application", () => {
 			test("no warning when every day is covered or indeterminate", async () => {
 				// days 0 to 2 are covered, and the rest skipped
 				const errs = await validate(13)
-				assert.ok(stateOf(errs).slice(0, 3).every((s) => s == "full"))
-				assert.ok(stateOf(errs).slice(3).every((s) => s == "indeterminate"))
+				assert.ok(
+					stateOf(errs)
+						.slice(0, 3)
+						.every((s) => s == "full")
+				)
+				assert.ok(
+					stateOf(errs)
+						.slice(3)
+						.every((s) => s == "indeterminate")
+				)
 				assert.equal(errs.warnings.filter((w) => w.code.startsWith("SL20")).length, 0)
 			})
 			test("two services with the same service ID share one schedule, reported once", async () => {
@@ -2618,13 +3109,21 @@ describe("Web application", () => {
 				assert.ok(second.includes("DasErsteHD") && second.includes("<ContentGuideServiceRef>"))
 				const errs = ErrorList.withMarkup()
 				requested = []
-				await services.slcheck!.doValidateServiceList(slText.replace(service, `${service}\n${second}`), errs, { traverse: true, maxTraversal: Infinity, images: "no", market: "WEEK" })
+				await services.slcheck!.doValidateServiceList(slText.replace(service, `${service}\n${second}`), errs, {
+					traverse: true,
+					maxTraversal: Infinity,
+					images: "no",
+					market: "WEEK",
+				})
 				assert.equal(errs.scheduleCoverage?.length, 1)
 				assert.deepEqual(errs.scheduleCoverage![0].services, ["tag:daserste.de,2019:DasErste", "tag:daserste.de,2019:DasErsteHD"])
 				assert.deepEqual(stateOf(errs), EXPECTED)
 				assert.equal(requested.filter((q) => q.includes("start=")).length, 60, "the windows are requested once")
 				const warnings = errs.warnings.filter((w) => w.code.startsWith("SL20"))
-				assert.deepEqual(warnings.map((w) => w.code), ["SL201", "SL202"])
+				assert.deepEqual(
+					warnings.map((w) => w.code),
+					["SL201", "SL202"]
+				)
 				for (const warning of warnings) assert.ok(warning.message.includes('of services "tag:daserste.de,2019:DasErste", "tag:daserste.de,2019:DasErsteHD"'), warning.message)
 			})
 			test("the JSON summary and the HTML report", async () => {
@@ -2657,21 +3156,40 @@ describe("Image variants", () => {
 	describe("the variants and the URLs", () => {
 		test("the 13 variants of table 8, with the revision, shape and transparency of each", () => {
 			assert.equal(IMAGE_VARIANTS.length, 13)
-			assert.deepEqual(IMAGE_VARIANTS.filter((v) => v.since == A177Revision.r8).map((v) => v.value), ["2x3_colour", "2x3_white", "2x3_colour_light", "2x3_colour_dark"], "the 2:3 variants are from A177r8")
+			assert.deepEqual(
+				IMAGE_VARIANTS.filter((v) => v.since == A177Revision.r8).map((v) => v.value),
+				["2x3_colour", "2x3_white", "2x3_colour_light", "2x3_colour_dark"],
+				"the 2:3 variants are from A177r8"
+			)
 			assert.deepEqual(
 				IMAGE_VARIANTS.filter((v) => v.since == A177Revision.r0).map((v) => v.value),
 				["16x9_colour", "square_colour", "4x3_colour", "16x9_white", "square_white", "16x9_colour_light", "square_colour_light", "16x9_colour_dark", "square_colour_dark"],
 				"the variants of the first version of A177 (table 35, and 4x3_colour of its ImageVariantCS)"
 			)
 			const of = (value: string) => IMAGE_VARIANTS.find((v) => v.value == value)!
-			assert.deepEqual([of("16x9_colour").shape, of("square_white").shape, of("4x3_colour").shape, of("2x3_colour_dark").shape], [{ width: 16, height: 9 }, { width: 1, height: 1 }, { width: 4, height: 3 }, { width: 2, height: 3 }])
-			assert.deepEqual(IMAGE_VARIANTS.filter((v) => !v.transparent).map((v) => v.value), ["16x9_colour", "square_colour", "4x3_colour", "2x3_colour"], "only the colour variants are not on transparent")
+			assert.deepEqual(
+				[of("16x9_colour").shape, of("square_white").shape, of("4x3_colour").shape, of("2x3_colour_dark").shape],
+				[
+					{ width: 16, height: 9 },
+					{ width: 1, height: 1 },
+					{ width: 4, height: 3 },
+					{ width: 2, height: 3 },
+				]
+			)
+			assert.deepEqual(
+				IMAGE_VARIANTS.filter((v) => !v.transparent).map((v) => v.value),
+				["16x9_colour", "square_colour", "4x3_colour", "2x3_colour"],
+				"only the colour variants are not on transparent"
+			)
 			for (const value of ["16x9_colour", "square_white", "4x3_colour", "16x9_colour_dark"]) assert.ok(isImageVariant(value), value)
 			for (const value of ["", "16x9", "16X9_COLOUR", "4x3_white", "16x9_colour "]) assert.ok(!isImageVariant(value), JSON.stringify(value))
 		})
 		test("withImageVariant() adds the parameter", () => {
 			assert.equal(withImageVariant("https://example.com/sl", "16x9_colour"), "https://example.com/sl?image_variant=16x9_colour")
-			assert.equal(withImageVariant("https://example.com/s?sid=tag:a,2026:b&now_next=true", "square_white"), "https://example.com/s?sid=tag:a,2026:b&now_next=true&image_variant=square_white")
+			assert.equal(
+				withImageVariant("https://example.com/s?sid=tag:a,2026:b&now_next=true", "square_white"),
+				"https://example.com/s?sid=tag:a,2026:b&now_next=true&image_variant=square_white"
+			)
 			assert.equal(withImageVariant("https://example.com/s?", "4x3_colour"), "https://example.com/s?image_variant=4x3_colour")
 			assert.equal(withImageVariant("https://example.com/s?a=1&", "4x3_colour"), "https://example.com/s?a=1&image_variant=4x3_colour")
 			assert.equal(withImageVariant("https://example.com/s?a=1#top", "4x3_colour"), "https://example.com/s?a=1&image_variant=4x3_colour#top", "before a fragment")
@@ -2697,7 +3215,12 @@ describe("Image variants", () => {
 			assert.deepEqual(imageVariantOf("https://example.com/sl"), {})
 			assert.deepEqual(imageVariantOf("https://example.com/sl?image_variant=square_colour"), { imageVariant: "square_colour" })
 			for (const value of ["16x9_grey", "16X9_COLOUR", "4x3_white", ""])
-				assert.ok(imageVariantOf(`https://example.com/sl?image_variant=${value}`).parseErr?.[0].startsWith(`the image_variant "${value}" of the URL is not one of the image variants of A177`), value)
+				assert.ok(
+					imageVariantOf(`https://example.com/sl?image_variant=${value}`).parseErr?.[0].startsWith(
+						`the image_variant "${value}" of the URL is not one of the image variants of A177`
+					),
+					value
+				)
 		})
 	})
 
@@ -2708,7 +3231,11 @@ describe("Image variants", () => {
 	describe("the requests of a validation", () => {
 		const services = createServices(loadConfig({ ...defaults, nopl: true, nocsr: true, allow_traversal: true }))
 		const requested: string[] = []
-		let refuse = false, refuseAll = false, base = "", slText = "", slrText = ""
+		let refuse = false,
+			refuseAll = false,
+			base = "",
+			slText = "",
+			slrText = ""
 		const servers: Server[] = []
 		before(async () => {
 			configureFetchPolicy({ allowPrivateAddresses: true })
@@ -2734,10 +3261,19 @@ describe("Image variants", () => {
 				`\t<ContentGuideSource CGSID="cgs1"><ProviderName>Example</ProviderName><ScheduleInfoEndpoint contentType="application/xml"><URI>${base}/schedule</URI></ScheduleInfoEndpoint><GroupInfoEndpoint contentType="application/xml"><URI>${base}/groups/</URI></GroupInfoEndpoint></ContentGuideSource>\n\t<Service version="1">`
 			)
 			const slrDir = join(import.meta.dirname, "test-005")
-			slrText = readFileSync(join(slrDir, readdirSync(slrDir).find((f) => f.startsWith("0001") && f.endsWith(".xml"))!), "utf-8")
+			slrText = readFileSync(
+				join(
+					slrDir,
+					readdirSync(slrDir).find((f) => f.startsWith("0001") && f.endsWith(".xml"))!
+				),
+				"utf-8"
+			)
 		})
 		after(() => {
-			servers.forEach((s) => { s.closeAllConnections(); s.close() })
+			servers.forEach((s) => {
+				s.closeAllConnections()
+				s.close()
+			})
 			configureFetchPolicy({ allowPrivateAddresses: false })
 		})
 		const validateSL = async (options: Record<string, unknown>) => {
@@ -2751,12 +3287,19 @@ describe("Image variants", () => {
 
 		test("every content guide request of a service list has the variant", async () => {
 			await validateSL({ imageVariant: "16x9_colour_dark" })
-			const schedules = requested.filter((u) => u.startsWith("/schedule")), groups = requested.filter((u) => u.startsWith("/groups/"))
+			const schedules = requested.filter((u) => u.startsWith("/schedule")),
+				groups = requested.filter((u) => u.startsWith("/groups/"))
 			assert.equal(schedules.length, 1 + 57 * 4, "now/next and the windows of 28 days either side")
 			assert.ok(schedules.some((u) => u.includes("now_next=true")))
 			assert.ok(groups.some((u) => u.startsWith("/groups/categories?sid=")) && groups.includes("/groups/categories?image_variant=16x9_colour_dark"), groups.join())
-			assert.deepEqual([...schedules, ...groups].filter((u) => !u.endsWith("image_variant=16x9_colour_dark")), [])
-			assert.ok(schedules.filter((u) => u.includes("start=")).every((u) => u.includes("&inclusive=true&image_variant=")), "added at the end of the query")
+			assert.deepEqual(
+				[...schedules, ...groups].filter((u) => !u.endsWith("image_variant=16x9_colour_dark")),
+				[]
+			)
+			assert.ok(
+				schedules.filter((u) => u.includes("start=")).every((u) => u.includes("&inclusive=true&image_variant=")),
+				"added at the end of the query"
+			)
 		})
 		test("without a variant, no request has one", async () => {
 			const errs = await validateSL({})
@@ -2769,7 +3312,10 @@ describe("Image variants", () => {
 				const errs = await validateSL({ imageVariant: "square_colour", maxTraversal: 3 })
 				const nowNext = traversed(errs).find((n) => n.type == "NowNext")!
 				assert.deepEqual(errorCodes(nowNext), ["IMV001"])
-				assert.ok(requested.some((u) => u.startsWith("/schedule?") && u.endsWith("now_next=true")), "requested again without the variant")
+				assert.ok(
+					requested.some((u) => u.startsWith("/schedule?") && u.endsWith("now_next=true")),
+					"requested again without the variant"
+				)
 			} finally {
 				refuse = false
 			}
@@ -2821,15 +3367,25 @@ describe("Image variants", () => {
 			// every service list of the response is on the local server, a different one for each (the elements of the response have
 			// namespace prefixes, e.g. <slr:ServiceListURI> and <dt:URI>)
 			let n = 0
-			const withLists = slrText.replace(/(<(?:\w+:)?ServiceListURI[^>]*>\s*<(?:\w+:)?URI\b[^>]*>)[^<]*(<\/(?:\w+:)?URI>)/g, (_m, open, close) => `${open}${base}/sl.xml?n=${++n}${close}`)
+			const withLists = slrText.replace(
+				/(<(?:\w+:)?ServiceListURI[^>]*>\s*<(?:\w+:)?URI\b[^>]*>)[^<]*(<\/(?:\w+:)?URI>)/g,
+				(_m, open, close) => `${open}${base}/sl.xml?n=${++n}${close}`
+			)
 			assert.ok(n >= 2, "the response has service list URIs")
 			const errs = new ErrorList()
 			requested.length = 0
 			await services.slrcheck!.doValidateServiceListRegistry(withLists, errs, { traverse: true, maxTraversal: 2, images: "no", imageVariant: "square_colour" })
 			const lists = errs.nestedErrors.map((nested) => nested.source ?? "")
 			assert.equal(lists.length, n, "each is traversed, or skipped at the limit")
-			assert.ok(lists.every((url) => url.endsWith("&image_variant=square_colour")), lists.join())
-			assert.deepEqual(requested.filter((u) => u.startsWith("/sl.xml")), ["/sl.xml?n=1&image_variant=square_colour", "/sl.xml?n=2&image_variant=square_colour"], "the two within the limit are requested")
+			assert.ok(
+				lists.every((url) => url.endsWith("&image_variant=square_colour")),
+				lists.join()
+			)
+			assert.deepEqual(
+				requested.filter((u) => u.startsWith("/sl.xml")),
+				["/sl.xml?n=1&image_variant=square_colour", "/sl.xml?n=2&image_variant=square_colour"],
+				"the two within the limit are requested"
+			)
 		})
 	})
 
@@ -2850,7 +3406,10 @@ describe("Image variants", () => {
 			} finally {
 				configureFetchPolicy({ checkImages: false })
 			}
-			return [...errs.errors, ...errs.warnings].map((e) => e.code).filter((c) => c.startsWith("IMV") || c.startsWith("IMG")).sort()
+			return [...errs.errors, ...errs.warnings]
+				.map((e) => e.code)
+				.filter((c) => c.startsWith("IMV") || c.startsWith("IMG"))
+				.sort()
 		}
 		test("the document has a place for a logo", () => assert.notEqual(withLogo(testPNG(1, 1)), SL))
 		test("legitimate: the shape of the variant, and transparency for one on transparent", async () => {
@@ -2881,17 +3440,29 @@ describe("Image variants", () => {
 		const BSCAT = readFileSync(join(import.meta.dirname, "test-009", "0001r8 bsCat.xml"), "utf-8")
 		const NEXT = "urn:fvc:metadata:cs:HowRelatedCS:2015-12:pagination:next"
 		const withNext = (url: string) =>
-			BSCAT.replace("<Title>Category Group</Title>", `<Title>Category Group</Title><RelatedMaterial><HowRelated href="${NEXT}"/><MediaLocator><MediaUri contentType="application/xml">${url.replaceAll("&", "&amp;")}</MediaUri></MediaLocator></RelatedMaterial>`)
+			BSCAT.replace(
+				"<Title>Category Group</Title>",
+				`<Title>Category Group</Title><RelatedMaterial><HowRelated href="${NEXT}"/><MediaLocator><MediaUri contentType="application/xml">${url.replaceAll("&", "&amp;")}</MediaUri></MediaLocator></RelatedMaterial>`
+			)
 		const validate = async (text: string, imageVariant?: string) => {
 			const errs = new ErrorList()
-			await services.cgcheck!.doValidateContentGuide(text, "bsCategories", errs, { traverse: true, maxTraversal: 10, images: "no", imageVariant, grpInfo_ep: "https://cg.example.invalid/groups/" })
+			await services.cgcheck!.doValidateContentGuide(text, "bsCategories", errs, {
+				traverse: true,
+				maxTraversal: 10,
+				images: "no",
+				imageVariant,
+				grpInfo_ep: "https://cg.example.invalid/groups/",
+			})
 			return errs
 		}
 		const urls = (errs: ErrorList) => errs.nestedErrors.map((n) => n.source ?? "")
 		test("the box set lists of the categories are requested with the variant", async () => {
 			const found = urls(await validate(BSCAT, "16x9_white"))
 			assert.ok(found.length >= 2, found.join())
-			assert.ok(found.every((u) => u.startsWith("https://cg.example.invalid/groups/?groupId=") && u.endsWith("&image_variant=16x9_white")), found.join())
+			assert.ok(
+				found.every((u) => u.startsWith("https://cg.example.invalid/groups/?groupId=") && u.endsWith("&image_variant=16x9_white")),
+				found.join()
+			)
 			assert.ok(urls(await validate(BSCAT)).every((u) => !u.includes("image_variant")))
 		})
 		test("a pagination link without the variant is IMV003, and is requested with it", async () => {
@@ -2905,7 +3476,11 @@ describe("Image variants", () => {
 			assert.ok(urls(errs).includes("https://cg.example.invalid/groups/categories?page=2&image_variant=square_colour"))
 		})
 		test("a pagination link that keeps the variant, and none without a variant", async () => {
-			assert.equal((await validate(withNext("https://cg.example.invalid/groups/categories?page=2&image_variant=16x9_white"), "16x9_white")).informationals.filter((e) => e.code == "IMV003").length, 0)
+			assert.equal(
+				(await validate(withNext("https://cg.example.invalid/groups/categories?page=2&image_variant=16x9_white"), "16x9_white")).informationals.filter((e) => e.code == "IMV003")
+					.length,
+				0
+			)
 			assert.equal((await validate(withNext("https://cg.example.invalid/groups/categories?page=2"))).informationals.filter((e) => e.code == "IMV003").length, 0)
 		})
 	})
@@ -2917,7 +3492,8 @@ describe("Image variants", () => {
 		const requested: string[] = []
 		const SL = readFileSync(join(import.meta.dirname, "test-002", "SAT-IPr8.xml"), "utf-8")
 		const servers: Server[] = []
-		let docs = "", base = ""
+		let docs = "",
+			base = ""
 		before(async () => {
 			configureFetchPolicy({ allowPrivateAddresses: true })
 			const docServer = createServer((req, res) => {
@@ -2933,7 +3509,10 @@ describe("Image variants", () => {
 			base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
 		})
 		after(() => {
-			servers.forEach((s) => { s.closeAllConnections(); s.close() })
+			servers.forEach((s) => {
+				s.closeAllConnections()
+				s.close()
+			})
 			configureFetchPolicy({ allowPrivateAddresses: false })
 		})
 		const slURL = (query = "") => encodeURIComponent(`${docs}/sl.xml${query}`)
@@ -2982,15 +3561,23 @@ describe("Image variants", () => {
 		})
 		test("the /check form takes the variant from the URL", async () => {
 			const form = await (await fetch(`${base}/check`)).text()
-			assert.ok(form.split('name="imageVariant"').length == 2 && /<div class="choice image-options"><label class="choice-label" for="imageVariant">/.test(form), "the form only asks for it for an image (#203)")
+			assert.ok(
+				form.split('name="imageVariant"').length == 2 && /<div class="choice image-options"><label class="choice-label" for="imageVariant">/.test(form),
+				"the form only asks for it for an image (#203)"
+			)
 			requested.length = 0
 			const body = new URLSearchParams({ testtype: "sl", doclocation: "url", XMLurl: `${docs}/sl.xml?image_variant=16x9_colour_dark`, images: "no" })
 			const page = await (await fetch(`${base}/check`, { method: "POST", body })).text()
 			assert.deepEqual(requested, ["/sl.xml?image_variant=16x9_colour_dark"])
 			assert.ok(page.includes("with image variant 16x9_colour_dark"))
 			requested.length = 0
-			const bad = await (await fetch(`${base}/check`, { method: "POST", body: new URLSearchParams({ testtype: "sl", doclocation: "url", XMLurl: `${docs}/sl.xml?image_variant=dark` }) })).text()
-			assert.ok(bad.includes("the image_variant &quot;dark&quot; of the URL is not one of") || bad.includes("the image_variant &#34;dark&#34; of the URL is not one of"), "the URL is refused")
+			const bad = await (
+				await fetch(`${base}/check`, { method: "POST", body: new URLSearchParams({ testtype: "sl", doclocation: "url", XMLurl: `${docs}/sl.xml?image_variant=dark` }) })
+			).text()
+			assert.ok(
+				bad.includes("the image_variant &quot;dark&quot; of the URL is not one of") || bad.includes("the image_variant &#34;dark&#34; of the URL is not one of"),
+				"the URL is refused"
+			)
 			assert.deepEqual(requested, [], "and not requested")
 		})
 	})
@@ -3001,11 +3588,25 @@ describe("Image variants", () => {
 // service logo, is served by a local server, which gives each variant a document of its own (see "variants")
 describe("Image variants required by a market", () => {
 	const services = createServices(loadConfig({ ...defaults, nopl: true, nocsr: true, allow_traversal: true }))
-	addMarkets(parseMarkets(JSON.stringify([{ id: "VARIANTS", name: "light and dark logos", revisions: [{ from: "r0", to: "latest", parameters: { imageVariants: { required: ["16x9_colour_light", "16x9_colour_dark"] } } }] }]), "test-app"))
+	addMarkets(
+		parseMarkets(
+			JSON.stringify([
+				{
+					id: "VARIANTS",
+					name: "light and dark logos",
+					revisions: [{ from: "r0", to: "latest", parameters: { imageVariants: { required: ["16x9_colour_light", "16x9_colour_dark"] } } }],
+				},
+			]),
+			"test-app"
+		)
+	)
 	const SL = readFileSync(join(import.meta.dirname, "test-002", "SAT-IPr8.xml"), "utf-8")
 	const SERVICE = "tag:daserste.de,2019:DasErste"
 	const withLogo = (url: string) =>
-		SL.replace(/<ServiceType /, `<RelatedMaterial><tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/><tva:MediaLocator><tva:MediaUri contentType="image/png">${url}</tva:MediaUri></tva:MediaLocator></RelatedMaterial><ServiceType `)
+		SL.replace(
+			/<ServiceType /,
+			`<RelatedMaterial><tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/><tva:MediaLocator><tva:MediaUri contentType="image/png">${url}</tva:MediaUri></tva:MediaLocator></RelatedMaterial><ServiceType `
+		)
 	// how the server answers the request for each variant: "logo" (a service list whose logo is /logo-<variant>.png), "none"
 	// (the service list without a logo), "absent" (without the service), "refuse" (400), "text" (not a service list) or
 	// "default" (the same service list as without a variant, as a server that ignores the parameter gives)
@@ -3039,7 +3640,10 @@ describe("Image variants required by a market", () => {
 			res.setHeader("Content-Type", "application/xml")
 			if (how == "text") return res.end("not a service list")
 			if (how == "none") return res.end(SL)
-			if (how == "absent") return res.end(withLogo(`${base}/logo-${variant}.png`).replace(`<UniqueIdentifier>${SERVICE}</UniqueIdentifier>`, "<UniqueIdentifier>tag:example.com,2026:another</UniqueIdentifier>"))
+			if (how == "absent")
+				return res.end(
+					withLogo(`${base}/logo-${variant}.png`).replace(`<UniqueIdentifier>${SERVICE}</UniqueIdentifier>`, "<UniqueIdentifier>tag:example.com,2026:another</UniqueIdentifier>")
+				)
 			res.end(withLogo(`${base}/logo${how == "default" ? "" : `-${variant}`}.png`))
 		})
 		servers.push(server)
@@ -3047,7 +3651,10 @@ describe("Image variants required by a market", () => {
 		base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 	})
 	after(() => {
-		servers.forEach((s) => { s.closeAllConnections(); s.close() })
+		servers.forEach((s) => {
+			s.closeAllConnections()
+			s.close()
+		})
 		configureFetchPolicy({ allowPrivateAddresses: false })
 	})
 	// the service list as retrieved from the server (with its logo /logo.png), validated with its URL
@@ -3056,20 +3663,36 @@ describe("Image variants required by a market", () => {
 		requested.length = 0
 		configureFetchPolicy({ checkImages: options.images == "yes" })
 		try {
-			await services.slcheck!.doValidateServiceList(withLogo(`${base}/logo.png`), errs, { market: options.market ?? "VARIANTS", images: options.images ?? "no", report_schema_version: false, documentUrl: options.documentUrl ?? `${base}/sl.xml` })
+			await services.slcheck!.doValidateServiceList(withLogo(`${base}/logo.png`), errs, {
+				market: options.market ?? "VARIANTS",
+				images: options.images ?? "no",
+				report_schema_version: false,
+				documentUrl: options.documentUrl ?? `${base}/sl.xml`,
+			})
 		} finally {
 			configureFetchPolicy({ checkImages: false })
 		}
 		return errs
 	}
-	const codes = (errs: ErrorList) => [...errs.errors, ...errs.warnings, ...errs.informationals].map((e) => e.code).filter((c) => c.startsWith("MKT") || c.startsWith("IMV")).sort()
+	const codes = (errs: ErrorList) =>
+		[...errs.errors, ...errs.warnings, ...errs.informationals]
+			.map((e) => e.code)
+			.filter((c) => c.startsWith("MKT") || c.startsWith("IMV"))
+			.sort()
 	const listRequests = () => requested.filter((u) => u.startsWith("/sl.xml"))
 
 	test("the parameter in a markets file", () => {
-		const settings = (required: unknown) => parseMarkets(JSON.stringify([{ id: "XX", name: "Test", revisions: [{ from: "r0", to: "r8", parameters: { imageVariants: { required } } }] }]), "test.json")[0].settings(A177Revision.r8).parameters.imageVariants
+		const settings = (required: unknown) =>
+			parseMarkets(JSON.stringify([{ id: "XX", name: "Test", revisions: [{ from: "r0", to: "r8", parameters: { imageVariants: { required } } }] }]), "test.json")[0].settings(
+				A177Revision.r8
+			).parameters.imageVariants
 		assert.deepEqual(settings(["16x9_colour_dark"]), { required: ["16x9_colour_dark"] })
 		for (const value of [[], ["16x9_grey"], ["16x9_colour_dark", "16x9_colour_dark"], "16x9_colour_dark", [3]])
-			assert.throws(() => settings(value), (e: unknown) => e instanceof MarketsError && /"imageVariants.required" must be a list of image variants/.test((e as Error).message), JSON.stringify(value))
+			assert.throws(
+				() => settings(value),
+				(e: unknown) => e instanceof MarketsError && /"imageVariants.required" must be a list of image variants/.test((e as Error).message),
+				JSON.stringify(value)
+			)
 		assert.deepEqual(MARKET_DEFAULTS.parameters.imageVariants, {}, "A177 makes no variant mandatory")
 		assert.deepEqual(findMarket("DE")!.settings(A177Revision.r6).parameters.imageVariants, { required: ["16x9_colour_light", "16x9_colour_dark"] }, "DE-3")
 	})
@@ -3107,7 +3730,11 @@ describe("Image variants required by a market", () => {
 			logos = "square"
 			const errs = await validate({ images: "yes" })
 			assert.deepEqual(codes(errs), ["IMV004", "IMV004", "IMV005", "IMV005"], "a square logo without transparency, in each variant")
-			assert.ok(errs.warnings.some((e) => e.message == `the service logo ${base}/logo-16x9_colour_dark.png of service "${SERVICE}" is 320x320, which is not 16:9 as the image variant "16x9_colour_dark" is`))
+			assert.ok(
+				errs.warnings.some(
+					(e) => e.message == `the service logo ${base}/logo-16x9_colour_dark.png of service "${SERVICE}" is 320x320, which is not 16:9 as the image variant "16x9_colour_dark" is`
+				)
+			)
 			logos = "missing"
 			const missing = await validate({ images: "yes" })
 			assert.deepEqual(codes(missing), ["MKT016", "MKT016"])
@@ -3130,7 +3757,10 @@ describe("Image variants required by a market", () => {
 	test("without images checked, the logos are not retrieved", async () => {
 		variants = {}
 		await validate()
-		assert.deepEqual(requested.filter((u) => u.startsWith("/logo")), [])
+		assert.deepEqual(
+			requested.filter((u) => u.startsWith("/logo")),
+			[]
+		)
 	})
 	test("the variant that the service list was requested with is not requested again", async () => {
 		variants = {}
@@ -3143,10 +3773,16 @@ describe("Image variants required by a market", () => {
 		assert.deepEqual(codes(errs), [])
 		const req = errs.informationals.filter((e) => e.code == "REQ001")
 		assert.equal(req.length, 1)
-		assert.ok(req[0].message.includes('the service list in the image variants "16x9_colour_light", "16x9_colour_dark" that the market VARIANTS requires (MKT014-MKT016)'), req[0].message)
+		assert.ok(
+			req[0].message.includes('the service list in the image variants "16x9_colour_light", "16x9_colour_dark" that the market VARIANTS requires (MKT014-MKT016)'),
+			req[0].message
+		)
 		const noLogo = new ErrorList()
 		await services.slcheck!.doValidateServiceList(SL, noLogo, { market: "VARIANTS", images: "no", report_schema_version: false })
-		assert.deepEqual(noLogo.informationals.filter((e) => e.code == "REQ001"), [])
+		assert.deepEqual(
+			noLogo.informationals.filter((e) => e.code == "REQ001"),
+			[]
+		)
 	})
 	test("without the market, no variant is requested", async () => {
 		const errs = await validate({ market: "" })
@@ -3156,14 +3792,26 @@ describe("Image variants required by a market", () => {
 	test("a service list traversed from a registry response is compared too", async () => {
 		variants = { "16x9_colour_dark": "none" }
 		const slrDir = join(import.meta.dirname, "test-005")
-		const slr = readFileSync(join(slrDir, readdirSync(slrDir).find((f) => f.startsWith("0001") && f.endsWith(".xml"))!), "utf-8")
+		const slr = readFileSync(
+			join(
+				slrDir,
+				readdirSync(slrDir).find((f) => f.startsWith("0001") && f.endsWith(".xml"))!
+			),
+			"utf-8"
+		)
 		const withList = slr.replace(/(<(?:\w+:)?ServiceListURI[^>]*>\s*<(?:\w+:)?URI\b[^>]*>)[^<]*(<\/(?:\w+:)?URI>)/, `$1${base}/sl.xml$2`)
 		const errs = new ErrorList()
 		requested.length = 0
 		await services.slrcheck!.doValidateServiceListRegistry(withList, errs, { traverse: true, maxTraversal: 1, market: "VARIANTS", images: "no" })
 		const nested = errs.nestedErrors.find((n) => n.source == `${base}/sl.xml`)!
 		assert.ok(nested, errs.nestedErrors.map((n) => n.source).join())
-		assert.deepEqual(nested.codesReported("errors").map(([code]) => code).filter((c) => c.startsWith("MKT")), ["MKT014"])
+		assert.deepEqual(
+			nested
+				.codesReported("errors")
+				.map(([code]) => code)
+				.filter((c) => c.startsWith("MKT")),
+			["MKT014"]
+		)
 		assert.ok(requested.includes("/sl.xml?image_variant=16x9_colour_light"))
 	})
 	test("POST and the /check form pass the URL of the service list", async () => {
@@ -3176,7 +3824,12 @@ describe("Image variants required by a market", () => {
 		assert.ok(json.errors >= 1, "MKT014 for the dark variant")
 		assert.ok(requested.includes("/sl.xml?image_variant=16x9_colour_dark"))
 		requested.length = 0
-		const page = await (await fetch(`${appBase}/check`, { method: "POST", body: new URLSearchParams({ testtype: "sl", doclocation: "url", XMLurl: `${base}/sl.xml`, market: "VARIANTS", images: "no" }) })).text()
+		const page = await (
+			await fetch(`${appBase}/check`, {
+				method: "POST",
+				body: new URLSearchParams({ testtype: "sl", doclocation: "url", XMLurl: `${base}/sl.xml`, market: "VARIANTS", images: "no" }),
+			})
+		).text()
 		assert.ok(page.includes("MKT014"))
 		assert.ok(requested.includes("/sl.xml?image_variant=16x9_colour_light"))
 	})
@@ -3193,7 +3846,8 @@ describe("Pagination (A177 clause 6.9)", () => {
 	const link = (rel: string, url: string) =>
 		`<RelatedMaterial><HowRelated href="${PAGINATION}${rel}"/><MediaLocator><MediaUri>${url.replaceAll("&", "&amp;")}</MediaUri></MediaLocator></RelatedMaterial>`
 	const servers: Server[] = []
-	let base = "", requested: string[] = []
+	let base = "",
+		requested: string[] = []
 	// the URL of a page, of a response of a number of pages. With the mode "loop", the last page's next page is the first. With
 	// "empty", the last page has next and last links to a page after it, which has no results: a server whose last link is one
 	// page too many (dvb-i-tools #156)
@@ -3202,17 +3856,26 @@ describe("Pagination (A177 clause 6.9)", () => {
 	// the pagination links of a page: next and last on the first, previous and next on the others, and none on the last (or
 	// first and previous on the page without results)
 	const links = (kind: string, page: number, pages: number, mode: Mode) => {
-		const last = mode == "empty" ? pages + 1 : pages, url = (p: number) => pageURL(kind, p, pages, mode)
+		const last = mode == "empty" ? pages + 1 : pages,
+			url = (p: number) => pageURL(kind, p, pages, mode)
 		if (page < last) return page == 1 ? link("next", url(2)) + link("last", url(last)) : link("prev", url(page - 1)) + link("next", url(page + 1))
 		if (mode == "loop") return link("prev", url(page - 1)) + link("next", url(1))
 		return mode == "empty" ? link("first", url(1)) + link("prev", url(page - 1)) : ""
 	}
 	// a page without its programmes, and their locations
 	const withoutProgrammes = (text: string) =>
-		text.replace(/<ProgramInformation [\s\S]*?<\/ProgramInformation>/g, "").replace(/<OnDemandProgram [\s\S]*?<\/OnDemandProgram>/g, "").replace(/<BroadcastEvent[\s\S]*?<\/BroadcastEvent>/g, "")
+		text
+			.replace(/<ProgramInformation [\s\S]*?<\/ProgramInformation>/g, "")
+			.replace(/<OnDemandProgram [\s\S]*?<\/OnDemandProgram>/g, "")
+			.replace(/<BroadcastEvent[\s\S]*?<\/BroadcastEvent>/g, "")
 	// a page of More Episodes, with two programmes of its own (none on a page after the last)
 	const moreEpisodes = (page: number, pages: number, mode: Mode = "") => {
-		const text = ME.replaceAll("n19alrr1", `p${page}e1`).replaceAll("n19alrr2", `p${page}e2`).replace(/<BasicDescription>\s*<RelatedMaterial>\s*<HowRelated href="urn:fvc[\s\S]*?<\/BasicDescription>/, `<BasicDescription>${links("me", page, pages, mode)}</BasicDescription>`)
+		const text = ME.replaceAll("n19alrr1", `p${page}e1`)
+			.replaceAll("n19alrr2", `p${page}e2`)
+			.replace(
+				/<BasicDescription>\s*<RelatedMaterial>\s*<HowRelated href="urn:fvc[\s\S]*?<\/BasicDescription>/,
+				`<BasicDescription>${links("me", page, pages, mode)}</BasicDescription>`
+			)
 		return page > pages ? withoutProgrammes(text) : text
 	}
 	// a page of Box Set Contents, whose links are in the box set's (first) group
@@ -3230,8 +3893,17 @@ describe("Pagination (A177 clause 6.9)", () => {
 		const cg = createServer((req, res) => {
 			const url = new URL(req.url ?? "", "http://localhost")
 			requested.push(`${url.pathname}${url.search}`)
-			const page = Number(url.searchParams.get("page")), pages = Number(url.searchParams.get("of")), mode = (url.searchParams.get("mode") ?? "") as Mode
-			const body = url.pathname == "/me" ? moreEpisodes(page, pages, mode) : url.pathname == "/bsc" ? boxSetContents(page, pages, mode) : url.pathname == "/bscat" ? boxSetCategories(page, pages, mode) : undefined
+			const page = Number(url.searchParams.get("page")),
+				pages = Number(url.searchParams.get("of")),
+				mode = (url.searchParams.get("mode") ?? "") as Mode
+			const body =
+				url.pathname == "/me"
+					? moreEpisodes(page, pages, mode)
+					: url.pathname == "/bsc"
+						? boxSetContents(page, pages, mode)
+						: url.pathname == "/bscat"
+							? boxSetCategories(page, pages, mode)
+							: undefined
 			if (!body) {
 				res.statusCode = 404
 				return res.end()
@@ -3255,19 +3927,32 @@ describe("Pagination (A177 clause 6.9)", () => {
 	}
 	// the warnings, or the errors, of every document traversed into
 	const nestedWarnings = (errs: ErrorList): string[] => errs.nestedErrors.flatMap((n) => [...n.codesReported("warnings").map(([code]) => code), ...nestedWarnings(n)])
-	const nestedErrors = (errs: ErrorList): string[] => errs.nestedErrors.flatMap((n) => [...n.codesReported("errors").flatMap(([code, count]) => Array(count).fill(code)), ...nestedErrors(n)])
+	const nestedErrors = (errs: ErrorList): string[] =>
+		errs.nestedErrors.flatMap((n) => [...n.codesReported("errors").flatMap(([code, count]) => Array(count).fill(code)), ...nestedErrors(n)])
 	// the URL of each traversed document with a code, and the errors of the validation itself
 	const pagesWith = (errs: ErrorList, code: string): string[] =>
-		errs.nestedErrors.flatMap((n) => [...(n.codesReported("errors").some(([c]) => c == code) ? [new URL(n.source ?? "", base).searchParams.get("page") ?? ""] : []), ...pagesWith(n, code)])
+		errs.nestedErrors.flatMap((n) => [
+			...(n.codesReported("errors").some(([c]) => c == code) ? [new URL(n.source ?? "", base).searchParams.get("page") ?? ""] : []),
+			...pagesWith(n, code),
+		])
 	const pagesRequested = (kind: string) => requested.filter((r) => r.startsWith(`/${kind}?`)).map((r) => Number(new URL(r, base).searchParams.get("page")))
 	const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 
 	test("legitimate: every page of More Episodes, and the programmes of each page", async () => {
 		const errs = await validate(moreEpisodes(1, 3), "MoreEpisodes", { progInfo_ep: `${base}/pi` })
 		assert.deepEqual(pagesRequested("me"), [2, 3])
-		const programmes = requested.filter((r) => r.startsWith("/pi?")).map((r) => new URL(r, base).searchParams.get("pid")).sort()
-		assert.deepEqual(programmes, ["p1e1", "p1e2", "p2e1", "p2e2", "p3e1", "p3e2"].map((p) => `crid://channel7.co.uk/${p}`))
-		assert.deepEqual(nestedWarnings(errs).filter((c) => c.startsWith("TRAV")), [])
+		const programmes = requested
+			.filter((r) => r.startsWith("/pi?"))
+			.map((r) => new URL(r, base).searchParams.get("pid"))
+			.sort()
+		assert.deepEqual(
+			programmes,
+			["p1e1", "p1e2", "p2e1", "p2e2", "p3e1", "p3e2"].map((p) => `crid://channel7.co.uk/${p}`)
+		)
+		assert.deepEqual(
+			nestedWarnings(errs).filter((c) => c.startsWith("TRAV")),
+			[]
+		)
 	})
 	test("legitimate: the next pages of Box Set Contents, without a group information endpoint", async () => {
 		await validate(boxSetContents(1, 3), "bsContents")
@@ -3276,19 +3961,31 @@ describe("Pagination (A177 clause 6.9)", () => {
 	test("boundary: more pages than the traversal depth are all followed", async () => {
 		const errs = await validate(boxSetContents(1, 15), "bsContents", { maxTraversalDepth: 10 })
 		assert.deepEqual(pagesRequested("bsc"), range(2, 15))
-		assert.deepEqual(nestedWarnings(errs).filter((c) => c == "TRAV002"), [])
+		assert.deepEqual(
+			nestedWarnings(errs).filter((c) => c == "TRAV002"),
+			[]
+		)
 	})
 	test("boundary: the pages are counted against the number of documents", async () => {
 		const errs = await validate(boxSetContents(1, 15), "bsContents", { maxTraversal: 5 })
 		assert.deepEqual(pagesRequested("bsc"), range(2, 6))
-		assert.deepEqual(nestedWarnings(errs).filter((c) => c == "TRAV003"), ["TRAV003"])
+		assert.deepEqual(
+			nestedWarnings(errs).filter((c) => c == "TRAV003"),
+			["TRAV003"]
+		)
 	})
 	test("boundary: a next page is at the depth of its page, but the documents it refers to are deeper", async () => {
 		const errs = await validate(moreEpisodes(1, 3), "MoreEpisodes", { progInfo_ep: `${base}/pi`, maxTraversalDepth: 0 })
 		assert.deepEqual(pagesRequested("me"), [2, 3])
-		assert.deepEqual(requested.filter((r) => r.startsWith("/pi?")), [])
+		assert.deepEqual(
+			requested.filter((r) => r.startsWith("/pi?")),
+			[]
+		)
 		// the two programmes of the first page, and of each of the two next pages
-		assert.deepEqual(nestedWarnings(errs).filter((c) => c == "TRAV002"), Array(6).fill("TRAV002"))
+		assert.deepEqual(
+			nestedWarnings(errs).filter((c) => c == "TRAV002"),
+			Array(6).fill("TRAV002")
+		)
 	})
 	test("invalid: pages that link back to the first are each requested once", async () => {
 		await validate(moreEpisodes(1, 3, "loop"), "MoreEpisodes")
@@ -3298,12 +3995,21 @@ describe("Pagination (A177 clause 6.9)", () => {
 	describe("a next page without results (VP030)", () => {
 		test("legitimate: every next page has programmes", async () => {
 			const errs = await validate(moreEpisodes(1, 3), "MoreEpisodes")
-			assert.deepEqual(nestedErrors(errs).filter((c) => c == "VP030"), [])
+			assert.deepEqual(
+				nestedErrors(errs).filter((c) => c == "VP030"),
+				[]
+			)
 		})
 		test("boundary: a first page without programmes is a response without results", async () => {
 			const errs = await validate(withoutProgrammes(moreEpisodes(1, 1)), "MoreEpisodes")
-			assert.equal(errs.codesReported("errors").find(([c]) => c == "VP030"), undefined)
-			assert.deepEqual(nestedErrors(errs).filter((c) => c == "VP030"), [])
+			assert.equal(
+				errs.codesReported("errors").find(([c]) => c == "VP030"),
+				undefined
+			)
+			assert.deepEqual(
+				nestedErrors(errs).filter((c) => c == "VP030"),
+				[]
+			)
 		})
 		test("invalid: More Episodes, whose last page links to a page without programmes", async () => {
 			const errs = await validate(moreEpisodes(1, 3, "empty"), "MoreEpisodes")
@@ -3316,7 +4022,10 @@ describe("Pagination (A177 clause 6.9)", () => {
 		})
 		test("invalid: Box Set Categories, whose next page has no categories", async () => {
 			const legitimate = await validate(boxSetCategories(1, 2), "bsCategories")
-			assert.deepEqual(nestedErrors(legitimate).filter((c) => c == "VP030"), [])
+			assert.deepEqual(
+				nestedErrors(legitimate).filter((c) => c == "VP030"),
+				[]
+			)
 			const errs = await validate(boxSetCategories(1, 2, "empty"), "bsCategories")
 			assert.deepEqual(pagesWith(errs, "VP030"), ["3"])
 		})
@@ -3344,7 +4053,11 @@ describe("Box Set Contents format", () => {
 		await services.cgcheck!.doValidateContentGuide(text, "bsContents", errs, { images: "no", report_schema_version: false, documentUrl })
 		return errs
 	}
-	const formatCodes = async (text: string, documentUrl?: string) => [...(await validate(text, documentUrl)).errors].map((e) => e.code).filter((c) => /^GIC11[3678]$/.test(c)).sort()
+	const formatCodes = async (text: string, documentUrl?: string) =>
+		[...(await validate(text, documentUrl)).errors]
+			.map((e) => e.code)
+			.filter((c) => /^GIC11[3678]$/.test(c))
+			.sort()
 	const URL = "https://cg.example.com/groups/contents?groupId=crid://mdata.co.uk/collections/boxsets/stewart_lee"
 
 	describe("the format of a URL", () => {
@@ -3384,16 +4097,26 @@ describe("Box Set Contents format", () => {
 			const errs = await validate(GROUPED, `${URL}&format=paginated`)
 			const found = errs.errors.filter((e) => e.code == "GIC113")
 			assert.equal(found.length, 2, "for each group after the first")
-			assert.equal(found[0].message, "only a single <GroupInformation> is permitted in a paginated Box Set Contents response (the request has format=paginated, or no format), but 3 are given")
+			assert.equal(
+				found[0].message,
+				"only a single <GroupInformation> is permitted in a paginated Box Set Contents response (the request has format=paginated, or no format), but 3 are given"
+			)
 			assert.deepEqual(await formatCodes(GROUPED, URL), ["GIC113", "GIC113"], "no format is the default")
 		})
 		test("invalid: a ProgramInformation that is not a member of the Contents group (GIC116)", async () => {
-			for (const [text, url] of [[GROUPED, `${URL}&format=grouped`], [PAGINATED, URL], [GROUPED, undefined]] as [string, string | undefined][]) {
+			for (const [text, url] of [
+				[GROUPED, `${URL}&format=grouped`],
+				[PAGINATED, URL],
+				[GROUPED, undefined],
+			] as [string, string | undefined][]) {
 				const codes = await formatCodes(text.replace(CONTENTS_MEMBER, ""), url)
 				assert.deepEqual(codes, ["GIC116"], String(url))
 			}
 			const errs = await validate(PAGINATED.replace(CONTENTS_MEMBER, ""), URL)
-			assert.equal(errs.errors.find((e) => e.code == "GIC116")!.message, '<ProgramInformation> "crid://mybroadcaster.co.uk/mdata/episode/b00jd8gp" is not a member of the Contents group "crid://mdata.co.uk/collections/boxsets/stewart_lee"')
+			assert.equal(
+				errs.errors.find((e) => e.code == "GIC116")!.message,
+				'<ProgramInformation> "crid://mybroadcaster.co.uk/mdata/episode/b00jd8gp" is not a member of the Contents group "crid://mdata.co.uk/collections/boxsets/stewart_lee"'
+			)
 		})
 		test("invalid: a ProgramInformation of a grouped response in no series group (GIC117)", async () => {
 			const noSeries = GROUPED.replace(/\s*<MemberOf xsi:type="MemberOfType" index="1"\s*crid="crid:\/\/mdata\.co\.uk\/collections\/boxsets\/stewart_lee\/series_1"\/>/, "")
@@ -3412,8 +4135,7 @@ describe("Box Set Contents format", () => {
 			const noSeries = GROUPED.replace(SERIES_MEMBER, "")
 			assert.deepEqual(await formatCodes(noSeries, URL), ["GIC113", "GIC113"])
 		})
-		test("an unknown format in the URL of a traversed document is not checked", async () =>
-			assert.deepEqual(await formatCodes(GROUPED, `${URL}&format=bogus`), []))
+		test("an unknown format in the URL of a traversed document is not checked", async () => assert.deepEqual(await formatCodes(GROUPED, `${URL}&format=bogus`), []))
 	})
 
 	// the box set lists of a Box Set Lists response are traversed into with format=paginated, and the documents given by URL to
@@ -3422,7 +4144,8 @@ describe("Box Set Contents format", () => {
 	describe("the requests", () => {
 		const requested: string[] = []
 		const servers: Server[] = []
-		let base = "", app = ""
+		let base = "",
+			app = ""
 		before(async () => {
 			configureFetchPolicy({ allowPrivateAddresses: true })
 			const server = createServer((req, res) => {
@@ -3438,7 +4161,10 @@ describe("Box Set Contents format", () => {
 			app = `http://127.0.0.1:${(appServer.address() as AddressInfo).port}`
 		})
 		after(() => {
-			servers.forEach((s) => { s.closeAllConnections(); s.close() })
+			servers.forEach((s) => {
+				s.closeAllConnections()
+				s.close()
+			})
 			configureFetchPolicy({ allowPrivateAddresses: false })
 		})
 		test("the traversal asks for the default format, and checks the response with it", async () => {
@@ -3449,8 +4175,18 @@ describe("Box Set Contents format", () => {
 			const nested = errs.nestedErrors.find((n) => n.type == "bsContents")!
 			assert.ok(nested, errs.nestedErrors.map((n) => `${n.type} ${n.source}`).join())
 			assert.ok(nested.source?.endsWith("&format=paginated"), String(nested.source))
-			assert.ok(requested.some((u) => u.startsWith("/groups/contents?groupId=") && u.endsWith("&format=paginated")), requested.join())
-			assert.deepEqual(nested.codesReported("errors").map(([code]) => code).filter((c) => c == "GIC113"), ["GIC113"], "the grouped response to a paginated request")
+			assert.ok(
+				requested.some((u) => u.startsWith("/groups/contents?groupId=") && u.endsWith("&format=paginated")),
+				requested.join()
+			)
+			assert.deepEqual(
+				nested
+					.codesReported("errors")
+					.map(([code]) => code)
+					.filter((c) => c == "GIC113"),
+				["GIC113"],
+				"the grouped response to a paginated request"
+			)
 		})
 		const cgJson = async (url: string, type = "bsContents") => {
 			requested.length = 0
@@ -3474,7 +4210,10 @@ describe("Box Set Contents format", () => {
 			assert.deepEqual(requested, ["/schedule?sid=s1&format=bogus"])
 		})
 		test("the /check form does the same", async () => {
-			const check = (XMLurl: string) => fetch(`${app}/check`, { method: "POST", body: new URLSearchParams({ testtype: "cg", requestType: "bsContents", doclocation: "url", XMLurl, images: "no" }) }).then((r) => r.text())
+			const check = (XMLurl: string) =>
+				fetch(`${app}/check`, { method: "POST", body: new URLSearchParams({ testtype: "cg", requestType: "bsContents", doclocation: "url", XMLurl, images: "no" }) }).then((r) =>
+					r.text()
+				)
 			requested.length = 0
 			const page = await check(`${base}/contents?groupId=g1`)
 			assert.deepEqual(requested, ["/contents?groupId=g1&format=paginated"])
@@ -3559,7 +4298,10 @@ describe("Page size", () => {
 		test("but a paginated request is checked", async () => assert.equal((await pageCodes(page(GROUPED, PROGRAMME, 31), "bsContents", CONTENTS_URL)).length, 1))
 	})
 	test("other request types are not checked", async () => {
-		const schedule = read("test-014", readdirSync(join(import.meta.dirname, "test-014")).find((f) => f.startsWith("0001r8") && f.endsWith(".xml"))!)
+		const schedule = read(
+			"test-014",
+			readdirSync(join(import.meta.dirname, "test-014")).find((f) => f.startsWith("0001r8") && f.endsWith(".xml"))!
+		)
 		assert.deepEqual(await pageCodes(page(schedule, PROGRAMME, 31), "Time"), [])
 	})
 })
@@ -3574,7 +4316,8 @@ describe("POST requests", () => {
 	const GROUPED = readFileSync(join(import.meta.dirname, "test-011", "0001r8 bsContents.xml"), "utf-8")
 	const requested: string[] = []
 	const servers: Server[] = []
-	let app = "", docs = ""
+	let app = "",
+		docs = ""
 	before(async () => {
 		configureFetchPolicy({ allowPrivateAddresses: true })
 		// a server for the URLs given as url=, which a POST never retrieves
@@ -3591,10 +4334,20 @@ describe("POST requests", () => {
 		app = `http://127.0.0.1:${(appServer.address() as AddressInfo).port}`
 	})
 	after(() => {
-		servers.forEach((s) => { s.closeAllConnections(); s.close() })
+		servers.forEach((s) => {
+			s.closeAllConnections()
+			s.close()
+		})
 		configureFetchPolicy({ allowPrivateAddresses: false })
 	})
-	type Result = { errors: number; informationals: number; market?: { id: string }; imageVariant?: string; parseErr?: string[]; document?: { codes: Record<string, Record<string, number>> } }
+	type Result = {
+		errors: number
+		informationals: number
+		market?: { id: string }
+		imageVariant?: string
+		parseErr?: string[]
+		document?: { codes: Record<string, Record<string, number>> }
+	}
 	const post = async (path: string, body: string, headers: Record<string, string> = {}) => {
 		requested.length = 0
 		const r = await fetch(`${app}${path}`, { method: "POST", body, headers: { "Content-Type": "application/xml", ...headers } })
@@ -3652,7 +4405,8 @@ describe("POST requests", () => {
 		test("without url=, there is no variant", async () => assert.equal((await post("/validate_sl_json", SL, { "X-image-variant": "16x9_colour" })).body.imageVariant, undefined))
 		describe("the format of a Box Set Contents request (#162)", () => {
 			const contents = (url?: string) => post(`/validate_cg_json?type=bsContents&results=tree${url ? `&url=${encodeURIComponent(url)}` : ""}`, GROUPED)
-			test("no format is the default, paginated: the grouped example gives GIC113", async () => assert.ok(codesOf((await contents(`${docs}/contents?groupId=g1`)).body).includes("GIC113")))
+			test("no format is the default, paginated: the grouped example gives GIC113", async () =>
+				assert.ok(codesOf((await contents(`${docs}/contents?groupId=g1`)).body).includes("GIC113")))
 			test("format=grouped", async () => assert.ok(!codesOf((await contents(`${docs}/contents?groupId=g1&format=grouped`)).body).includes("GIC113")))
 			test("without url=, the format is not known", async () => assert.ok(!codesOf((await contents()).body).includes("GIC113")))
 			test("an invalid format is refused", async () => assert.equal((await contents(`${docs}/contents?groupId=g1&format=bogus`)).status, 400))
@@ -3705,14 +4459,21 @@ describe("POST requests", () => {
 describe("The request of a document", () => {
 	const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
 	const read = (dir: string, file: string) => readFileSync(join(import.meta.dirname, dir, file), "utf-8")
-	const first = (dir: string) => read(dir, readdirSync(join(import.meta.dirname, dir)).find((f) => f.startsWith("0001r8") && f.endsWith(".xml"))!)
+	const first = (dir: string) =>
+		read(
+			dir,
+			readdirSync(join(import.meta.dirname, dir)).find((f) => f.startsWith("0001r8") && f.endsWith(".xml"))!
+		)
 	const validate = async (text: string, requestType: string, documentUrl?: string) => {
 		const errs = new ErrorList()
 		await services.cgcheck!.doValidateContentGuide(text, requestType, errs, { images: "no", report_schema_version: false, documentUrl })
 		return errs
 	}
 	const reqCodes = async (text: string, requestType: string, documentUrl?: string) =>
-		[...(await validate(text, requestType, documentUrl)).warnings, ...(await validate(text, requestType, documentUrl)).informationals].map((e) => e.code).filter((c) => c.startsWith("REQ")).sort()
+		[...(await validate(text, requestType, documentUrl)).warnings, ...(await validate(text, requestType, documentUrl)).informationals]
+			.map((e) => e.code)
+			.filter((c) => c.startsWith("REQ"))
+			.sort()
 
 	describe("REQ001: the checks not made without the URL", () => {
 		const GROUPED = read("test-011", "0001r8 bsContents.xml")
@@ -3744,7 +4505,8 @@ describe("The request of a document", () => {
 			assert.ok((await message(first("test-014"), "Time")).endsWith("the service and the window of the request (REQ003, REQ004, REQ005)"))
 			assert.ok((await message(first("test-008"), "NowNext")).endsWith("the service of the request (REQ003)"))
 		})
-		test("the programme of a Programme Information response (REQ006)", async () => assert.ok((await message(first("test-004"), "ProgInfo")).endsWith("the programme of the request (REQ006)")))
+		test("the programme of a Programme Information response (REQ006)", async () =>
+			assert.ok((await message(first("test-004"), "ProgInfo")).endsWith("the programme of the request (REQ006)")))
 		test("the category and services of a Box Set Lists response (REQ007, REQ008)", async () =>
 			assert.ok((await message(first("test-010"), "bsLists")).endsWith("the category and the services of the request (REQ007, REQ008)")))
 		test("the box set and type of a Box Set Contents response (REQ007, REQ009)", async () =>
@@ -3780,12 +4542,23 @@ describe("The request of a document", () => {
 			["bsContents", "test-011", `${CG}/groups/?groupId=g1&format=grouped`, ["REQ002"]],
 		]
 		for (const [type, dir, url, expected] of cases)
-			test(`${type}: ${url.replace(CG, "")}${expected.length ? " (REQ002)" : ""}`, async () => assert.deepEqual((await reqCodes(first(dir), type, url)).filter((c) => c == "REQ002"), expected))
+			test(`${type}: ${url.replace(CG, "")}${expected.length ? " (REQ002)" : ""}`, async () =>
+				assert.deepEqual(
+					(await reqCodes(first(dir), type, url)).filter((c) => c == "REQ002"),
+					expected
+				))
 		test("the message", async () => {
 			const found = (await validate(first("test-008"), "NowNext", `${CG}/schedule?sid=s1&start=1&end=2`)).warnings.find((e) => e.code == "REQ002")!
-			assert.equal(found.message, `the request type "NowNext" does not match the URL that the document was requested with (${CG}/schedule?sid=s1&start=1&end=2): it has start and end, which is a timestamp (Time) request`)
+			assert.equal(
+				found.message,
+				`the request type "NowNext" does not match the URL that the document was requested with (${CG}/schedule?sid=s1&start=1&end=2): it has start and end, which is a timestamp (Time) request`
+			)
 		})
-		test("not checked without a URL", async () => assert.deepEqual((await reqCodes(first("test-008"), "NowNext")).filter((c) => c == "REQ002"), []))
+		test("not checked without a URL", async () =>
+			assert.deepEqual(
+				(await reqCodes(first("test-008"), "NowNext")).filter((c) => c == "REQ002"),
+				[]
+			))
 	})
 	// the response against the parameters of its request (issue #173)
 	describe("REQ003-REQ009: the response against the parameters of its request", () => {
@@ -3793,7 +4566,10 @@ describe("The request of a document", () => {
 		// the codes of a response requested with a URL, of those given
 		const found = async (text: string, requestType: string, url: string | undefined, codes: string[]) => {
 			const errs = await validate(text, requestType, url)
-			return [...errs.errors, ...errs.warnings].map((e) => e.code).filter((c) => codes.includes(c)).sort()
+			return [...errs.errors, ...errs.warnings]
+				.map((e) => e.code)
+				.filter((c) => codes.includes(c))
+				.sort()
 		}
 		const SCHEDULE = read("test-014", "0001r8 Schedule.xml") // events at 2013-09-25T11:15Z (45 minutes) and 12:00Z (30 minutes)
 		const SID = "tag:broadcaster.com,2025:3039"
@@ -3820,8 +4596,10 @@ describe("The request of a document", () => {
 
 		describe("REQ004: the events of a timestamp filtered schedule", () => {
 			test("legitimate: every event in the window", async () => assert.deepEqual(await found(SCHEDULE, "Time", window(9, 15), ["REQ004"]), []))
-			test("boundary: an event at the start of the window", async () => assert.deepEqual(await found(SCHEDULE, "Time", window(12, 18), ["REQ004"]).then((c) => c.length), 1, "only the 11:15 event"))
-			test("boundary: an event at the end of the window is outside it", async () => assert.deepEqual(await found(SCHEDULE, "Time", window(6, 12), ["REQ004"]), ["REQ004"], "the 12:00 event"))
+			test("boundary: an event at the start of the window", async () =>
+				assert.deepEqual(await found(SCHEDULE, "Time", window(12, 18), ["REQ004"]).then((c) => c.length), 1, "only the 11:15 event"))
+			test("boundary: an event at the end of the window is outside it", async () =>
+				assert.deepEqual(await found(SCHEDULE, "Time", window(6, 12), ["REQ004"]), ["REQ004"], "the 12:00 event"))
 			test("invalid: every event outside the window", async () => assert.deepEqual(await found(SCHEDULE, "Time", window(0, 6), ["REQ004"]), ["REQ004", "REQ004"]))
 			test("inclusive=true: an event that overlaps the start", async () => {
 				const overlapping = SCHEDULE.replace("<PublishedDuration>PT45M</PublishedDuration>", "<PublishedDuration>PT1H</PublishedDuration>")
@@ -3830,7 +4608,8 @@ describe("The request of a document", () => {
 				assert.deepEqual(await found(SCHEDULE, "Time", window(12, 18, "&inclusive=true"), ["REQ004"]), ["REQ004"], "11:15 to 12:00 ends at the start")
 			})
 			test("inclusive=true: a server that does not support it", async () => assert.deepEqual(await found(SCHEDULE, "Time", window(9, 15, "&inclusive=true"), ["REQ004"]), []))
-			test("not for now/next", async () => assert.deepEqual(await found(first("test-008"), "NowNext", `${CG}/schedule?sid=tag:dvb.org,2023:example-cgsid_1&now_next=true`, ["REQ004"]), []))
+			test("not for now/next", async () =>
+				assert.deepEqual(await found(first("test-008"), "NowNext", `${CG}/schedule?sid=tag:dvb.org,2023:example-cgsid_1&now_next=true`, ["REQ004"]), []))
 		})
 
 		describe("REQ005: the start and end of the request", () => {
@@ -3882,7 +4661,8 @@ describe("The request of a document", () => {
 			const LISTS = read("test-010", "0001r8 bsList.xml") // box sets for tag:broadcasters.org,2025:broadcast_two and c4
 			const url = (sids: string[]) => `${CG}/groups/?groupId=crid://mdata.co.uk/collections/boxsets/categories/decent_comedy${sids.map((s) => `&sid[]=${s}`).join("")}`
 			test("legitimate: no sid[]", async () => assert.deepEqual(await found(LISTS, "bsLists", url([]), ["REQ008"]), []))
-			test("legitimate: both services", async () => assert.deepEqual(await found(LISTS, "bsLists", url(["tag:broadcasters.org,2025:broadcast_two", "tag:broadcasters.org,2025:c4"]), ["REQ008"]), []))
+			test("legitimate: both services", async () =>
+				assert.deepEqual(await found(LISTS, "bsLists", url(["tag:broadcasters.org,2025:broadcast_two", "tag:broadcasters.org,2025:c4"]), ["REQ008"]), []))
 			test("invalid: one service", async () => assert.deepEqual(await found(LISTS, "bsLists", url(["tag:broadcasters.org,2025:c4"]), ["REQ008"]), ["REQ008"]))
 		})
 
@@ -3908,7 +4688,11 @@ describe("The response of a document", () => {
 	const config = loadConfig({ ...defaults, nopl: true, nocsr: true })
 	const services = createServices(config)
 	const read = (dir: string, file: string) => readFileSync(join(import.meta.dirname, dir, file), "utf-8")
-	const first = (dir: string) => read(dir, readdirSync(join(import.meta.dirname, dir)).find((f) => f.startsWith("0001r8") && f.endsWith(".xml"))!)
+	const first = (dir: string) =>
+		read(
+			dir,
+			readdirSync(join(import.meta.dirname, dir)).find((f) => f.startsWith("0001r8") && f.endsWith(".xml"))!
+		)
 	const SL = read("test-002", "SAT-IPr8.xml")
 	const SLR = first("test-005")
 	const LINKED = read("test-018/linked", "0001 HbbTV application.xml")
@@ -3923,7 +4707,8 @@ describe("The response of a document", () => {
 		"/template.aitx": () => TEMPLATE,
 		"/schedule": () => SCHEDULE,
 	}
-	let docs = "", app = ""
+	let docs = "",
+		app = ""
 	const servers: Server[] = []
 	before(async () => {
 		configureFetchPolicy({ allowPrivateAddresses: true })
@@ -3962,10 +4747,15 @@ describe("The response of a document", () => {
 	const response = (contentType: string | null, cacheControl: string | null = null) => ({ contentType, expires: null, cacheControl })
 	// the codes of a list of results, with their list, that start with a prefix
 	const codesOf = (errs: ErrorList, prefix: RegExp) =>
-		(["errors", "warnings", "informationals"] as const).flatMap((list) => errs.codesReported(list).map(([code]) => `${code} (${list})`)).filter((c) => prefix.test(c)).sort()
+		(["errors", "warnings", "informationals"] as const)
+			.flatMap((list) => errs.codesReported(list).map(([code]) => `${code} (${list})`))
+			.filter((c) => prefix.test(c))
+			.sort()
 	// the codes the JSON results of a GET give the outermost document
 	const getCodes = async (endpoint: string, url: string, query = "") => {
-		const body = (await (await fetch(`${app}/${endpoint}?results=tree&images=no&url=${encodeURIComponent(url)}${query}`)).json()) as { document?: { codes?: Record<string, Record<string, number>> } }
+		const body = (await (await fetch(`${app}/${endpoint}?results=tree&images=no&url=${encodeURIComponent(url)}${query}`)).json()) as {
+			document?: { codes?: Record<string, Record<string, number>> }
+		}
 		return Object.entries(body.document?.codes ?? {}).flatMap(([list, byCode]) => Object.keys(byCode).map((code) => `${code} (${list})`))
 	}
 	const only = (found: string[], prefix: RegExp) => found.filter((c) => prefix.test(c)).sort()
@@ -3973,7 +4763,12 @@ describe("The response of a document", () => {
 	describe("RSP001: a service list's Content-Type (A177r8 clause 5.1.2)", () => {
 		const slCodes = async (contentType: string | null) => {
 			const errs = new ErrorList()
-			await services.slcheck!.doValidateServiceList(SL, errs, { images: "no", report_schema_version: false, documentUrl: "https://sl.example.tv/sl.xml", documentResponse: response(contentType) })
+			await services.slcheck!.doValidateServiceList(SL, errs, {
+				images: "no",
+				report_schema_version: false,
+				documentUrl: "https://sl.example.tv/sl.xml",
+				documentResponse: response(contentType),
+			})
 			return codesOf(errs, /^RSP/)
 		}
 		for (const type of ["application/xml", "application/vnd.dvb.dvbisl+xml", "application/xml; charset=utf-8", "Application/XML"])
@@ -3982,7 +4777,12 @@ describe("The response of a document", () => {
 			test(`invalid: ${type ?? "no Content-Type"} (an error)`, async () => assert.deepEqual(await slCodes(type), ["RSP001 (errors)"]))
 		test("the message", async () => {
 			const errs = new ErrorList()
-			await services.slcheck!.doValidateServiceList(SL, errs, { images: "no", report_schema_version: false, documentUrl: "https://sl.example.tv/sl.xml", documentResponse: response("text/plain") })
+			await services.slcheck!.doValidateServiceList(SL, errs, {
+				images: "no",
+				report_schema_version: false,
+				documentUrl: "https://sl.example.tv/sl.xml",
+				documentResponse: response("text/plain"),
+			})
 			const found = errs.errors.find((e) => e.code == "RSP001")!
 			assert.match(found.message, /text\/plain/)
 			assert.match(found.message, /application\/vnd\.dvb\.dvbisl\+xml/)
@@ -4004,7 +4804,9 @@ describe("The response of a document", () => {
 		})
 		test("by URL on the /check form", async () => {
 			const check = async (type: string) =>
-				(await fetch(`${app}/check`, { method: "POST", body: new URLSearchParams({ testtype: "sl", doclocation: "url", XMLurl: `${docs}/sl.xml?type=${type}`, images: "no" }) })).text()
+				(
+					await fetch(`${app}/check`, { method: "POST", body: new URLSearchParams({ testtype: "sl", doclocation: "url", XMLurl: `${docs}/sl.xml?type=${type}`, images: "no" }) })
+				).text()
 			assert.ok((await check("text/plain")).includes("RSP001"))
 			assert.ok(!(await check("application/xml")).includes("RSP001"))
 		})
@@ -4024,7 +4826,12 @@ describe("The response of a document", () => {
 	describe("RSP003: a service list registry response's Content-Type (A177r8 clause 5.1.3.2)", () => {
 		const slrCodes = async (contentType: string | null) => {
 			const errs = new ErrorList()
-			await services.slrcheck!.doValidateServiceListRegistry(SLR, errs, { images: "no", report_schema_version: false, documentUrl: "https://slr.example.tv/query", documentResponse: response(contentType) })
+			await services.slrcheck!.doValidateServiceListRegistry(SLR, errs, {
+				images: "no",
+				report_schema_version: false,
+				documentUrl: "https://slr.example.tv/query",
+				documentResponse: response(contentType),
+			})
 			return codesOf(errs, /^RSP/)
 		}
 		for (const type of ["application/xml", "text/xml", "application/vnd.dvb.dvbisd+xml", "application/xml; charset=UTF-8"])
@@ -4058,7 +4865,11 @@ describe("The response of a document", () => {
 	describe("AIT020 and AIT021: an XML AIT given by URL, as when it is referenced", () => {
 		const aitCodes = async (text: string, role: string, contentType: string | null, cacheControl: string | null = null) => {
 			const errs = new ErrorList()
-			await services.aitcheck!.doValidateXmlAit(text, role, errs, { report_schema_version: false, documentUrl: "https://ait.example.tv/app.aitx", documentResponse: response(contentType, cacheControl) })
+			await services.aitcheck!.doValidateXmlAit(text, role, errs, {
+				report_schema_version: false,
+				documentUrl: "https://ait.example.tv/app.aitx",
+				documentResponse: response(contentType, cacheControl),
+			})
 			return codesOf(errs, /^AIT02[01]/)
 		}
 		test("legitimate: application/vnd.dvb.ait+xml", async () => assert.deepEqual(await aitCodes(LINKED, "linked", AIT_TYPE), []))
@@ -4072,7 +4883,10 @@ describe("The response of a document", () => {
 		})
 		test("by GET to /validate_ait_json", async () => {
 			assert.deepEqual(only(await getCodes("validate_ait_json", `${docs}/linked.aitx?type=text/xml`, "&role=linked"), /^AIT02[01]/), ["AIT020 (warnings)"])
-			assert.deepEqual(only(await getCodes("validate_ait_json", `${docs}/template.aitx?type=${encodeURIComponent(AIT_TYPE)}&cache=max-age%3D60`, "&role=template"), /^AIT02[01]/), [])
+			assert.deepEqual(
+				only(await getCodes("validate_ait_json", `${docs}/template.aitx?type=${encodeURIComponent(AIT_TYPE)}&cache=max-age%3D60`, "&role=template"), /^AIT02[01]/),
+				[]
+			)
 		})
 		test("not for a POST", async () => {
 			const text = await (await fetch(`${app}/validate_ait_json?role=template&results=all`, { method: "POST", body: TEMPLATE, headers: { "Content-Type": "text/plain" } })).text()
@@ -4093,7 +4907,13 @@ describe("The query of a service list registry response", () => {
 	const codesOf = async (text: string, query: string | undefined, codes = ["REQ010", "REQ011", "REQ012"]) => {
 		const errs = new ErrorList()
 		await services.slrcheck!.doValidateServiceListRegistry(text, errs, { report_schema_version: false, documentUrl: query == undefined ? undefined : `${QUERY}${query}` })
-		return { codes: [...errs.errors, ...errs.warnings, ...errs.informationals].map((e) => e.code).filter((c) => codes.includes(c)).sort(), errs }
+		return {
+			codes: [...errs.errors, ...errs.warnings, ...errs.informationals]
+				.map((e) => e.code)
+				.filter((c) => codes.includes(c))
+				.sort(),
+			errs,
+		}
 	}
 	const req010 = async (query: string) => (await codesOf(SLR, query, ["REQ010"])).codes.length
 
@@ -4123,7 +4943,10 @@ describe("The query of a service list registry response", () => {
 		})
 		test("the message", async () => {
 			const e = (await codesOf(SLR, "?TargetCountry=ITA")).errs.errors.find((e) => e.code == "REQ010")!
-			assert.match(e.message, /^the service list offering .* does not match the TargetCountry of the query \(TargetCountry=ITA\) \(requested with https:\/\/slr\.example\.tv\/query\?TargetCountry=ITA\)$/)
+			assert.match(
+				e.message,
+				/^the service list offering .* does not match the TargetCountry of the query \(TargetCountry=ITA\) \(requested with https:\/\/slr\.example\.tv\/query\?TargetCountry=ITA\)$/
+			)
 		})
 	})
 
@@ -4141,7 +4964,8 @@ describe("The query of a service list registry response", () => {
 
 	describe("REQ012: the query itself", () => {
 		const req012 = async (query: string) => (await codesOf(SLR, query, ["REQ012"])).codes
-		test("legitimate: defined parameters and values", async () => assert.deepEqual(await req012("?TargetCountry=DEU&regulatorListFlag=false&Delivery%5B%5D=dvb-dash&Language=en&inlineImages=true&image_variant=16x9_colour_dark"), []))
+		test("legitimate: defined parameters and values", async () =>
+			assert.deepEqual(await req012("?TargetCountry=DEU&regulatorListFlag=false&Delivery%5B%5D=dvb-dash&Language=en&inlineImages=true&image_variant=16x9_colour_dark"), []))
 		test("invalid: an undefined parameter", async () => assert.deepEqual(await req012("?Colour=red"), ["REQ012"]))
 		test("invalid: a value that is not valid", async () => {
 			assert.deepEqual(await req012("?TargetCountry=XXX"), ["REQ012"])
@@ -4331,7 +5155,11 @@ describe("Playlists", () => {
 		test("invalid: another type", async () => assert.deepEqual(await traversed("application/xml"), ["RSP004"]))
 		const given = async (text: string, contentType: string | null) => {
 			const errs = new ErrorList()
-			await services.plcheck!.doValidatePlaylist(text.replaceAll("{base}", base), errs, { report_schema_version: false, documentUrl: "https://pl.example.tv/playlist.xml", documentResponse: { contentType, expires: null, cacheControl: null } })
+			await services.plcheck!.doValidatePlaylist(text.replaceAll("{base}", base), errs, {
+				report_schema_version: false,
+				documentUrl: "https://pl.example.tv/playlist.xml",
+				documentResponse: { contentType, expires: null, cacheControl: null },
+			})
 			return { codes: codesOf(errs).filter((c) => c == "RSP004"), errs }
 		}
 		test("given by URL: application/vnd.dvb.dash-playlist+xml for A177r8", async () => {
@@ -4381,8 +5209,12 @@ describe("Playlists", () => {
 describe("A market's permitted revisions in traversal", () => {
 	const services = createServices(loadConfig({ ...defaults, nopl: true, nocg: true, nocsr: true }))
 	const read = (...path: string[]) => readFileSync(join(import.meta.dirname, ...path), "utf-8")
-	const LISTS: Record<string, string> = { "/r5.xml": read("test-003", "05-LCN tables", "0061r5 deprecated SubscriptionPackage in LCNTable.xml"), "/r6.xml": read("test-002", "SAT-IPr6.xml") }
-	let server: Server, base = ""
+	const LISTS: Record<string, string> = {
+		"/r5.xml": read("test-003", "05-LCN tables", "0061r5 deprecated SubscriptionPackage in LCNTable.xml"),
+		"/r6.xml": read("test-002", "SAT-IPr6.xml"),
+	}
+	let server: Server,
+		base = ""
 	before(async () => {
 		configureFetchPolicy({ allowPrivateAddresses: true })
 		server = createServer((req, res) => {
@@ -4407,14 +5239,21 @@ describe("A market's permitted revisions in traversal", () => {
 	const registry = () => {
 		const paths = ["/r5.xml", "/r6.xml?n=1", "/r6.xml?n=2", "/r6.xml?n=3"]
 		let n = 0
-		return read("test-006", "SLR", "0001r6 Service List Registry Response (DE or AT and English).xml").replace(/(<dvbi-types:URI>)[^<]*(<\/dvbi-types:URI>)/g, (_m, open, close) => `${open}${base}${paths[n++]}${close}`)
+		return read("test-006", "SLR", "0001r6 Service List Registry Response (DE or AT and English).xml").replace(
+			/(<dvbi-types:URI>)[^<]*(<\/dvbi-types:URI>)/g,
+			(_m, open, close) => `${open}${base}${paths[n++]}${close}`
+		)
 	}
 	const traversed = async (market?: string) => {
 		const errs = new ErrorList()
 		await services.slrcheck!.doValidateServiceListRegistry(registry(), errs, { market, traverse: true, images: "no", report_schema_version: false })
 		const lists = errs.nestedErrors.filter((nested) => nested.type == "SL")
 		assert.equal(lists.length, 4, `the four service lists are traversed (${errs.nestedErrors.map((n) => n.type).join(", ")})`)
-		return lists.map((nested) => ({ source: (nested.source ?? "").replace(base, ""), refused: nested.codesReported("errors").some(([code]) => code == "MKT001"), codes: nested.codesReported("errors").length }))
+		return lists.map((nested) => ({
+			source: (nested.source ?? "").replace(base, ""),
+			refused: nested.codesReported("errors").some(([code]) => code == "MKT001"),
+			codes: nested.codesReported("errors").length,
+		}))
 	}
 	test("the registry response is permitted", async () => {
 		const errs = new ErrorList()
@@ -4424,7 +5263,11 @@ describe("A market's permitted revisions in traversal", () => {
 	test("with the German market, the A177r5 service list is refused, and only MKT001 is reported for it", async () => {
 		const [r5, ...r6] = await traversed("DE")
 		assert.deepEqual([r5.source, r5.refused, r5.codes], ["/r5.xml", true, 1])
-		assert.deepEqual(r6.map((list) => list.refused), [false, false, false], "the A177r6 service lists are validated")
+		assert.deepEqual(
+			r6.map((list) => list.refused),
+			[false, false, false],
+			"the A177r6 service lists are validated"
+		)
 	})
 	test("without a market, none is refused", async () => assert.ok((await traversed()).every((list) => !list.refused)))
 })
@@ -4433,7 +5276,8 @@ describe("A market's permitted revisions in traversal", () => {
 // /check form links to it instead of giving each market's description, and so do the results of a validation for a market
 describe("The /markets page", () => {
 	const config = loadConfig({ ...defaults, nopl: true, nocg: true, noslr: true, nocsr: true })
-	let server: Server, base = ""
+	let server: Server,
+		base = ""
 	before(async () => {
 		server = createServer(createApp(config, createServices(config)))
 		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
@@ -4448,18 +5292,45 @@ describe("The /markets page", () => {
 		assert.deepEqual([r6.revisions, later.revisions], ["A177r6", "A177r7 to A177r8"])
 		assert.deepEqual([r6.schemas.length, later.schemas.length], [2, 0], "its own schemas are for A177r6")
 		assert.deepEqual({ ...later, revisions: "", schemas: [] }, { ...r6, revisions: "", schemas: [] }, "the rest is the same")
-		assert.deepEqual(r6.parameters.find((p) => p.name == "schedule.daysAfter"), { name: "schedule.daysAfter", text: "the days of programme guide needed after today, which is always needed (SL202)", value: "7", a177: "28" })
+		assert.deepEqual(
+			r6.parameters.find((p) => p.name == "schedule.daysAfter"),
+			{ name: "schedule.daysAfter", text: "the days of programme guide needed after today, which is always needed (SL202)", value: "7", a177: "28" }
+		)
 		assert.ok(!r6.parameters.some((p) => p.name.startsWith("lcn.")), "only the values that differ from A177")
-		assert.deepEqual(r6.images.find((i) => i.kind == "service logo"), { kind: "service logo", width: 320, maxBytes: 64000 })
-		assert.deepEqual(r6.severity, [{ code: "AIT006a", severity: "suppressed" }, { code: "SL202", severity: "error" }])
+		assert.deepEqual(
+			r6.images.find((i) => i.kind == "service logo"),
+			{ kind: "service logo", width: 320, maxBytes: 64000 }
+		)
+		assert.deepEqual(r6.severity, [
+			{ code: "AIT006a", severity: "suppressed" },
+			{ code: "SL202", severity: "error" },
+		])
 		assert.deepEqual(r6.rules.find((r) => r.rule == "hbbtvInControl")?.codes, ["MKT006", "MKT007"])
 		assert.ok(de.references.some((r) => r.url.startsWith("https://www.tv-plattform.de/")) && de.notes.length > 0, "its references and notes")
 	})
 	test("the revisions of a market without permitted revisions are grouped, and those of A177 left out", () => {
-		const [m] = parseMarkets(JSON.stringify([{ id: "XX", name: "Test", revisions: [{ from: "r3", to: "r5", parameters: { lcn: { max: 999 } } }, { from: "r6", to: "latest", parameters: { lcn: { max: 99 } } }] }]), "test.json")
+		const [m] = parseMarkets(
+			JSON.stringify([
+				{
+					id: "XX",
+					name: "Test",
+					revisions: [
+						{ from: "r3", to: "r5", parameters: { lcn: { max: 999 } } },
+						{ from: "r6", to: "latest", parameters: { lcn: { max: 99 } } },
+					],
+				},
+			]),
+			"test.json"
+		)
 		const d = describeMarket(m)
 		assert.equal(d.permitted, undefined)
-		assert.deepEqual(d.revisions.map((r) => [r.revisions, r.parameters.map((p) => p.value)]), [["A177r3 to A177r5", ["999"]], ["A177r6 to A177r8", ["99"]]])
+		assert.deepEqual(
+			d.revisions.map((r) => [r.revisions, r.parameters.map((p) => p.value)]),
+			[
+				["A177r3 to A177r5", ["999"]],
+				["A177r6 to A177r8", ["99"]],
+			]
+		)
 	})
 	test("the HTML page", async () => {
 		const r = await fetch(`${base}/markets`)
@@ -4468,7 +5339,10 @@ describe("The /markets page", () => {
 		const page = await r.text()
 		assert.ok(page.includes('<section class="panel market" id="DE"><h2>Germany (DE)</h2>'), "a section for each market")
 		assert.ok(page.includes('href="/markets#DE"'), "the list of markets links to it")
-		assert.ok(page.includes('href="https://www.tv-plattform.de/wp-content/uploads/2026/06/DTVP_DVB-I_-Implementierungsprofil_V1-1-0_approved_03062026_CLEAN.pdf"'), "its references")
+		assert.ok(
+			page.includes('href="https://www.tv-plattform.de/wp-content/uploads/2026/06/DTVP_DVB-I_-Implementierungsprofil_V1-1-0_approved_03062026_CLEAN.pdf"'),
+			"its references"
+		)
 		assert.ok(page.includes("<h3>Considerations</h3>"), "its notes")
 		assert.ok(page.includes("<h3>What the codes mean for this market</h3>") && page.includes("_CLEAN.pdf#page=34"), "and what its codes mean, linked to the page of the profile")
 		assert.ok(page.includes("Only A177r6, A177r7, A177r8: a document of another revision is reported with MKT001 and not validated."))
@@ -4501,12 +5375,18 @@ describe("Default market", () => {
 		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
 		return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 	}
-	let forDE = "", forNone = ""
+	let forDE = "",
+		forNone = ""
 	before(async () => {
 		forDE = await start("de") // matched in any case, as the ids of requests are
 		forNone = await start()
 	})
-	after(() => servers.forEach((s) => { s.closeAllConnections(); s.close() }))
+	after(() =>
+		servers.forEach((s) => {
+			s.closeAllConnections()
+			s.close()
+		})
+	)
 	const marketOf = async (base: string, query = "", headers: Record<string, string> = {}) => {
 		const r = await fetch(`${base}/validate_sl_json?images=no${query}`, { method: "POST", body: SL, headers: { "Content-Type": "application/xml", ...headers } })
 		assert.equal(r.status, 200, query)
@@ -4531,7 +5411,8 @@ describe("Default market", () => {
 		})
 		test("a market that is not defined stops the start-up", () => {
 			const config = loadConfig({ ...options, default_market: "XX" })
-			const refused = (e: unknown) => e instanceof ConfigError && /^markets\.default: the market "XX" is not defined: the markets are "DE".*, or "none" for no market$/.test((e as Error).message)
+			const refused = (e: unknown) =>
+				e instanceof ConfigError && /^markets\.default: the market "XX" is not defined: the markets are "DE".*, or "none" for no market$/.test((e as Error).message)
 			assert.throws(() => checkMarkets(config), refused)
 			assert.throws(() => createServices(config), refused)
 		})
@@ -4569,7 +5450,8 @@ describe("Default market", () => {
 		})
 		test("/validate_image", async () => {
 			// the retrieval is refused (a private address), but the results name the market
-			const market = async (query: string) => ((await (await fetch(`${forDE}/validate_image_json?url=${encodeURIComponent("http://127.0.0.1:1/logo.png")}${query}`)).json()) as { market?: { id: string } }).market?.id
+			const market = async (query: string) =>
+				((await (await fetch(`${forDE}/validate_image_json?url=${encodeURIComponent("http://127.0.0.1:1/logo.png")}${query}`)).json()) as { market?: { id: string } }).market?.id
 			assert.equal(await market(""), "DE")
 			assert.equal(await market("&market=none"), undefined)
 		})
@@ -4578,7 +5460,8 @@ describe("Default market", () => {
 	// the markets that a deployment offers: markets.allowed (dvb-i-tools #213)
 	describe("the markets allowed", () => {
 		const IT_ONLY = { ...options, allowed_markets: ["it"] }
-		let forIT = "", forNoMarket = ""
+		let forIT = "",
+			forNoMarket = ""
 		before(async () => {
 			const run = async (opts: Record<string, unknown>) => {
 				const server = createServer(createApp(loadConfig(opts), services))
@@ -4593,7 +5476,10 @@ describe("Default market", () => {
 		test("not set: every market", () => {
 			const config = loadConfig(options)
 			assert.equal(config.allowedMarkets, undefined)
-			assert.deepEqual(ids(config), definedMarkets().map((m) => m.id))
+			assert.deepEqual(
+				ids(config),
+				definedMarkets().map((m) => m.id)
+			)
 			assert.equal(runningConfiguration(ALL_IN_ONE_SETTINGS, config.settings, [])["markets.allowed"], "(all)", "as shown on /stats")
 		})
 		test('"" and [] are no market, only A177', () => {
@@ -4615,12 +5501,23 @@ describe("Default market", () => {
 		})
 		test("values that are refused", () => {
 			for (const allowed_markets of ["DE", 1, [1], [""], [" "], ["none"], ["DE", "None"], {}])
-				assert.throws(() => loadConfig({ ...options, allowed_markets }), /markets\.allowed must be "", or a list of the ids of markets \(not "none"\)/, JSON.stringify(allowed_markets))
-			assert.throws(() => checkMarkets(loadConfig({ ...options, allowed_markets: ["DE", "XX"] })), (e: unknown) => e instanceof ConfigError && /^markets\.allowed: "XX" is not a market: the markets are "DE", "IT"/.test((e as Error).message))
-			assert.throws(() => checkMarkets(loadConfig({ ...options, allowed_markets: ["XX", "YY"] })), (e: unknown) => e instanceof ConfigError && /^markets\.allowed: "XX", "YY" are not markets: /.test((e as Error).message))
+				assert.throws(
+					() => loadConfig({ ...options, allowed_markets }),
+					/markets\.allowed must be "", or a list of the ids of markets \(not "none"\)/,
+					JSON.stringify(allowed_markets)
+				)
+			assert.throws(
+				() => checkMarkets(loadConfig({ ...options, allowed_markets: ["DE", "XX"] })),
+				(e: unknown) => e instanceof ConfigError && /^markets\.allowed: "XX" is not a market: the markets are "DE", "IT"/.test((e as Error).message)
+			)
+			assert.throws(
+				() => checkMarkets(loadConfig({ ...options, allowed_markets: ["XX", "YY"] })),
+				(e: unknown) => e instanceof ConfigError && /^markets\.allowed: "XX", "YY" are not markets: /.test((e as Error).message)
+			)
 		})
 		test("the default market must be allowed", () => {
-			const refused = (e: unknown) => e instanceof ConfigError && /^markets\.default: the market "DE" is not offered by this validator: the markets are "IT", or "none" for no market$/.test((e as Error).message)
+			const refused = (e: unknown) =>
+				e instanceof ConfigError && /^markets\.default: the market "DE" is not offered by this validator: the markets are "IT", or "none" for no market$/.test((e as Error).message)
 			assert.throws(() => checkMarkets(loadConfig({ ...IT_ONLY, default_market: "DE" })), refused)
 			assert.throws(() => createServices(loadConfig({ ...IT_ONLY, default_market: "DE" })), refused)
 			checkMarkets(loadConfig({ ...IT_ONLY, default_market: "it" }))
@@ -4635,7 +5532,11 @@ describe("Default market", () => {
 			assert.equal(r.status, 400)
 			assert.deepEqual(((await r.json()) as { parseErr: string[] }).parseErr, ['the market "de" is not offered by this validator: the markets are "IT", or "none" for no market'])
 			for (const headers of [{ "X-market": "DE" }, { "X-variants": "DE" }] as Record<string, string>[])
-				assert.equal((await fetch(`${forIT}/validate_sl_json`, { method: "POST", body: SL, headers: { "Content-Type": "application/xml", ...headers } })).status, 400, JSON.stringify(headers))
+				assert.equal(
+					(await fetch(`${forIT}/validate_sl_json`, { method: "POST", body: SL, headers: { "Content-Type": "application/xml", ...headers } })).status,
+					400,
+					JSON.stringify(headers)
+				)
 			assert.equal((await fetch(`${forIT}/validate_image_json?url=${encodeURIComponent("http://127.0.0.1:1/logo.png")}&market=DE`)).status, 400)
 			// (an A177r7 list, as IT permits no other revision)
 			const IT = readFileSync(join(import.meta.dirname, "test-016", "IT", "0005r7 original network id.xml"), "utf-8")
@@ -4666,7 +5567,8 @@ describe("Default market", () => {
 	})
 
 	describe("the pages", () => {
-		const NONE_CHOICE = 'name="market" value="none" id="marketNone"', DE_CHOICE = 'name="market" value="DE" id="marketDE"'
+		const NONE_CHOICE = 'name="market" value="none" id="marketNone"',
+			DE_CHOICE = 'name="market" value="DE" id="marketDE"'
 		const check = async (market?: string) => {
 			const body = new FormData()
 			for (const [name, value] of Object.entries({ testtype: "sl", doclocation: "file", images: "no", ...(market == undefined ? {} : { market }) })) body.set(name, value)
@@ -4689,7 +5591,8 @@ describe("Default market", () => {
 			}
 		})
 		test("/markets marks the default market", async () => {
-			const defaultsOf = async (base: string) => ((await (await fetch(`${base}/markets?format=json`)).json()) as { id: string; default: boolean }[]).filter((m) => m.default).map((m) => m.id)
+			const defaultsOf = async (base: string) =>
+				((await (await fetch(`${base}/markets?format=json`)).json()) as { id: string; default: boolean }[]).filter((m) => m.default).map((m) => m.id)
 			assert.deepEqual(await defaultsOf(forDE), ["DE"])
 			assert.deepEqual(await defaultsOf(forNone), [])
 			const MARK = "This is the default market of this validator"
@@ -4716,7 +5619,12 @@ describe("User-Agent", () => {
 	const PLAIN = `DVB-I validator ${NODE_PRODUCT}`
 	const uas = (revision: string, { vendor = "PaulHiggs", model = "DVB-I-Validator", hardware = HARDWARE, family = "DVB-I Tools" } = {}) =>
 		`DVB-I/A177${revision} (; ${vendor}; ${model}; ${VERSION}; ${hardware}; ${family};) ${NODE_PRODUCT}`
-	const market = (id: string, userAgent: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ id, name: id, revisions: [{ from: "r6", to: "latest", parameters: { userAgent } }], ...more })
+	const market = (id: string, userAgent: Record<string, unknown>, more: Record<string, unknown> = {}) => ({
+		id,
+		name: id,
+		revisions: [{ from: "r6", to: "latest", parameters: { userAgent } }],
+		...more,
+	})
 
 	const options = { ...defaults, nocsr: true }
 	const config = loadConfig(options)
@@ -4724,7 +5632,9 @@ describe("User-Agent", () => {
 	const SL = readFileSync(join(import.meta.dirname, "test-002", "SAT-IPr6.xml"), "utf-8")
 	const agents: string[] = []
 	const servers: Server[] = []
-	let docs = "", app = "", appDE = ""
+	let docs = "",
+		app = "",
+		appDE = ""
 	before(async () => {
 		configureFetchPolicy({ allowPrivateAddresses: true })
 		addMarkets(
@@ -4755,7 +5665,10 @@ describe("User-Agent", () => {
 		appDE = await start(createServer(createApp(loadConfig({ ...options, default_market: "UA-R7" }), services)))
 	})
 	after(() => {
-		servers.forEach((s) => { s.closeAllConnections(); s.close() })
+		servers.forEach((s) => {
+			s.closeAllConnections()
+			s.close()
+		})
 		configureFetchPolicy({ allowPrivateAddresses: false, userAgent: DEFAULT_USER_AGENT_SETTINGS })
 	})
 	type Result = { parseErr?: string[]; userAgent?: { revision: string; value: string } }
@@ -4785,12 +5698,26 @@ describe("User-Agent", () => {
 		})
 		test("the revision", () => {
 			for (const ua_revision of ["", "none", "NONE", "r0", "r6", "R6", "r8"]) assert.equal(loadConfig({ ...options, ua_revision }).fetch.dvbiUserAgent.revision, ua_revision)
-			for (const ua_revision of ["r9", "6", "latest", " ", 6]) assert.throws(() => loadConfig({ ...options, ua_revision }), (e: unknown) => e instanceof ConfigError && /^fetch\.dvbiUserAgent\.revision must be a revision of A177/.test((e as Error).message), String(ua_revision))
+			for (const ua_revision of ["r9", "6", "latest", " ", 6])
+				assert.throws(
+					() => loadConfig({ ...options, ua_revision }),
+					(e: unknown) => e instanceof ConfigError && /^fetch\.dvbiUserAgent\.revision must be a revision of A177/.test((e as Error).message),
+					String(ua_revision)
+				)
 		})
 		test("the names", () => {
-			for (const [option, path] of [["ua_vendor_name", "vendorName"], ["ua_model_name", "modelName"], ["ua_family_name", "familyName"], ["ua_hardware_version", "hardwareVersion"]])
+			for (const [option, path] of [
+				["ua_vendor_name", "vendorName"],
+				["ua_model_name", "modelName"],
+				["ua_family_name", "familyName"],
+				["ua_hardware_version", "hardwareVersion"],
+			])
 				for (const value of ["", " ", "a;b", "a(b", "a)b", "a\nb", "caf\u00e9", 1])
-					assert.throws(() => loadConfig({ ...options, [option]: value }), (e: unknown) => e instanceof ConfigError && (e as Error).message.startsWith(`fetch.dvbiUserAgent.${path} must be printable ASCII`), `${path} ${value}`)
+					assert.throws(
+						() => loadConfig({ ...options, [option]: value }),
+						(e: unknown) => e instanceof ConfigError && (e as Error).message.startsWith(`fetch.dvbiUserAgent.${path} must be printable ASCII`),
+						`${path} ${value}`
+					)
 		})
 		test("they are not shown on /stats, have no command line option, and are not settings of csr.ts", () => {
 			const rows = runningConfiguration(ALL_IN_ONE_SETTINGS, loadConfig({ ...options, ua_vendor_name: "Secret", ua_revision: "r6" }).settings, [])
@@ -4822,16 +5749,29 @@ describe("User-Agent", () => {
 		})
 		test("its description for /markets", () => {
 			const [m] = parseMarkets(JSON.stringify([market("XX", { familyName: "TV", revision: "none" })]), "test.json")
-			assert.deepEqual(describeMarket(m).revisions[0].parameters.map((p) => [p.name, p.value, p.a177]), [["userAgent.familyName", "TV", "as configured"], ["userAgent.revision", "none", "as configured"]])
+			assert.deepEqual(
+				describeMarket(m).revisions[0].parameters.map((p) => [p.name, p.value, p.a177]),
+				[
+					["userAgent.familyName", "TV", "as configured"],
+					["userAgent.revision", "none", "as configured"],
+				]
+			)
 		})
 	})
 
 	test("the default revision: the market's, the configuration's, or the latest", () => {
 		for (const [configuredRevision, id, expected] of [
-			["", undefined, "r8"], ["R6", undefined, "r6"], ["none", undefined, "none"],
-			["", "UA-PERMITS", "r7"], ["r8", "UA-PERMITS", "r7"], ["r3", "UA-PERMITS", "r7"], ["r6", "UA-PERMITS", "r6"], // else the highest permitted
+			["", undefined, "r8"],
+			["R6", undefined, "r6"],
+			["none", undefined, "none"],
+			["", "UA-PERMITS", "r7"],
+			["r8", "UA-PERMITS", "r7"],
+			["r3", "UA-PERMITS", "r7"],
+			["r6", "UA-PERMITS", "r6"], // else the highest permitted
 			["none", "UA-PERMITS", "none"], // without falling back to one that the market permits
-			["r6", "UA-R7", "r7"], ["none", "UA-R7", "r7"], ["r6", "UA-NONE", "none"],
+			["r6", "UA-R7", "r7"],
+			["none", "UA-R7", "r7"],
+			["r6", "UA-NONE", "none"],
 		] as [string, string | undefined, string][])
 			assert.equal(defaultUserAgentRevision(configuredRevision, id ? findMarket(id) : undefined), expected, `${configuredRevision} ${id}`)
 	})
@@ -4881,8 +5821,15 @@ describe("User-Agent", () => {
 			assert.ok(agents.length >= 2 && agents.every((a) => a == uas("r6")), agents.join(", "))
 			// and the image variants of a service list that the German market requires, for a document that is POSTed
 			agents.length = 0
-			const withLogo = SL.replace(/<ServiceType /, `<RelatedMaterial><tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/><tva:MediaLocator><tva:MediaUri contentType="image/png">${docs}/logo.png</tva:MediaUri></tva:MediaLocator></RelatedMaterial>$&`)
-			const r = await fetch(`${app}/validate_sl_json?market=DE&images=no&ua_revision=r7&url=${encodeURIComponent(`${docs}/sl.xml`)}`, { method: "POST", body: withLogo, headers: { "Content-Type": "application/xml" } })
+			const withLogo = SL.replace(
+				/<ServiceType /,
+				`<RelatedMaterial><tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/><tva:MediaLocator><tva:MediaUri contentType="image/png">${docs}/logo.png</tva:MediaUri></tva:MediaLocator></RelatedMaterial>$&`
+			)
+			const r = await fetch(`${app}/validate_sl_json?market=DE&images=no&ua_revision=r7&url=${encodeURIComponent(`${docs}/sl.xml`)}`, {
+				method: "POST",
+				body: withLogo,
+				headers: { "Content-Type": "application/xml" },
+			})
 			assert.equal(((await r.json()) as Result).userAgent?.value, uas("r7"))
 			assert.ok(agents.length > 0 && agents.every((a) => a == uas("r7")), agents.join(", "))
 		})
@@ -4920,9 +5867,11 @@ describe("User-Agent", () => {
 			assert.equal(await sent("&market=none&ua_revision=r4"), uas("r4"), "without a market, every revision is")
 		})
 		test("one that is not a revision", async () => {
-			for (const revision of ["r9", "8", "latest"]) await refused(`/validate_sl_json?ua_revision=${revision}&url=${url()}`, /is not a revision of A177: the revisions are r0, .*r8, or "none"$/)
+			for (const revision of ["r9", "8", "latest"])
+				await refused(`/validate_sl_json?ua_revision=${revision}&url=${url()}`, /is not a revision of A177: the revisions are r0, .*r8, or "none"$/)
 		})
-		test("with the header of a POST", () => refused("/validate_sl_json", /"r9" is not a revision/, { method: "POST", body: SL, headers: { "Content-Type": "application/xml", "X-ua-revision": "r9" } }))
+		test("with the header of a POST", () =>
+			refused("/validate_sl_json", /"r9" is not a revision/, { method: "POST", body: SL, headers: { "Content-Type": "application/xml", "X-ua-revision": "r9" } }))
 		test("by a direct validation", async () => {
 			await assert.rejects(services.slcheck!.doValidateServiceList(SL, new ErrorList(), { market: "DE", uaRevision: "r4", images: "no" }), { message: NOT_PERMITTED })
 		})
@@ -4938,7 +5887,10 @@ describe("User-Agent", () => {
 		test("offers every revision, and none, with the default selected", async () => {
 			const page = await (await fetch(`${app}/check`)).text()
 			const select = /<select id="uaRevision".*?<\/select>/.exec(page)![0]
-			assert.deepEqual([...select.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]), ["r8", "r7", "r6", "r5", "r4", "r3", "r2", "r1", "r0", "none"])
+			assert.deepEqual(
+				[...select.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]),
+				["r8", "r7", "r6", "r5", "r4", "r3", "r2", "r1", "r0", "none"]
+			)
 			assert.equal(selected(page), "r8")
 			assert.equal(selected(await (await fetch(`${appDE}/check`)).text()), "r7", "the default market's")
 			// for the page script, the revisions of each market and its default
@@ -5000,7 +5952,8 @@ describe("Slow images", () => {
 	const PNG = testPNG(16, 9)
 	// the delay of each image, in ms
 	const DELAYS: Record<string, number> = { "/fast.png": 0, "/slow.png": 400, "/stalled.png": 1500 }
-	let server: Server, base = ""
+	let server: Server,
+		base = ""
 	before(async () => {
 		configureFetchPolicy({ allowPrivateAddresses: true })
 		server = createServer(async (req, res) => {
@@ -5074,7 +6027,10 @@ describe("Slow images", () => {
 		} finally {
 			configureFetchPolicy({ checkImages: false })
 		}
-		assert.deepEqual(errs.errors.map((e) => e.code).filter((c) => c.startsWith("IMG")), ["IMG001"])
+		assert.deepEqual(
+			errs.errors.map((e) => e.code).filter((c) => c.startsWith("IMG")),
+			["IMG001"]
+		)
 	})
 	test("a document keeps the document timeout", async () => {
 		configureFetchPolicy({ timeout: 200, imageTimeout: 800 })
@@ -5091,7 +6047,10 @@ describe("Slow images", () => {
 		assert.equal(loadConfig({ ...defaults }).fetch.imageTimeoutMs, 10000, "10 s by default")
 		const config = loadConfig({ ...defaults, image_timeout_ms: 15000 })
 		assert.equal(config.fetch.imageTimeoutMs, 15000)
-		assert.throws(() => loadConfig({ ...defaults, image_timeout_ms: 0 }), (e: unknown) => e instanceof ConfigError && /fetch\.imageTimeoutMs must be a positive whole number/.test((e as Error).message))
+		assert.throws(
+			() => loadConfig({ ...defaults, image_timeout_ms: 0 }),
+			(e: unknown) => e instanceof ConfigError && /fetch\.imageTimeoutMs must be a positive whole number/.test((e as Error).message)
+		)
 	})
 })
 
@@ -5115,7 +6074,10 @@ describe("An unlimited number of documents in the configuration", () => {
 			serverOptions(ALL_IN_ONE_SETTINGS, {}, NONE, local(traversal))
 		} catch (e) {
 			assert.ok(e instanceof ConfigError)
-			return (e as Error).message.split("\n").slice(1).map((line) => line.trim())
+			return (e as Error).message
+				.split("\n")
+				.slice(1)
+				.map((line) => line.trim())
 		}
 		return []
 	}
@@ -5124,7 +6086,8 @@ describe("An unlimited number of documents in the configuration", () => {
 		assert.deepEqual(problems({ maxDocuments: 1 }), [])
 	})
 	test("invalid: other text, 0 or a negative number for maxDocuments", () => {
-		for (const value of ["lots", "Unlimited", 0, -1, 2.5]) assert.deepEqual(problems({ maxDocuments: value }), ['traversal.maxDocuments must be a positive whole number or "unlimited"'], String(value))
+		for (const value of ["lots", "Unlimited", 0, -1, 2.5])
+			assert.deepEqual(problems({ maxDocuments: value }), ['traversal.maxDocuments must be a positive whole number or "unlimited"'], String(value))
 	})
 	test("invalid: maxDepth is never unlimited", () => assert.deepEqual(problems({ maxDepth: "unlimited" }), ["traversal.maxDepth must be a positive whole number"]))
 	test("the configuration and the fetch policy have no limit", () => {
@@ -5166,7 +6129,18 @@ describe("An unlimited number of documents in the configuration", () => {
 // scaled-colour), each image is decoded with sharp, and against the image variant its transparency and colours are checked
 describe("Colour checks of images", () => {
 	const services = createServices(loadConfig({ ...defaults, nopl: true, nocsr: true }))
-	addMarkets(parseMarkets(JSON.stringify([{ id: "COLOURS", name: "light and dark logos", revisions: [{ from: "r0", to: "latest", parameters: { imageVariants: { required: ["16x9_colour_light", "16x9_colour_dark"] } } }] }]), "test-app"))
+	addMarkets(
+		parseMarkets(
+			JSON.stringify([
+				{
+					id: "COLOURS",
+					name: "light and dark logos",
+					revisions: [{ from: "r0", to: "latest", parameters: { imageVariants: { required: ["16x9_colour_light", "16x9_colour_dark"] } } }],
+				},
+			]),
+			"test-app"
+		)
+	)
 	// an 8-bit RGBA PNG, each pixel given by a function
 	const pixelPNG = (width: number, height: number, pixel: (x: number, y: number) => [number, number, number, number]) => {
 		const crc = (bytes: Buffer) => {
@@ -5189,7 +6163,9 @@ describe("Colour checks of images", () => {
 		header.writeUInt32BE(width, 0)
 		header.writeUInt32BE(height, 4)
 		header.set([8, 6, 0, 0, 0], 8)
-		const rows = Buffer.concat(Array.from({ length: height }, (_, y) => Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: width }, (_, x) => pixel(x, y)).flat())])))
+		const rows = Buffer.concat(
+			Array.from({ length: height }, (_, y) => Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: width }, (_, x) => pixel(x, y)).flat())]))
+		)
 		return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))])
 	}
 	// 160x90 logos: a shape in the middle on a transparent background, or the same shape on an opaque background
@@ -5207,7 +6183,8 @@ describe("Colour checks of images", () => {
 		const idat = png.indexOf("IDAT")
 		return Buffer.concat([png.subarray(0, idat + 4 + 20), Buffer.from("IEND")])
 	})()
-	let server: Server, base = ""
+	let server: Server,
+		base = ""
 	let variantLogos: Record<string, string> = {} // the logo of the service list requested with each variant
 	before(async () => {
 		configureFetchPolicy({ allowPrivateAddresses: true })
@@ -5254,11 +6231,23 @@ describe("Colour checks of images", () => {
 		const errs = new ErrorList()
 		configureFetchPolicy({ checkImages: true })
 		try {
-			await services.slcheck!.doValidateServiceList(list(logo), errs, { images, imageVariant, market, documentUrl: `${base}/sl.xml${imageVariant ? `?image_variant=${imageVariant}` : ""}`, report_schema_version: false })
+			await services.slcheck!.doValidateServiceList(list(logo), errs, {
+				images,
+				imageVariant,
+				market,
+				documentUrl: `${base}/sl.xml${imageVariant ? `?image_variant=${imageVariant}` : ""}`,
+				report_schema_version: false,
+			})
 		} finally {
 			configureFetchPolicy({ checkImages: false })
 		}
-		return { codes: [...errs.errors, ...errs.warnings].map((e) => e.code).filter((c) => pixelCodes.test(c)).sort(), errs }
+		return {
+			codes: [...errs.errors, ...errs.warnings]
+				.map((e) => e.code)
+				.filter((c) => pixelCodes.test(c))
+				.sort(),
+			errs,
+		}
 	}
 	const logo = (path: string) => `${base}${path}`
 
@@ -5287,7 +6276,8 @@ describe("Colour checks of images", () => {
 			assert.deepEqual((await validate(logo("/dark.png"), "16x9_colour_dark")).codes, [])
 			assert.deepEqual((await validate(logo("/opaque.png"), "16x9_colour")).codes, [], "16x9_colour is not on transparent")
 		})
-		test("IMV006: an image on transparent that has no transparent pixels", async () => assert.deepEqual((await validate(logo("/opaque.png"), "16x9_colour_light")).codes, ["IMV006"]))
+		test("IMV006: an image on transparent that has no transparent pixels", async () =>
+			assert.deepEqual((await validate(logo("/opaque.png"), "16x9_colour_light")).codes, ["IMV006"]))
 		test("IMV007: a white image that is not white", async () => assert.deepEqual((await validate(logo("/light.png"), "16x9_white")).codes, ["IMV007"]))
 		test("IMV008: a light image that is dark", async () => assert.deepEqual((await validate(logo("/dark.png"), "16x9_colour_light")).codes, ["IMV008"]))
 		test("IMV009: a dark image that is light", async () => assert.deepEqual((await validate(logo("/light.png"), "16x9_colour_dark")).codes, ["IMV009"]))
@@ -5299,7 +6289,10 @@ describe("Colour checks of images", () => {
 		})
 		test("the message", async () => {
 			const e = (await validate(logo("/dark.png"), "16x9_colour_light")).errs.warnings.find((w) => w.code == "IMV008")!
-			assert.match(e.message, /^the image at .*\/dark\.png is not light enough for a dark background: its contrast with black is [\d.]+, and with white [\d.]+, but the image variant "16x9_colour_light" is 16:9 colour light on transparent$/)
+			assert.match(
+				e.message,
+				/^the image at .*\/dark\.png is not light enough for a dark background: its contrast with black is [\d.]+, and with white [\d.]+, but the image variant "16x9_colour_light" is 16:9 colour light on transparent$/
+			)
 		})
 		test("with images=scaled-colour too", async () => assert.deepEqual((await validate(logo("/dark.png"), "16x9_colour_light", "scaled-colour")).codes, ["IMV008"]))
 		test("not without the colour checks (images=yes)", async () => assert.deepEqual((await validate(logo("/dark.png"), "16x9_colour_light", "yes")).codes, []))
@@ -5325,7 +6318,10 @@ describe("Colour checks of images", () => {
 			variantLogos = { "16x9_colour_light": "/light.png", "16x9_colour_dark": "/light.png" }
 			const { codes, errs } = await validate(logo("/light.png"), "16x9_colour_light", "colour", "COLOURS")
 			assert.ok(codes.includes("IMV010"), codes.join(","))
-			assert.match(errs.warnings.find((w) => w.code == "IMV010")!.message, /^the service logos of service "tag:dvb\.org,2026:colours-svc1" in the image variants "16x9_colour_light" and "16x9_colour_dark" are the same image/)
+			assert.match(
+				errs.warnings.find((w) => w.code == "IMV010")!.message,
+				/^the service logos of service "tag:dvb\.org,2026:colours-svc1" in the image variants "16x9_colour_light" and "16x9_colour_dark" are the same image/
+			)
 		})
 		test("legitimate: a light and a dark logo", async () => {
 			variantLogos = { "16x9_colour_light": "/light.png", "16x9_colour_dark": "/dark.png" }
@@ -5355,7 +6351,10 @@ describe("Colour checks of images", () => {
 
 	describe("the choices", () => {
 		test("images=colour and images=scaled-colour", () => {
-			assert.deepEqual(["colour", "scaled-colour", "COLOUR", "other"].map((v) => imageChecking(v)), ["colour", "scaled-colour", "colour", "yes"])
+			assert.deepEqual(
+				["colour", "scaled-colour", "COLOUR", "other"].map((v) => imageChecking(v)),
+				["colour", "scaled-colour", "colour", "yes"]
+			)
 		})
 		test("the form offers them", async () => {
 			const config = loadConfig({ ...defaults, nopl: true, nocsr: true })
@@ -5363,7 +6362,12 @@ describe("Colour checks of images", () => {
 			await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve))
 			try {
 				const form = await (await fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}/check`)).text()
-				assert.ok(form.includes('value="colour"') && form.includes("Yes with colour checks") && form.includes('value="scaled-colour"') && form.includes("Yes with scaling and colour checks"))
+				assert.ok(
+					form.includes('value="colour"') &&
+						form.includes("Yes with colour checks") &&
+						form.includes('value="scaled-colour"') &&
+						form.includes("Yes with scaling and colour checks")
+				)
 			} finally {
 				app.close()
 			}
@@ -5392,8 +6396,12 @@ describe("Spam blocker (dvb-i-tools #198)", () => {
 		const app = express()
 		app.set("trust proxy", 1)
 		app.use(blocker.middleware())
-		app.get("/page", (req, res) => { res.status(200).send("page") })
-		app.use((req, res) => { res.status(404).end() })
+		app.get("/page", (req, res) => {
+			res.status(200).send("page")
+		})
+		app.use((req, res) => {
+			res.status(404).end()
+		})
 		const server = createServer(app)
 		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
 		return { base: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => server.close() }
@@ -5457,10 +6465,15 @@ describe("Spam blocker (dvb-i-tools #198)", () => {
 				return []
 			} catch (e) {
 				assert.ok(e instanceof ConfigError)
-				return (e as Error).message.split("\n").slice(1).map((line) => line.trim())
+				return (e as Error).message
+					.split("\n")
+					.slice(1)
+					.map((line) => line.trim())
 			}
 		}
-		assert.deepEqual(read({ spamBlocker: { endpoints: ["/wp-*", "/check*"] } }), ['spamBlocker.endpoints has paths that cannot be given: "/check*" would block "/check", a path of the validator or one that legitimate clients ask for'])
+		assert.deepEqual(read({ spamBlocker: { endpoints: ["/wp-*", "/check*"] } }), [
+			'spamBlocker.endpoints has paths that cannot be given: "/check*" would block "/check", a path of the validator or one that legitimate clients ask for',
+		])
 		assert.deepEqual(read({ spamBlocker: { protocol: "http", redirections: ["192.0.2.1"] } }), [
 			"spamBlocker.protocol is no longer a setting: the spam blocker no longer redirects: it bans the host (issue #198)",
 			"spamBlocker.redirections is no longer a setting: the spam blocker no longer redirects: it bans the host (issue #198)",
@@ -5489,7 +6502,10 @@ describe("Spam blocker (dvb-i-tools #198)", () => {
 			assert.equal(await status(server.base, "/page"), 200, "localhost is not banned")
 			assert.equal(await status(server.base, "/wp-login.php", "::1"), 404, "localhost behind the proxy")
 
-			const log = readFileSync(join(logs, LOG_FILE), "utf8").trim().split("\n").map((line) => line.replace(/^\S+ /, ""))
+			const log = readFileSync(join(logs, LOG_FILE), "utf8")
+				.trim()
+				.split("\n")
+				.map((line) => line.replace(/^\S+ /, ""))
 			assert.deepEqual(log, [
 				"spam-blocker BLOCKED host=192.0.2.7 path=/wp-login.php",
 				"spam-blocker REFUSED host=192.0.2.7 path=/page",
@@ -5514,7 +6530,8 @@ describe("Spam blocker (dvb-i-tools #198)", () => {
 		let now = Date.parse("2026-12-04T10:00:00Z")
 		const logs = logFolder()
 		const blocker = new SpamBlocker({ ...settings, banDays: 2 }, logs, () => now)
-		const probe = (host: string) => blocker.middleware()({ ip: host, path: "/wp-admin", socket: { destroy: () => {} } } as unknown as express.Request, {} as express.Response, () => assert.fail("not blocked"))
+		const probe = (host: string) =>
+			blocker.middleware()({ ip: host, path: "/wp-admin", socket: { destroy: () => {} } } as unknown as express.Request, {} as express.Response, () => assert.fail("not blocked"))
 		probe("192.0.2.30")
 		now += 2 * DAY - 1
 		assert.ok(blocker.isBanned("192.0.2.30"), "just before the end")
@@ -5559,7 +6576,11 @@ describe("Spam blocker (dvb-i-tools #198)", () => {
 			server.close()
 		}
 		assert.ok(!second.isBanned("192.0.2.50"), "not shared")
-		assert.deepEqual(readdirSync(folder).filter((f) => f == "no-such-folder"), [], "no folder is made")
+		assert.deepEqual(
+			readdirSync(folder).filter((f) => f == "no-such-folder"),
+			[],
+			"no folder is made"
+		)
 	})
 	test("createApp() registers the spam blocker before everything else, and /stats shows it", async () => {
 		const logs = logFolder()
@@ -5621,8 +6642,12 @@ describe("Validation of an image", () => {
 		}
 	})
 	const INLINE = `data:image/png;base64,${testPNG(16, 9).toString("base64")}`
-	const material = (image: string) => `<RelatedMaterial><tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/><tva:MediaLocator><tva:MediaUri contentType="image/png">${image}</tva:MediaUri></tva:MediaLocator></RelatedMaterial>`
-	const service = (n: number, image: string) => `<Service version="1"><UniqueIdentifier>tag:dvb.org,2026:image-${n}</UniqueIdentifier><ServiceName>Test ${n}</ServiceName><ProviderName>Regression Test</ProviderName>
+	const material = (image: string) =>
+		`<RelatedMaterial><tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/><tva:MediaLocator><tva:MediaUri contentType="image/png">${image}</tva:MediaUri></tva:MediaLocator></RelatedMaterial>`
+	const service = (
+		n: number,
+		image: string
+	) => `<Service version="1"><UniqueIdentifier>tag:dvb.org,2026:image-${n}</UniqueIdentifier><ServiceName>Test ${n}</ServiceName><ProviderName>Regression Test</ProviderName>
 ${material(image)}</Service>`
 	const list = () => `<?xml version="1.0" encoding="UTF-8"?>
 <ServiceList id="tag:dvb.org,2026:images" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" xml:lang="en">
@@ -5633,7 +6658,9 @@ ${service(3, INLINE)}
 ${service(4, `${source}/missing.png`)}
 </ServiceList>`
 
-	let app: Server, base = "", source = ""
+	let app: Server,
+		base = "",
+		source = ""
 	before(async () => {
 		const config = loadConfig({ ...defaults, nopl: true, nocsr: true, allow_private_fetch: true })
 		applyFetchPolicy(config)
@@ -5650,7 +6677,14 @@ ${service(4, `${source}/missing.png`)}
 		}
 		configureFetchPolicy({ allowPrivateAddresses: false, checkImages: false })
 	})
-	type Result = { errors?: { code: string }[]; warnings?: { code: string }[]; informationals?: { code: string }[]; images?: ImageDetails[]; parseErr?: string[]; market?: { id: string } }
+	type Result = {
+		errors?: { code: string }[]
+		warnings?: { code: string }[]
+		informationals?: { code: string }[]
+		images?: ImageDetails[]
+		parseErr?: string[]
+		market?: { id: string }
+	}
 	const query = (path: string, parameters: Record<string, string>) => `${base}${path}?${new URLSearchParams(parameters)}`
 	const validate = async (image: string, parameters: Record<string, string> = {}) => {
 		const response = await fetch(query("/validate_image_json", { url: image.startsWith("/") ? `${source}${image}` : image, results: "all", ...parameters }))
@@ -5689,7 +6723,10 @@ ${service(4, `${source}/missing.png`)}
 			const { url, response, image, scaled, pixels } = details![0]
 			assert.equal(url, `${source}/logo.png`)
 			assert.deepEqual([response?.status, response?.contentType, response?.cacheControl, response?.finalUrl], [200, "image/png", "max-age=60", url])
-			assert.deepEqual([image?.format, image?.width, image?.height, image?.aspectRatio, image?.shape, image?.transparency, image?.bitsPerComponent], ["png", 320, 180, 1.778, "16:9", true, 8])
+			assert.deepEqual(
+				[image?.format, image?.width, image?.height, image?.aspectRatio, image?.shape, image?.transparency, image?.bitsPerComponent],
+				["png", 320, 180, 1.778, "16:9", true, 8]
+			)
 			assert.equal(image?.size, testPNG(320, 180).length)
 			assert.deepEqual([scaled, pixels], [undefined, undefined], "not asked for")
 		})
@@ -5750,7 +6787,10 @@ ${service(4, `${source}/missing.png`)}
 			test("with w, the image is also requested without it, and the aspect ratios compared", async () => {
 				const result = await gives("/logo.png?a=1&w=160", { images: "scaled" }, [])
 				assert.equal(requests.at(-1), "/logo.png?a=1")
-				assert.deepEqual(result.images?.map((i) => i.image?.width), [160, 320])
+				assert.deepEqual(
+					result.images?.map((i) => i.image?.width),
+					[160, 320]
+				)
 				await gives("/squashed.png?w=160", { images: "scaled" }, ["IMG012"])
 				await gives("/squashed.png?w=160", {}, []) // not compared
 				await gives("/fixed.png?w=160", { images: "scaled" }, ["IMG010"])
@@ -5827,7 +6867,16 @@ ${service(4, `${source}/missing.png`)}
 		})
 		test("an image on the form, which keeps its choices", async () => {
 			const page = await check({ XMLurl: `${source}/wide.png`, market: "DE", imageKind: "serviceLogo", imageVariant: "square_colour", contentType: "image/png", images: "no" })
-			for (const shown of ["400 × 225", "IMG020", "IMV004", 'id="radImage" checked', 'id="kind-serviceLogo" checked', '<option value="square_colour" selected>', '<option value="image/png" selected>']) assert.ok(page.includes(shown), shown)
+			for (const shown of [
+				"400 × 225",
+				"IMG020",
+				"IMV004",
+				'id="radImage" checked',
+				'id="kind-serviceLogo" checked',
+				'<option value="square_colour" selected>',
+				'<option value="image/png" selected>',
+			])
+				assert.ok(page.includes(shown), shown)
 		})
 		test("values that are not valid are refused", async () => {
 			assert.ok((await check({}, "x")).includes("URL not specified"))

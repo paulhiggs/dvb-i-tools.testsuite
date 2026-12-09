@@ -33,8 +33,14 @@ describe("Revisions", () => {
 			assert.equal(cgVersions, TVARevision)
 		})
 		test("A177 has r0 to r8, and TV-Anytime r0 to r3", () => {
-			assert.deepEqual(A177Revision.all.map((r) => r.level), [0, 1, 2, 3, 4, 5, 6, 7, 8])
-			assert.deepEqual(TVARevision.all.map((r) => r.level), [0, 1, 2, 3])
+			assert.deepEqual(
+				A177Revision.all.map((r) => r.level),
+				[0, 1, 2, 3, 4, 5, 6, 7, 8]
+			)
+			assert.deepEqual(
+				TVARevision.all.map((r) => r.level),
+				[0, 1, 2, 3]
+			)
 		})
 		test("the latest revision of each", () => {
 			assert.equal(A177Revision.latest, slVersions.r8)
@@ -258,7 +264,8 @@ describe("The revision of each test document", () => {
 			} else if (/^urn:dvb:metadata:servicelistdiscovery:/.test(ns)) {
 				if (SLR_SchemaVersion(ns) != revision) found.push(`${name}=${ns} is ${inspect(SLR_SchemaVersion(ns))}`)
 			} else if (types) {
-				if (types[1] != TYPES[revision.level]) found.push(`${name}=${ns}: ${revision.label} imports ${TYPES[revision.level] ? `types ${TYPES[revision.level]}` : "no types namespace"}`)
+				if (types[1] != TYPES[revision.level])
+					found.push(`${name}=${ns}: ${revision.label} imports ${TYPES[revision.level] ? `types ${TYPES[revision.level]}` : "no types namespace"}`)
 			} else if (/^urn:tva:metadata:/.test(ns) || name == "tva") {
 				if (CG_SchemaVersion(ns) != revision.tvAnytime) found.push(`${name}=${ns} is ${inspect(CG_SchemaVersion(ns))}, ${revision.label} uses ${inspect(revision.tvAnytime)}`)
 			}
@@ -288,7 +295,8 @@ describe("The revision of each test document", () => {
 		}
 	})
 	test("a document named for another revision is found", () => {
-		const r8 = '<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027"><StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion></ServiceList>'
+		const r8 =
+			'<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027"><StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion></ServiceList>'
 		assert.deepEqual(problems(r8, A177Revision.r8), [])
 		assert.equal(problems(r8, A177Revision.r6).length, 3, "the namespace, the TV-Anytime namespace and the StandardVersion")
 		assert.deepEqual(problems('<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2024" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2024"/>', A177Revision.r6), [
