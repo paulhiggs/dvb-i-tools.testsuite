@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:types="urn:dvb:metadata:servicediscovery-types:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Service List Requirements, DVB-T original networks (dvb-i-tools #229)</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Requires>
+		<Delivery>
+			<types:DVBTDelivery required="true">
+				<types:OriginalNetworkID>8916</types:OriginalNetworkID>
+				<types:OriginalNetworkID>8442</types:OriginalNetworkID>
+			</types:DVBTDelivery>
+		</Delivery>
+	</Requires>
+	<Requires>
+		<Delivery>
+			<!-- dvb-i-tools.expect warnings:[{"code":"SL025-10a"},{"code":"SL025-10j"}] -->
+			<types:DVBTDelivery required="true" originalNetworkID="8442">
+				<types:OriginalNetworkID>8916</types:OriginalNetworkID>
+				<!-- dvb-i-tools.expect warnings:[{"code":"SL025-10i"}] -->
+				<types:OriginalNetworkID>8916</types:OriginalNetworkID>
+			</types:DVBTDelivery>
+		</Delivery>
+	</Requires>
+</ServiceList>

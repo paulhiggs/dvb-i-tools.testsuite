@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- a PlaylistEntry with a verificationPolicy (dvb-i-tools #229) -->
+<Playlist xmlns="urn:dvb:metadata:servicediscovery:2026">
+	<PlaylistEntry>https://example.com/stream1.mpd</PlaylistEntry>
+	<!-- dvb-i-tools.expect informationals:[{"code":"PL014-1"}] -->
+	<PlaylistEntry verificationPolicy="urn:dvb:policies:signature:1">https://example.com/stream2.mpd</PlaylistEntry>
+</Playlist>

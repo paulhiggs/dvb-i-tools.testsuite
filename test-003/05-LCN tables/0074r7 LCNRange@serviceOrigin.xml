@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.expect  "no errors" -->
+<ServiceList id="tag:dvb.org,2026:A177r7" version="1" xmlns="urn:dvb:metadata:servicediscovery:2025"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2025" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
+	<Name>every LCNRange@serviceOrigin that A177 allows (dvb-i-tools #229)</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<LCNTableList>
+		<LCNTable>
+			<LCNRange start="100" end="199" serviceOrigin="any"/>
+			<LCNRange start="200" end="299" serviceOrigin="dvbi"/>
+			<LCNRange start="300" end="399" serviceOrigin="targetBroadcast"/>
+			<LCNRange start="400" end="499" serviceOrigin="otherBroadcast"/>
+		</LCNTable>
+	</LCNTableList>
+</ServiceList>

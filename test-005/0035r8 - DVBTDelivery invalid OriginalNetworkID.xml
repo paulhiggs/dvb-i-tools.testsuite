@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
+<slr:ServiceListEntryPoints xml:lang="en"
+		xmlns:slr="urn:dvb:metadata:servicelistdiscovery:2026"
+		xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026"
+		xmlns:mpeg7="urn:tva:mpeg7:2008">
+	<!-- an OriginalNetworkID beyond the range of a network identifier (dvb-i-tools #229) -->
+	<slr:ServiceListRegistryEntity>
+		<slr:Name>Regression Test</slr:Name>
+		<slr:Address>
+			<mpeg7:Name>John Doe</mpeg7:Name>
+			<mpeg7:PostalAddress>
+				<mpeg7:AddressLine>Geneva, Switzerland</mpeg7:AddressLine>
+			</mpeg7:PostalAddress>
+		</slr:Address>
+		<slr:ElectronicAddress>
+			<mpeg7:Telephone>+41 22 0000000</mpeg7:Telephone>
+		</slr:ElectronicAddress>
+	</slr:ServiceListRegistryEntity>
+	<slr:ProviderOffering>
+		<slr:Provider>
+			<slr:Name>Regression Test</slr:Name>
+			<slr:Address>
+				<mpeg7:Name>John Doe</mpeg7:Name>
+				<mpeg7:PostalAddress>
+					<mpeg7:AddressLine>Geneva, Switzerland</mpeg7:AddressLine>
+				</mpeg7:PostalAddress>
+			</slr:Address>
+			<slr:ElectronicAddress>
+				<mpeg7:Telephone>+41 22 0000000</mpeg7:Telephone>
+			</slr:ElectronicAddress>
+		</slr:Provider>
+		<slr:ServiceListOffering>
+			<dt:ServiceListName>Terrestrial services</dt:ServiceListName>
+			<dt:ServiceListURI contentType="application/xml" standardVersion="urn:dvb:metadata:dvbi:standardversion:8">
+				<dt:URI>https://dvbi.example.com/dtt.xml</dt:URI>
+			</dt:ServiceListURI>
+			<dt:Delivery>
+				<dt:DVBTDelivery required="true">
+					<!-- dvb-i-tools.expect errors:[{"code":"SR005:8"}] -->
+					<dt:OriginalNetworkID>65536</dt:OriginalNetworkID>
+				</dt:DVBTDelivery>
+			</dt:Delivery>
+			<dt:TargetCountry>CHE</dt:TargetCountry>
+			<dt:ServiceListId>tag:dvb.org,2026:example-dtt</dt:ServiceListId>
+		</slr:ServiceListOffering>
+	</slr:ProviderOffering>
+</slr:ServiceListEntryPoints>
