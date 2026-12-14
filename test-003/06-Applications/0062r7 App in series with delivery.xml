@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.expect "no errors" -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2025" xmlns:tva="urn:tva:metadata:2024" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2025" id="tag:dvb.org,2026:A177r7" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
+	<Name>An application in series with media and the media, or an application for the service, to present after it (A177r8 clause 5.2.3.2.4)</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026-12:svc1</UniqueIdentifier>
+		<ServiceInstance>
+			<RelatedMaterial>
+				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.3"/>
+				<tva:MediaLocator>
+					<tva:MediaUri contentType="application/xhtml+xml">https://dvb.org/apps/pre-play.xhtml</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://dvb.org/dash/service.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>In series, with delivery parameters</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026-12:svc3</UniqueIdentifier>
+		<ServiceInstance>
+			<RelatedMaterial>
+				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.3"/>
+				<tva:MediaLocator>
+					<tva:MediaUri contentType="application/xhtml+xml">https://dvb.org/apps/pre-play.xhtml</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+		</ServiceInstance>
+		<ServiceName>In series, with an application controlling media presentation for the service</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<RelatedMaterial>
+			<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.2"/>
+			<tva:MediaLocator>
+				<tva:MediaUri contentType="application/xhtml+xml">https://dvb.org/apps/control.xhtml</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+	</Service>
+</ServiceList>
