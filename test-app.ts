@@ -7013,3 +7013,38 @@ describe("A document that cannot be formatted", () => {
 		assert.equal(formatFinding(""), "XML format failed: Failed to parse XML: Root Element not found")
 	})
 })
+
+describe("The reference of a finding (dvb-i-tools #242)", () => {
+	const descriptions = (findings: { code: string; clause?: string; description?: string }[]) => {
+		const errs = new ErrorList()
+		for (const f of findings) errs.addError({ ...f, message: "a finding" })
+		return errs.errorDescriptions
+	}
+
+	test("a clause without a description is kept", () => {
+		assert.deepEqual(descriptions([{ code: "T001", clause: "A177r8 clause 5.2.2" }]), [{ code: "T001", clause: "A177r8 clause 5.2.2" }])
+	})
+	test("a finding with neither has no entry", () => {
+		assert.deepEqual(descriptions([{ code: "T001" }]), [])
+	})
+	test("each clause of a code is listed once", () => {
+		const d = descriptions([
+			{ code: "T001", clause: "A177r8 clause 6.10.7, table 51" },
+			{ code: "T001", clause: "A177r8 clause 6.10.18, table 65a" },
+			{ code: "T001", clause: "A177r8 clause 6.10.7, table 51" },
+		])
+		assert.deepEqual(d, [{ code: "T001", clause: "A177r8 clause 6.10.7, table 51; A177r8 clause 6.10.18, table 65a" }])
+	})
+	test("a description given later is added to the clause", () => {
+		const d = descriptions([
+			{ code: "T001", clause: "CTA-5004-B table 1" },
+			{ code: "T001", clause: "CTA-5004-B table 1", description: "the keys of CMCD version 2" },
+		])
+		assert.deepEqual(d, [{ code: "T001", clause: "CTA-5004-B table 1", description: "the keys of CMCD version 2" }])
+	})
+	test("the summary of a traversed document keeps no references", () => {
+		const only = ErrorList.summaryOnly("https://example.invalid/a", "SL", "a")
+		only.addError({ code: "T001", message: "a finding", clause: "A177r8 clause 5.2.2" })
+		assert.deepEqual(only.errorDescriptions, [])
+	})
+})
