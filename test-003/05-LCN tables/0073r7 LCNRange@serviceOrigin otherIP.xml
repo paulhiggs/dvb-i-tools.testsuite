@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList id="tag:dvb.org,2026:A177r7" version="1" xmlns="urn:dvb:metadata:servicediscovery:2025"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2025" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
+	<Name>LCNRange@serviceOrigin otherIP is not in any A177 revision (dvb-i-tools #229)</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<LCNTableList>
+		<LCNTable>
+			<!-- dvb-i-tools.expect errors:[{"code":"SL005:7"}] -->
+			<LCNRange start="100" end="199" serviceOrigin="otherIP"/>
+		</LCNTable>
+	</LCNTableList>
+</ServiceList>
