@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>A DVB Triplet with only the service id cannot be matched reliably (A177r8 clause 5.2.1)</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:triplet:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DVBTDeliveryParameters>
+				<!-- dvb-i-tools.expect warnings:[{"code":"SI184"}] -->
+				<DVBTriplet serviceId="125"/>
+			</DVBTDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-T service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:triplet:2</UniqueIdentifier>
+		<ServiceInstance>
+			<DVBSDeliveryParameters>
+				<!-- dvb-i-tools.expect warnings:[{"code":"SI184"}] -->
+				<DVBTriplet serviceId="126"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>1117900</Frequency>
+				<Polarization>vertical</Polarization>
+				<SymbolRate>22000</SymbolRate>
+				<RollOff>0.35</RollOff>
+				<ModulationSystem>DVB-S</ModulationSystem>
+				<ModulationType>QPSK</ModulationType>
+				<FEC>1/2</FEC>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-S service 2</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:triplet:3</UniqueIdentifier>
+		<ServiceInstance>
+			<DVBCDeliveryParameters>
+				<!-- dvb-i-tools.expect warnings:[{"code":"SI184"}] -->
+				<DVBTriplet serviceId="127"/>
+				<NetworkID>77</NetworkID>
+			</DVBCDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DVB-C service 3</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

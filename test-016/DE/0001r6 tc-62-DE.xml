@@ -15,6 +15,7 @@
         <UniqueIdentifier>tag:mitxp.com,2021:1.1019.10301:no-network-id</UniqueIdentifier>
         <ServiceInstance priority="1">
             <DVBCDeliveryParameters>
+                <!-- dvb-i-tools.expect warnings:[{"code":"SI184"}] -->
                 <DVBTriplet serviceId="10301"/>
             </DVBCDeliveryParameters>
         </ServiceInstance>
@@ -26,6 +27,7 @@
         <UniqueIdentifier>tag:mitxp.com,2021:1.1019.10301:network-id</UniqueIdentifier>
         <ServiceInstance priority="1">
             <DVBCDeliveryParameters>
+                <!-- dvb-i-tools.expect warnings:[{"code":"SI184"}] -->
                 <DVBTriplet serviceId="10301"/>
                 <NetworkID>61449</NetworkID>
             </DVBCDeliveryParameters>
@@ -38,6 +40,7 @@
         <UniqueIdentifier>tag:mitxp.com,2021:1.1019.10301:multiple-network-ids</UniqueIdentifier>
         <ServiceInstance priority="1">
             <DVBCDeliveryParameters>
+                <!-- dvb-i-tools.expect warnings:[{"code":"SI184"}] -->
                 <DVBTriplet serviceId="10301"/>
                 <NetworkID>12345</NetworkID>
                 <NetworkID>61449</NetworkID>
