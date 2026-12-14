@@ -7099,3 +7099,95 @@ describe("The standard version in the URL of a service list", () => {
 		assert.deepEqual(await reqCodes(R8, "file:///v7/servicelist"), [])
 	})
 })
+
+// a service list traversed from a registry response is compared with its ServiceListOffering (dvb-i-tools #233, A177r8
+// clause 5.3.5): ServiceList@id with ServiceListId (SLO001), ServiceList.Name with ServiceListName (SLO002), and the
+// namespace with the ServiceListURI@standardVersion it was requested with (SLO003)
+describe("A service list and its registry offering", () => {
+	const services = createServices(loadConfig({ ...defaults, nopl: true, nocsr: true }))
+	const read = (file: string) => readFileSync(join(import.meta.dirname, "test-003", "06-Applications", file), "utf-8")
+	const lists: Record<string, string> = {
+		"/v8/sl.xml": read("0062r8 App in series with delivery.xml"),
+		"/v7/sl.xml": read("0062r7 App in series with delivery.xml"),
+	}
+	const ID = "tag:dvb.org,2026:A177r8"
+	const NAME = "An application in series with media and the media or application to present after it (A177r8 clause 5.2.3.2.4)"
+	let base = ""
+	let server: Server
+	before(async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		server = createServer((req, res) => {
+			const list = lists[new URL(req.url ?? "", "http://localhost").pathname]
+			if (!list) {
+				res.statusCode = 404
+				return res.end()
+			}
+			res.setHeader("Content-Type", "application/xml")
+			res.end(list)
+		})
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+		base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+	})
+	after(() => {
+		server.closeAllConnections()
+		server.close()
+		configureFetchPolicy({ allowPrivateAddresses: false })
+	})
+	// a registry response with one offering, for the service list at path
+	// (ServiceListId is mandatory: by default, the id of the service list)
+	const registry = (path: string, offering: { id?: string; names?: string[]; standardVersion?: number }) => `<?xml version="1.0" encoding="UTF-8"?>
+<ServiceListEntryPoints xml:lang="en" xmlns="urn:dvb:metadata:servicelistdiscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026">
+	<ServiceListRegistryEntity><Name>Regression Test</Name></ServiceListRegistryEntity>
+	<ProviderOffering>
+		<Provider><Name>Regression Test</Name></Provider>
+		<ServiceListOffering>
+			${(offering.names ?? [NAME]).map((name) => `<dt:ServiceListName${name.startsWith("de:") ? ' xml:lang="de"' : ""}>${name.replace(/^de:/, "")}</dt:ServiceListName>`).join("")}
+			<dt:ServiceListURI contentType="application/xml"${offering.standardVersion ? ` standardVersion="urn:dvb:metadata:dvbi:standardversion:${offering.standardVersion}"` : ""}>
+				<dt:URI>${base}${path}</dt:URI>
+			</dt:ServiceListURI>
+			<dt:Delivery><dt:DASHDelivery/></dt:Delivery>
+			<dt:ServiceListId>${offering.id ?? ID}</dt:ServiceListId>
+		</ServiceListOffering>
+	</ProviderOffering>
+</ServiceListEntryPoints>`
+	// the SLO codes of the service list traversed from the registry response
+	const sloCodes = async (path: string, offering: { id?: string; names?: string[]; standardVersion?: number }) => {
+		const errs = new ErrorList()
+		await services.slrcheck!.doValidateServiceListRegistry(registry(path, offering), errs, { traverse: true, maxTraversal: 1, images: "no", report_schema_version: false })
+		assert.equal(errs.nestedErrors.length, 1, "the service list is traversed")
+		assert.deepEqual(
+			errs.codesReported("errors").filter(([code]) => /^SR0/.test(code)),
+			[],
+			"the registry response is valid"
+		)
+		return (["errors", "warnings", "informationals"] as const)
+			.flatMap((list) => errs.nestedErrors[0].codesReported(list).map(([code, count]) => `${code}${count > 1 ? `:${count}` : ""}`))
+			.filter((code) => code.startsWith("SLO"))
+			.sort()
+	}
+
+	test("a service list that matches its offering gives no finding", async () => {
+		assert.deepEqual(await sloCodes("/v8/sl.xml", { id: ID, standardVersion: 8 }), [])
+		// without a @standardVersion, the version is not compared
+		assert.deepEqual(await sloCodes("/v8/sl.xml", {}), [])
+	})
+	test("another ServiceListId is SLO001", async () => {
+		assert.deepEqual(await sloCodes("/v8/sl.xml", { id: "tag:dvb.org,2026:another" }), ["SLO001"])
+	})
+	test("a ServiceListName that is not a Name of the service list is SLO002", async () => {
+		assert.deepEqual(await sloCodes("/v8/sl.xml", { names: ["Another name"] }), ["SLO002"])
+		// in a language that the service list has no Name in
+		assert.deepEqual(await sloCodes("/v8/sl.xml", { names: [NAME, `de:${NAME}`] }), ["SLO002"])
+	})
+	test("a @standardVersion that is not the revision of the service list is SLO003", async () => {
+		assert.deepEqual(await sloCodes("/v8/sl.xml", { id: ID, standardVersion: 7 }), ["SLO003"])
+		assert.deepEqual(
+			await sloCodes("/v7/sl.xml", {
+				id: "tag:dvb.org,2026:A177r7",
+				standardVersion: 7,
+				names: ["An application in series with media and the media, or an application for the service, to present after it (A177r8 clause 5.2.3.2.4)"],
+			}),
+			[]
+		)
+	})
+})
