@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the request mode report goes with the requests for the media segments and manifests, so there can only be one (CTA-5004-B clause 2.1). The error is on the second request mode report, and not repeated for the event mode report after it -->
+<ServiceList id="tag:dvb.org,2026:A177r8" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>CMCDv2 with two request mode reports</Name>
+	<ProviderName>Regression Test</ProviderName>
+
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026-56:svc1</UniqueIdentifier>
+		<ServiceInstance>
+
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>http://123.123.123.123/manifest.mpd</dt:URI>
+				</UriBasedLocation>
+				<CMCD CMCDversion="2" contentId="123-123-123-123-456-789">
+					<Report reportingMode="urn:dvb:metadata:cmcd:delivery:request" transmissionMode="urn:dvb:metadata:cmcd:delivery:queryArguments" enabledKeys="cid sid br v"/>
+					<!-- dvb-i-tools.expect errors:[{"code":"CD012-27c"}] -->
+					<Report reportingMode="urn:dvb:metadata:cmcd:delivery:request" transmissionMode="urn:dvb:metadata:cmcd:delivery:customHTTPHeader" enabledKeys="bl mtp v"/>
+					<Report reportingMode="urn:dvb:metadata:cmcd:delivery:event" transmissionMode="urn:dvb:metadata:cmcd:delivery:body" eventURL="https://somehost.net/CMCDreporting" enabledKeys="e ts sid v"/>
+				</CMCD>
+			</DASHDeliveryParameters>
+
+		</ServiceInstance>
+		<ServiceName>Test 56r8</ServiceName>
+		<ProviderName xml:lang="en">Paul Higgs</ProviderName>
+	</Service>
+
+</ServiceList>
