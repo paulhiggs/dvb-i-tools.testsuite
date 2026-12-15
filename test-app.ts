@@ -32,6 +32,7 @@ import { parse_UAS_loose } from "../lib/slepr.mts"
 import { SLR_Processing_Modes } from "../lib/slepr.mts"
 import { HasProperty } from "../lib/utils.mts"
 import { createServices } from "../lib/services.mts"
+import { checkImageProperties } from "../lib/image_checks.mts"
 import { createApp } from "../lib/app.mts"
 import { dvbRatingAge, manifestRatings } from "../lib/manifest_ratings.mts"
 import { Default_SLEPR } from "../lib/data_locations.mts"
@@ -7056,6 +7057,25 @@ describe("The reference of a finding (dvb-i-tools #242)", () => {
 		const only = ErrorList.summaryOnly("https://example.invalid/a", "SL", "a")
 		only.addError({ code: "T001", message: "a finding", clause: "A177r8 clause 5.2.2" })
 		assert.deepEqual(only.errorDescriptions, [])
+	})
+	// the findings of the shared builders (common_errors.mts and others) cite the clause their caller gives
+	test("a finding of a shared builder cites its caller's clause", async () => {
+		const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
+		const errs = new ErrorList()
+		const text = readFileSync(join(import.meta.dirname, "test-003", "02-Regions", "0025r8 Unspecified RegionID (svc).xml"), "utf-8")
+		await services.slcheck!.doValidateServiceList(text, errs, { report_schema_version: false })
+		const SL130 = (errs.errorDescriptions as { code: string; clause?: string }[]).find((d) => d.code == "SL130")
+		assert.equal(SL130?.clause, "A177r8 clause 5.5.2, table 15")
+	})
+	// report() in checkImageProperties() gave the clause only with a description
+	test("an image finding without a description keeps its clause", () => {
+		const errs = new ErrorList()
+		checkImageProperties({ format: "png", width: 0, height: 0 }, "image/png", "the image", undefined, errs)
+		assert.deepEqual(
+			errs.errors.map((e) => e.code),
+			["IMG004"]
+		)
+		assert.deepEqual(errs.errorDescriptions, [{ code: "IMG004", clause: "A177r8 clause 5.2.8.3" }])
 	})
 })
 
