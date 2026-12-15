@@ -975,6 +975,10 @@ describe("Web application", () => {
 			}
 			const without = await validate()
 			assert.deepEqual([without.warnings.some((e) => e.code == "AIT006a"), without.numSuppressed()], [true, 0], "a warning without a market")
+			assert.equal(
+				(without.errorDescriptions as { code: string; clause?: string }[]).find((d) => d.code == "AIT006a")?.clause,
+				"ETSI TS 102 809 clause 5.4, and A177r8 clause 5.2.14"
+			)
 			const de = await validate("DE")
 			assert.ok(!de.warnings.some((e) => e.code == "AIT006a"), "not a warning for DE")
 			assert.deepEqual(
@@ -1387,13 +1391,21 @@ describe("Web application", () => {
 			}
 			assert.deepEqual(de.settings(A177Revision.unknown).parameters.schedule, { daysBefore: 28, daysAfter: 28 }, "a document whose revision is not known has the A177 baseline")
 		})
-		test("the German market says what every MKT code means, with its page of the DTVP profile (dvb-i-tools #139)", () => {
+		test("the German market says what every MKT code and its image sizes mean, with its page of the DTVP profile (dvb-i-tools #139)", () => {
 			const lib = join(import.meta.dirname, "..", "lib")
 			const codes = new Set(["market_checks.mts", "sl_check.mts"].flatMap((f) => [...readFileSync(join(lib, f), "utf8").matchAll(/"(MKT[0-9]{3})"/g)].map((found) => found[1])))
 			const { findings } = findMarket("DE")!
 			// the codes of the settings that only the Italian market has (dvb-i-tools #143)
 			const ITALIAN = ["MKT017", "MKT018"]
-			assert.deepEqual(Object.keys(findings), [...codes].filter((code) => !ITALIAN.includes(code)).sort())
+			assert.deepEqual(
+				Object.keys(findings).filter((code) => code.startsWith("MKT")),
+				[...codes].filter((code) => !ITALIAN.includes(code)).sort()
+			)
+			// and the image sizes of its profile (#242)
+			assert.deepEqual(
+				Object.keys(findings).filter((code) => !code.startsWith("MKT")),
+				["IMG020", "IMG021"]
+			)
 			for (const [code, { clause, url }] of Object.entries(findings)) {
 				const page = clause.match(/^DTVP DVB-I Implementierungsprofil v1\.1\.0 \(3 June 2026\), IT-[0-9]+[:,] .+, page ([0-9]+)$/)?.[1]
 				assert.ok(page && Number(page) <= 42 && url.endsWith(`_CLEAN.pdf#page=${page}`), `${code}: ${clause} ${url}`)
@@ -7099,6 +7111,27 @@ describe("The reference of a finding (dvb-i-tools #242)", () => {
 		assert.deepEqual([apps.get("SA004"), apps.get("SA014")], ["A177r8 clause 5.2.3.1, table 7", "IETF RFC 3986 section 2"])
 		assert.equal((await cg("test-008/0020r8 NN incorrect image type.xml", "NowNext")).get("RMPSI001-10"), "A177r8 clause 6.10.13, table 59")
 		assert.equal((await cg("test-012/0031r8 ME not image.xml", "MoreEpisodes")).get("RMME001-10"), "A177r8 clause 6.10.13, table 59")
+	})
+	// the clauses of the open signing, service reference, single control application and content finished findings (#242)
+	test("the clauses of the open signing, serviceIDRef, control application and content finished findings", async () => {
+		const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
+		const clauses = (errs: ErrorList) => new Map((errs.errorDescriptions as { code: string; clause?: string }[]).map((d) => [d.code, d.clause]))
+		const sl = async (path: string) => {
+			const errs = new ErrorList()
+			await services.slcheck!.doValidateServiceList(readFileSync(join(import.meta.dirname, "test-003", path), "utf-8"), errs, { report_schema_version: false })
+			return clauses(errs)
+		}
+		const cg = async (path: string, type: string) => {
+			const errs = new ErrorList()
+			await services.cgcheck!.doValidateContentGuide(readFileSync(join(import.meta.dirname, path), "utf-8"), type, errs, { report_schema_version: false })
+			return clauses(errs)
+		}
+		assert.equal((await cg("test-004/0007r8 DPI-open signer.xml", "ProgInfo")).get("AV051-74"), "A177r8 clause 4.5.2.2 (DVB Bugzilla 3387)")
+		assert.equal((await cg("test-011/0042r8 bsContents group serviceIDRef not a TAG URI.xml", "bsContents")).get("GIB051"), "A177r8 clause 5.2.2")
+		assert.equal((await cg("test-012/0036r8 ME not svcID tag.xml", "MoreEpisodes")).get("BE999"), "A177r8 clause 5.2.2")
+		assert.equal((await sl("06-Applications/0064r7 Service apps for the same content type.xml")).get("SI021"), "A177r2 clause 5.2.3")
+		const finished = await sl("10-Images/0035r0 content finished image.xml")
+		assert.deepEqual([finished.get("SL150-21"), finished.get("SI020-31")], ["A177r0 clause 7.3.1", "A177r0 clause 7.3.1"])
 	})
 	// an image served with a Content-Type other than its @contentType, and one whose pixels cannot be decoded (#242)
 	test("the clauses of a retrieved image's content type and pixels", () => {

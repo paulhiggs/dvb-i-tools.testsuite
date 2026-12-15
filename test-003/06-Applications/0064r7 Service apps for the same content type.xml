@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- before A177r8, at most one application of type 1.1 or 1.2 for each MediaUri@contentType in a service instance (A177r2 clause 5.2.3) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2025" xmlns:tva="urn:tva:metadata:2024" id="tag:dvb.org,2026:A177r7" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
+	<Name>Two applications for the same content type in a service instance before A177r8</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026-12:svc1</UniqueIdentifier>
+		<!-- two applications of type 1.1 -->
+		<ServiceInstance>
+			<!-- dvb-i-tools.expect errors: [{"code":"SI021"}] -->
+			<RelatedMaterial>
+				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+				<tva:MediaLocator>
+					<tva:MediaUri contentType="text/html">https://dvb.org/apps/parallel1.html</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+			<!-- dvb-i-tools.expect errors: [{"code":"SI021"}] -->
+			<RelatedMaterial>
+				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+				<tva:MediaLocator>
+					<tva:MediaUri contentType="text/html">https://dvb.org/apps/parallel2.html</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+		</ServiceInstance>
+		<!-- an application of type 1.1 and one of type 1.2 -->
+		<ServiceInstance>
+			<!-- dvb-i-tools.expect errors: [{"code":"SI021"}] -->
+			<RelatedMaterial>
+				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+				<tva:MediaLocator>
+					<tva:MediaUri contentType="text/html">https://dvb.org/apps/parallel.html</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+			<!-- dvb-i-tools.expect errors: [{"code":"SI021"}] -->
+			<RelatedMaterial>
+				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.2"/>
+				<tva:MediaLocator>
+					<tva:MediaUri contentType="text/html">https://dvb.org/apps/control.html</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+		</ServiceInstance>
+		<ServiceName>Applications for the same content type</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

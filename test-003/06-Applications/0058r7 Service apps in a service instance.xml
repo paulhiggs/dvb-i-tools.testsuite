@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.expect "no errors" -->
+<!-- legitimate: before A177r8, at most one application of type 1.1 or 1.2 for each MediaUri@contentType (A177r2 clause 5.2.3) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2025" xmlns:tva="urn:tva:metadata:2024" id="tag:dvb.org,2026:A177r7" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
-	<Name>Two applications of type 1.1 in a service instance before A177r8</Name>
+	<Name>Two applications of type 1.1 with different content types in a service instance before A177r8</Name>
 	<ProviderName>Regression Test</ProviderName>
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026-11:svc1</UniqueIdentifier>
 		<ServiceInstance>
-			<!-- dvb-i-tools.expect errors: [{"code":"SI021"}] -->
 			<RelatedMaterial>
 				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
 				<tva:MediaLocator>
 					<tva:MediaUri contentType="application/xhtml+xml">https://dvb.org/apps/parallel.xhtml</tva:MediaUri>
 				</tva:MediaLocator>
 			</RelatedMaterial>
-			<!-- dvb-i-tools.expect errors: [{"code":"SI021"}] -->
 			<RelatedMaterial>
 				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
 				<tva:MediaLocator>
