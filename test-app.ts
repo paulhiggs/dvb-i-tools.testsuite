@@ -7076,6 +7076,21 @@ describe("The reference of a finding (dvb-i-tools #242)", () => {
 		const SL130 = (errs.errorDescriptions as { code: string; clause?: string }[]).find((d) => d.code == "SL130")
 		assert.equal(SL130?.clause, "A177r8 clause 5.5.2, table 15")
 	})
+	// a language that is not an @xml:lang is named in the message (#242)
+	test("the message of a language that is the value of an element", async () => {
+		const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
+		const errs = new ErrorList()
+		const text = readFileSync(join(import.meta.dirname, "test-004", "0086r5 DPI invalid legacy caption and sign language.xml"), "utf-8")
+		await services.cgcheck!.doValidateContentGuide(text, "ProgInfo", errs, { report_schema_version: false })
+		assert.equal(errs.warnings.find((e) => e.code == "ID021-100b")?.message, 'the <CaptionLanguage> value "en-GB": language code should only include the primary language subtag')
+		assert.deepEqual(
+			(errs.errorDescriptions as { code: string; clause?: string }[]).filter((d) => d.code.startsWith("ID03")).map((d) => [d.code, d.clause]),
+			[
+				["ID032-1", "A177r1 clause 6.10.16, table 62"],
+				["ID033", "A177r1 clause 6.10.16, table 62"],
+			]
+		)
+	})
 	// report() in checkImageProperties() gave the clause only with a description
 	test("an image finding without a description keeps its clause", () => {
 		const errs = new ErrorList()
