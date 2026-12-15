@@ -4565,6 +4565,15 @@ describe("The request of a document", () => {
 				`the request type "NowNext" does not match the URL that the document was requested with (${CG}/schedule?sid=s1&start=1&end=2): it has start and end, which is a timestamp (Time) request`
 			)
 		})
+		// the clause that defines the request of the type given (dvb-i-tools #242)
+		test("the clause of the request type", async () => {
+			const clause = async (dir: string, type: string, url: string) =>
+				((await validate(first(dir), type, url)).errorDescriptions as { code: string; clause?: string }[]).find((d) => d.code == "REQ002")?.clause
+			assert.equal(await clause("test-008", "NowNext", `${CG}/schedule?sid=s1&start=1&end=2`), "A177r8 clause 6.5.3")
+			assert.equal(await clause("test-014", "Time", `${CG}/schedule?sid=s1&now_next=true`), "A177r8 clause 6.5.2")
+			assert.equal(await clause("test-004", "ProgInfo", `${CG}/program?sid=s1`), "A177r8 clause 6.6.2")
+			assert.equal(await clause("test-010", "bsLists", `${CG}/groups/`), "A177r8 clause 6.8.3.2")
+		})
 		test("not checked without a URL", async () =>
 			assert.deepEqual(
 				(await reqCodes(first("test-008"), "NowNext")).filter((c) => c == "REQ002"),
