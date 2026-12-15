@@ -5,6 +5,7 @@
 	<ProviderName>Regression Test</ProviderName>
 	<!-- dvb-i-tools.expect errors: [{"code":"SL051"}] -->
 	<TargetRegion>London</TargetRegion>
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="7" xml:lang="fr">
 		<UniqueIdentifier>tag:dvb.org,2026-06:svc1</UniqueIdentifier>
 		<ServiceName>Test 0027</ServiceName>

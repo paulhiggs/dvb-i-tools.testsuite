@@ -4,6 +4,7 @@
 	<Name>valid RecordingInfo</Name>
 	<ProviderName>Regression Test</ProviderName>
 
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:service:1</UniqueIdentifier>
 		<ServiceName>DASH playlist</ServiceName>
@@ -12,6 +13,7 @@
 		<NVOD mode="timeshifted" reference="tag:dvb.org,2026:service:1"/>
 	</Service>
 	
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="2">
 		<UniqueIdentifier>tag:dvb.org,2026:nvod-following:1</UniqueIdentifier>
 		<ServiceName>DASH playlist+1</ServiceName>

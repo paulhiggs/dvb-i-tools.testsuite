@@ -9,6 +9,7 @@
 			<RegionName xml:lang="es">Reino de España</RegionName>
 		</Region>
 	</RegionList>
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:playlist:1</UniqueIdentifier>
 		<TargetRegion>spain</TargetRegion>

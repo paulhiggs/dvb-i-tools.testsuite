@@ -1821,6 +1821,8 @@ describe("Web application", () => {
 	<LCNTableList><LCNTable${ns == "2026" ? ' version="1"' : ""}><SubscriptionPackage>Gold</SubscriptionPackage>${lcn}</LCNTable></LCNTableList>
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:svc1</UniqueIdentifier>
+		<!-- a service instance, as a linear service has one (A177r8 table 15, note 3, dvb-i-tools #235) -->
+		<ServiceInstance><DASHDeliveryParameters><UriBasedLocation contentType="application/dash+xml"><URI xmlns="urn:dvb:metadata:servicediscovery-types:${ns}">https://dvb.org/dash/service.mpd</URI></UriBasedLocation></DASHDeliveryParameters></ServiceInstance>
 		<ServiceName>Test</ServiceName>
 		<ProviderName>Paul Higgs</ProviderName>
 	</Service>
@@ -1993,6 +1995,7 @@ describe("Web application", () => {
 	<ProviderName>Regression Test</ProviderName>
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:app-img-svc1</UniqueIdentifier>
+		<ServiceInstance><DASHDeliveryParameters><UriBasedLocation contentType="application/dash+xml"><URI xmlns="urn:dvb:metadata:servicediscovery-types:2026">https://dvb.org/dash/service.mpd</URI></UriBasedLocation></DASHDeliveryParameters></ServiceInstance>
 		<ServiceName>Test</ServiceName>
 		<ProviderName>Paul Higgs</ProviderName>
 		<RelatedMaterial>

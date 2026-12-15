@@ -3,6 +3,7 @@
 	<Name>valid Prominence (service has invalid country for prominence values)</Name>
 	<ProviderName>Regression Test</ProviderName>
 
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:playlist:1</UniqueIdentifier>
 		<ServiceName>DASH playlist</ServiceName>

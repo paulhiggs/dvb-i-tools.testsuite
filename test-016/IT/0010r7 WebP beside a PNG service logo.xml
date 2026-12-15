@@ -6,6 +6,7 @@
 	<Name>WebP beside a PNG service logo</Name>
 	<ProviderName>Regression Test</ProviderName>
 	<!-- dvb-i-tools.expect "no errors" -->
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:market-it-0010-svc1</UniqueIdentifier>
 		<ServiceName>Test market IT 0010 service 1</ServiceName>

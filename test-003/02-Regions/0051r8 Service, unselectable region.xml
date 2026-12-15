@@ -11,6 +11,7 @@
 			</Region>
 		</Region>
 	</RegionList>
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="66">
 		<UniqueIdentifier>tag:dvb.org,2026:0051r8</UniqueIdentifier>
 		<!-- dvb-i-tools.expect errors: [{"code":"SL132"}] -->

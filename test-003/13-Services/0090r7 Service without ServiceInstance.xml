@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2025" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2025" id="tag:dvb.org,2026:A177r7" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
+	<Name>A linear or on-demand service without a service instance (a warning before A177r8, A177r8 clause 5.5.2, table 15, note 3)</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:0</UniqueIdentifier>
+		<ServiceName>no ServiceType</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:1</UniqueIdentifier>
+		<ServiceName>linear</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:linear"/>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:2</UniqueIdentifier>
+		<ServiceName>linear-radio</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:linear-radio"/>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:3</UniqueIdentifier>
+		<ServiceName>ondemand</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:ondemand"/>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:4</UniqueIdentifier>
+		<ServiceName>ondemand-radio</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:ondemand-radio"/>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:10</UniqueIdentifier>
+		<ServiceName>data</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:data"/>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:11</UniqueIdentifier>
+		<ServiceName>mosaic</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:mosaic"/>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:12</UniqueIdentifier>
+		<ServiceName>other</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:other"/>
+	</Service>
+	<TestService version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:20</UniqueIdentifier>
+		<ServiceName>linear (test)</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:linear"/>
+	</TestService>
+</ServiceList>

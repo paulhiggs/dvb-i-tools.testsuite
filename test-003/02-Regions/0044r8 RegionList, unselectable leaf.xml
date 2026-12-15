@@ -11,6 +11,7 @@
 			</Region>
 		</Region>
 	</RegionList>
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="66">
 		<UniqueIdentifier>tag:dvb.org,2026:0044r8</UniqueIdentifier>
 		<TargetRegion>GreatBritain</TargetRegion>

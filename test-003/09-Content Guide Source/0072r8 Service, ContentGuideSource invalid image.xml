@@ -4,6 +4,7 @@
 	<Name>Content Guide Source in Service</Name>
 	<ProviderName>Regression Test</ProviderName>
 	
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:playlist:1</UniqueIdentifier>
 		<ServiceName>DASH playlist</ServiceName>

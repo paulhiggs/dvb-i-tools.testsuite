@@ -22,6 +22,7 @@
 			<dt:URI verificationPolicy="urn:dvb:policies:signature:1" >https://dvb.org/epg/sip.pl</dt:URI>
 		</ScheduleInfoEndpoint>
 	</ContentGuideSource>
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="7" xml:lang="fr">
 		<UniqueIdentifier>tag:dvb.org,2025-05:svc1</UniqueIdentifier>
 		<ServiceName>Test 0056</ServiceName>
