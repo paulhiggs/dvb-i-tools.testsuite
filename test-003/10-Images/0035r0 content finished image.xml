@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- a content finished image (HowRelatedCS term 1000.2) was added in A177r1: the HowRelatedCS of A177r0 (clause 7.3.1)
+     does not have it -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2019" xmlns:tva="urn:tva:metadata:2019" version="1">
+	<Name>Content finished images</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:finished:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Content finished</DisplayName>
+			<RelatedMaterial>
+				<!-- dvb-i-tools.expect errors: [{"code":"SI020-31"}] -->
+				<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2019:1000.2"/>
+				<tva:MediaLocator>
+					<tva:MediaUri contentType="image/png">https://dvb.org/images/finished.png</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+			<SourceType>urn:dvb:metadata:source:dvb-dash</SourceType>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<URI>https://dvb.org/media/finished.mpd</URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Content finished</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<RelatedMaterial>
+			<!-- dvb-i-tools.expect errors: [{"code":"SL150-21"}] -->
+			<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2019:1000.2"/>
+			<tva:MediaLocator>
+				<tva:MediaUri contentType="image/png">https://dvb.org/images/finished.png</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+		<!-- legitimate: an out of service image -->
+		<RelatedMaterial>
+			<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2019:1000.1"/>
+			<tva:MediaLocator>
+				<tva:MediaUri contentType="image/png">https://dvb.org/images/out-of-service.png</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+	</Service>
+</ServiceList>

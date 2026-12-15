@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the URL of a linked application (A177r8 clause 5.2.3.1, table 7) is an HTTP or HTTPS URL, of ASCII characters
+     only (IETF RFC 3986 section 2) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026"
+	xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2025:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Service application URLs</Name>
+	<ProviderName>Regression Test</ProviderName>
+
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026-12:svc1</UniqueIdentifier>
+		<ServiceInstance>
+			<!-- legitimate: an HTTPS URL -->
+			<RelatedMaterial>
+				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+				<tva:MediaLocator>
+					<tva:MediaUri contentType="text/html">https://dvb.org/apps/0063.html</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+		</ServiceInstance>
+		<ServiceInstance>
+			<!-- not an HTTP or HTTPS URL -->
+			<RelatedMaterial>
+				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+				<tva:MediaLocator>
+					<!-- dvb-i-tools.expect errors: [{"code":"SA004"}] -->
+					<tva:MediaUri contentType="text/html">ftp://dvb.org/apps/0063.html</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+		</ServiceInstance>
+		<ServiceInstance>
+			<!-- a character that is not ASCII, which is not percent-encoded -->
+			<RelatedMaterial>
+				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+				<tva:MediaLocator>
+					<!-- dvb-i-tools.expect errors: [{"code":"SA014"}] -->
+					<tva:MediaUri contentType="text/html">https://dvb.org/apps/0063-é.html</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+		</ServiceInstance>
+		<ServiceInstance>
+			<!-- legitimate: the same character, percent-encoded -->
+			<RelatedMaterial>
+				<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+				<tva:MediaLocator>
+					<tva:MediaUri contentType="text/html">https://dvb.org/apps/0063-%C3%A9.html</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+		</ServiceInstance>
+		<ServiceName>Test 0063r8</ServiceName>
+		<ProviderName xml:lang="en">Paul Higgs</ProviderName>
+	</Service>
+
+</ServiceList>

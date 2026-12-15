@@ -79,6 +79,7 @@
 						</VideoAttributes>
 						<AccessibilityAttributes>
 							<SigningAttributes>
+								<!-- dvb-i-tools.expect warnings: [{"code":"AV051-74"}] -->
 								<Coding href="urn:dvb:metadata:cs:VideoCodecCS:2022:5.1.23"/>
 								<SignLanguage>bfi</SignLanguage>
 								<Closed>false</Closed>

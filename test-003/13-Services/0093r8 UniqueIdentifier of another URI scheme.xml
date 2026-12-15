@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- a service identifier of another registered URI scheme is permitted, but a tag: URI is suitable (A177r8 clause 5.2.2): a warning, not an error -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>DASH playlist</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL110"}] -->
+		<UniqueIdentifier>urn:uuid:5f0c9a4e-7a3b-4c1d-9e2f-0a1b2c3d4e5f</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Dynamic/Personalised Playlist</DisplayName>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/vnd.dvb.dash-playlist+xml">
+					<dt:URI>http://www.playlist_provider.com/playlists/MyPlaylist.xml</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DASH playlist</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>
