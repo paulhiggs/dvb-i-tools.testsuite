@@ -32,7 +32,7 @@ import { parse_UAS_loose } from "../lib/slepr.mts"
 import { SLR_Processing_Modes } from "../lib/slepr.mts"
 import { HasProperty } from "../lib/utils.mts"
 import { createServices } from "../lib/services.mts"
-import { checkImageProperties } from "../lib/image_checks.mts"
+import { checkImageProperties, reportImage } from "../lib/image_checks.mts"
 import { createApp } from "../lib/app.mts"
 import { dvbRatingAge, manifestRatings } from "../lib/manifest_ratings.mts"
 import { Default_SLEPR } from "../lib/data_locations.mts"
@@ -7075,6 +7075,48 @@ describe("The reference of a finding (dvb-i-tools #242)", () => {
 		await services.slcheck!.doValidateServiceList(text, errs, { report_schema_version: false })
 		const SL130 = (errs.errorDescriptions as { code: string; clause?: string }[]).find((d) => d.code == "SL130")
 		assert.equal(SL130?.clause, "A177r8 clause 5.5.2, table 15")
+	})
+	// the clauses that signature policies, extensions, application URLs, synopsis lengths and HowRelated cite (#242)
+	test("the clauses of the signature policy, extension, URL, synopsis and HowRelated findings", async () => {
+		const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
+		const clauses = (errs: ErrorList) => new Map((errs.errorDescriptions as { code: string; clause?: string }[]).map((d) => [d.code, d.clause]))
+		const sl = async (path: string) => {
+			const errs = new ErrorList()
+			await services.slcheck!.doValidateServiceList(readFileSync(join(import.meta.dirname, "test-003", path), "utf-8"), errs, { report_schema_version: false })
+			return clauses(errs)
+		}
+		const cg = async (path: string, type: string) => {
+			const errs = new ErrorList()
+			await services.cgcheck!.doValidateContentGuide(readFileSync(join(import.meta.dirname, path), "utf-8"), type, errs, { report_schema_version: false })
+			return clauses(errs)
+		}
+		const policy = "A177r8 clause 7.6.2.1, and SignaturePolicies in tables 9 and 14"
+		assert.equal((await sl("01-digests & validation/0019r8 Service List logos with unknown validation.xml")).get("SL040-10-7-2"), policy)
+		assert.equal((await sl("01-digests & validation/0021r8 Service List logos with validation of HTTP URL.xml")).get("SL040-10-7-3"), "A177r8 clause 7.6.2.3, table 77d")
+		assert.equal((await sl("14-Extensability/0012r8 unknown service list extensability.xml")).get("SL211-100"), "A177r8 clause 5.2.9.2, and clause 5.5.23, table 37")
+		assert.equal((await sl("13-Services/0024r8 invalid ServiceDescription@length.xml")).get("SL170-15"), "ETSI TS 102 822-3-1 clause 6.3.4")
+		const apps = await sl("06-Applications/0063r8 Service app URLs.xml")
+		assert.deepEqual([apps.get("SA004"), apps.get("SA014")], ["A177r8 clause 5.2.3.1, table 7", "IETF RFC 3986 section 2"])
+		assert.equal((await cg("test-008/0020r8 NN incorrect image type.xml", "NowNext")).get("RMPSI001-10"), "A177r8 clause 6.10.13, table 59")
+		assert.equal((await cg("test-012/0031r8 ME not image.xml", "MoreEpisodes")).get("RMME001-10"), "A177r8 clause 6.10.13, table 59")
+	})
+	// an image served with a Content-Type other than its @contentType, and one whose pixels cannot be decoded (#242)
+	test("the clauses of a retrieved image's content type and pixels", () => {
+		const errs = new ErrorList()
+		const original = {
+			ok: true,
+			contentType: "image/jpeg",
+			image: { format: "png" as const, width: 320, height: 180 },
+			pixels: { readable: false as const, problem: "truncated" },
+		}
+		reportImage(original, "https://example.invalid/logo.png", "image/png", undefined, errs)
+		assert.deepEqual(
+			(errs.errorDescriptions as { code: string; clause?: string }[]).filter((d) => ["IMG003", "IMG016"].includes(d.code)).map((d) => [d.code, d.clause]),
+			[
+				["IMG003", "A177r8 clause 5.2.8.3"],
+				["IMG016", "A177r8 clause 5.2.8.3"],
+			]
+		)
 	})
 	// a language that is not an @xml:lang is named in the message (#242)
 	test("the message of a language that is the value of an element", async () => {
