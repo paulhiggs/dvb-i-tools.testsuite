@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2021" version="1">
+	<Name>More Episodes available genre in ServiceGenre (A177r8 clause 6.11.13, table 77), before @replayAvailable</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2021:more-episodes:0</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<URI>https://dvb.org/dash/service.mpd</URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>available</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<ServiceGenre href="urn:fvc:metadata:cs:MoreEpisodesAvailabilityCS:2019-06:ondemand_available"/>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2021:more-episodes:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<URI>https://dvb.org/dash/service.mpd</URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>not available</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<ServiceGenre href="urn:fvc:metadata:cs:MoreEpisodesAvailabilityCS:2019-06:ondemand_unavailable"/>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2021:more-episodes:2</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<URI>https://dvb.org/dash/service.mpd</URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>a term the scheme does not have</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<!-- dvb-i-tools.expect errors:[{"code":"SL162"}] -->
+		<ServiceGenre href="urn:fvc:metadata:cs:MoreEpisodesAvailabilityCS:2019-06:ondemand_maybe"/>
+	</Service>
+</ServiceList>
