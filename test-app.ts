@@ -7048,3 +7048,54 @@ describe("The reference of a finding (dvb-i-tools #242)", () => {
 		assert.deepEqual(only.errorDescriptions, [])
 	})
 })
+
+// the DVB-I standard version in the URL of a service list (dvb-i-tools #232, A177r8 clause 4.6.1.2): compared with the
+// namespace of the service list (REQ013) and its StandardVersion elements (REQ014)
+describe("The standard version in the URL of a service list", () => {
+	const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
+	const read = (file: string) => readFileSync(join(import.meta.dirname, "test-003", "06-Applications", file), "utf-8")
+	const R8 = read("0062r8 App in series with delivery.xml")
+	const R7 = read("0062r7 App in series with delivery.xml")
+	const R8_WITHOUT_VERSION = R8.replace(/\s*<StandardVersion>.*<\/StandardVersion>/, "")
+	const R8_ALSO_7 = R8.replace(
+		"<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>",
+		"<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion><StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>"
+	)
+	const R8_ONLY_7 = R8.replace("standardversion:8", "standardversion:7")
+	const reqCodes = async (text: string, documentUrl?: string) => {
+		const errs = new ErrorList()
+		await services.slcheck!.doValidateServiceList(text, errs, { images: "no", report_schema_version: false, documentUrl })
+		return [...errs.errors, ...errs.warnings, ...errs.informationals]
+			.map((e) => e.code)
+			.filter((c) => /^REQ01[3-6]$/.test(c))
+			.sort()
+	}
+
+	test("a URL with the version of the service list gives no finding", async () => {
+		assert.deepEqual(await reqCodes(R8, "https://example.com/dvbi/v8/servicelist"), [])
+		assert.deepEqual(await reqCodes(R7, "https://example.com/dvbi/v7/servicelist.xml"), [])
+		assert.deepEqual(await reqCodes(R8_WITHOUT_VERSION, "https://example.com/v8/servicelist?image_variant=16x9_colour_dark"), [])
+	})
+	test("a URL with another version than the namespace is an error (REQ013)", async () => {
+		assert.deepEqual(await reqCodes(R8, "https://example.com/dvbi/v7/servicelist"), ["REQ013", "REQ014"])
+		assert.deepEqual(await reqCodes(R7, "https://example.com/dvbi/v8/servicelist"), ["REQ013", "REQ014"])
+		assert.deepEqual(await reqCodes(R8_WITHOUT_VERSION, "https://example.com/dvbi/v6/servicelist"), ["REQ013"])
+	})
+	test("a URL with a version that is not among the StandardVersion elements is an error (REQ014)", async () => {
+		assert.deepEqual(await reqCodes(R8_ONLY_7, "https://example.com/dvbi/v8/servicelist"), ["REQ014"])
+		assert.deepEqual(await reqCodes(R8_ALSO_7, "https://example.com/dvbi/v8/servicelist"), [])
+	})
+	test("a URL without a version is reported for information (REQ015)", async () => {
+		assert.deepEqual(await reqCodes(R8, "https://example.com/dvbi/servicelist.xml"), ["REQ015"])
+		// the segment must be v and digits only
+		assert.deepEqual(await reqCodes(R8, "https://example.com/dvbi/v8a/servicelist"), ["REQ015"])
+	})
+	test("a version that is not in table 1c is a warning (REQ016)", async () => {
+		assert.deepEqual(await reqCodes(R8, "https://example.com/v5/servicelist"), ["REQ016"])
+		assert.deepEqual(await reqCodes(R8, "https://example.com/v9/servicelist"), ["REQ016"])
+	})
+	test("without a URL, or with one that is not HTTP, the version is not checked", async () => {
+		assert.deepEqual(await reqCodes(R8), [])
+		assert.deepEqual(await reqCodes(R8, "file:///v7/servicelist"), [])
+	})
+})
