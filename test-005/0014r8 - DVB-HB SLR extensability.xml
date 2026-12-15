@@ -69,8 +69,30 @@
 			<dt:ServiceListId>tag:dvb.org,2023:example-italy-trust-dth</dt:ServiceListId>
 		</ServiceListOffering>
 	</ProviderOffering>
-	<!-- the extension of a DVB-HB Local Server (DVB BlueBook A179r2 clause 9.2.2) is permitted here, but the schema of the
-	     validator does not define HBxServiceListEntryPointsType yet, so its type is not known (dvb-i-tools #247) -->
-	<!-- dvb-i-tools.expect errors: [{"code":"SR005:8", "count":2}] -->
+	<!-- the description of a DVB-HB Local Server (DVB BlueBook A179r2 clause 9.2.2, pseudocode 14): ModelName and SerialNumber
+	     have 31 characters, the most that A179r2 table 2 recommends, and FriendlyName is given in two languages -->
+	<Extension xmlns:dvbhbx="urn:dvb:metadata:dvbhb-extensions:2023" xsi:type="dvbhbx:HBxServiceListEntryPointsType" extensionName="DVB-HB">
+		<dvbhbx:HBLocalServerEntity specVersion="1">
+			<dvbhbx:DeviceType>urn:dvb:metadata:device:HBLocalServer:1</dvbhbx:DeviceType>
+			<dvbhbx:UniqueDeviceName>uuid:67969aea-73f9-11ea-bc55-0242ac130003</dvbhbx:UniqueDeviceName>
+			<dvbhbx:UniversalProductCode>012345678905</dvbhbx:UniversalProductCode>
+			<dvbhbx:ModelName>DVB-HB Local Server model 12345</dvbhbx:ModelName>
+			<dvbhbx:FriendlyName>Multi-tuner DVB-HB Profile B Local Server</dvbhbx:FriendlyName>
+			<dvbhbx:FriendlyName xml:lang="it">Server locale DVB-HB multi-sintonizzatore</dvbhbx:FriendlyName>
+			<dvbhbx:Manufacturer>DVB-HB Local Server Manufacturer</dvbhbx:Manufacturer>
+			<dvbhbx:SerialNumber>HB-0242ac130003-0242ac130003-00</dvbhbx:SerialNumber>
+			<dvbhbx:ManufacturerURL>http://www.dvbhb-localserver-manufacturer.com</dvbhbx:ManufacturerURL>
+			<dvbhbx:Availability version="1">
+				<dvbhbx:OrbitalPosition>13.0</dvbhbx:OrbitalPosition>
+				<dvbhbx:ServiceAvailabilityMapIdleURL contentType="application/xml">
+					<dt:URI>http://192.168.1.101/dvbhb/ServiceAvailabilityMapIdle.xml</dt:URI>
+				</dvbhbx:ServiceAvailabilityMapIdleURL>
+				<dvbhbx:ServiceAvailabilityMapUpdateURL contentType="application/xml">
+					<dt:URI>http://192.168.1.101/dvbhb/ServiceAvailabilityMapUpdate.xml</dt:URI>
+				</dvbhbx:ServiceAvailabilityMapUpdateURL>
+			</dvbhbx:Availability>
+		</dvbhbx:HBLocalServerEntity>
+	</Extension>
+	<!-- the extension without the description of the server (HBLocalServerEntity is optional, A179r2 table 7) -->
 	<Extension xmlns:dvbhbx="urn:dvb:metadata:dvbhb-extensions:2023" xsi:type="dvbhbx:HBxServiceListEntryPointsType" extensionName="DVB-HB"/>
 </ServiceListEntryPoints>
