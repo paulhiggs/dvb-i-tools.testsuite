@@ -7191,3 +7191,103 @@ describe("A service list and its registry offering", () => {
 		)
 	})
 })
+
+// the length of a web service URL (dvb-i-tools #237, A177r8 clause 6.2.2): 2048 characters at most. A longer URL in a document
+// is URL001 and a longer URL that a document was requested with is URL002, both warnings, and the validator requests a URL of
+// any length when it traverses
+describe("The length of a web service URL", () => {
+	const services = createServices(loadConfig({ ...defaults, nopl: true, nocsr: true }))
+	let base = ""
+	let server: Server
+	const requested: string[] = []
+	before(async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		server = createServer((req, res) => {
+			requested.push(req.url ?? "")
+			res.statusCode = 404
+			res.end()
+		})
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+		base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+	})
+	after(() => {
+		server.closeAllConnections()
+		server.close()
+		configureFetchPolicy({ allowPrivateAddresses: false })
+	})
+	// a URL of length characters (at least those of the prefix), in the path
+	const ofLength = (prefix: string, length: number) => `${prefix}/${"a".repeat(length - prefix.length - 2)}/`
+	const serviceList = (endpoint: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>The length of an endpoint</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<ContentGuideSource CGSID="cgs">
+		<ProviderName>Regression Test</ProviderName>
+		<ScheduleInfoEndpoint contentType="application/xml"><dt:URI>${endpoint}</dt:URI></ScheduleInfoEndpoint>
+	</ContentGuideSource>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:svc1</UniqueIdentifier>
+		<ServiceName>Service</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>`
+	const registry = (uri: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<ServiceListEntryPoints xml:lang="en" xmlns="urn:dvb:metadata:servicelistdiscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026">
+	<ServiceListRegistryEntity><Name>Regression Test</Name></ServiceListRegistryEntity>
+	<ProviderOffering>
+		<Provider><Name>Regression Test</Name></Provider>
+		<ServiceListOffering>
+			<dt:ServiceListName>Service list</dt:ServiceListName>
+			<dt:ServiceListURI contentType="application/xml"><dt:URI>${uri}</dt:URI></dt:ServiceListURI>
+			<dt:Delivery><dt:DASHDelivery/></dt:Delivery>
+			<dt:ServiceListId>tag:dvb.org,2026:list</dt:ServiceListId>
+		</ServiceListOffering>
+	</ProviderOffering>
+</ServiceListEntryPoints>`
+	const urlCodes = (errs: ErrorList) =>
+		(["errors", "warnings", "informationals"] as const)
+			.flatMap((list) => errs.codesReported(list).map(([code]) => `${code} (${list})`))
+			.filter((code) => code.startsWith("URL"))
+			.sort()
+	const validateSL = async (text: string, options: { documentUrl?: string; traverse?: boolean } = {}) => {
+		const errs = new ErrorList()
+		await services.slcheck!.doValidateServiceList(text, errs, { images: "no", report_schema_version: false, maxTraversal: 1, ...options })
+		return errs
+	}
+
+	test("an endpoint of 2048 characters gives no finding, and one of 2049 is URL001", async () => {
+		assert.equal(ofLength("https://cg.example.com", 2048).length, 2048)
+		assert.deepEqual(urlCodes(await validateSL(serviceList(ofLength("https://cg.example.com", 2048)))), [])
+		assert.deepEqual(urlCodes(await validateSL(serviceList(ofLength("https://cg.example.com", 2049)))), ["URL001 (warnings)"])
+	})
+	test("the URI of a service list in a registry response of 2049 characters is URL001", async () => {
+		const validate = async (uri: string) => {
+			const errs = new ErrorList()
+			await services.slrcheck!.doValidateServiceListRegistry(registry(uri), errs, { images: "no", report_schema_version: false })
+			return urlCodes(errs)
+		}
+		assert.deepEqual(await validate(`${ofLength("https://sl.example.com", 2047)}x`), [])
+		assert.deepEqual(await validate(`${ofLength("https://sl.example.com", 2048)}x`), ["URL001 (warnings)"])
+	})
+	test("the URL a document was requested with of 2049 characters is URL002", async () => {
+		const SL = serviceList("https://cg.example.com/")
+		assert.deepEqual(urlCodes(await validateSL(SL, { documentUrl: ofLength("https://sl.example.com/v8", 2048) })), [])
+		assert.deepEqual(urlCodes(await validateSL(SL, { documentUrl: ofLength("https://sl.example.com/v8", 2049) })), ["URL002 (warnings)"])
+	})
+	test("a request the validator builds of more than 2048 characters is requested, and is URL002 in its results", async () => {
+		// the endpoint is within the limit, but the Now/Next request built from it, with its query, is not
+		const endpoint = ofLength(base, 2040)
+		requested.length = 0
+		const errs = await validateSL(serviceList(endpoint), { traverse: true })
+		assert.deepEqual(urlCodes(errs), [], "the endpoint itself is within the limit")
+		const nowNext = errs.nestedErrors.find((nested) => (nested.source ?? "").includes("now_next=true"))
+		assert.ok(nowNext, "the Now/Next request is traversed")
+		assert.ok((nowNext.source ?? "").length > 2048)
+		assert.deepEqual(urlCodes(nowNext), ["URL002 (warnings)"])
+		assert.ok(
+			requested.some((url) => url.includes("now_next=true")),
+			"it is requested"
+		)
+	})
+})
