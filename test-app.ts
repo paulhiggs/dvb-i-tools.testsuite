@@ -1420,7 +1420,7 @@ describe("Web application", () => {
 			assert.deepEqual(settings.images, { serviceLogo: { aspect: "16:9" } }, "IT-3")
 			assert.deepEqual(settings.rules, { terrestrialBroadcastOnly: true }, "IT-10")
 			assert.deepEqual(settings.parameters.schedule, MARKET_DEFAULTS.parameters.schedule, "the rest is A177's")
-			assert.deepEqual(Object.keys(it.findings).sort(), ["IMG024", "MKT001", "MKT017", "MKT018"])
+			assert.deepEqual(Object.keys(it.findings).sort(), ["IMG024", "MKT001", "MKT017", "MKT018", "SL264", "SL266", "SL267"])
 			for (const [code, { clause, url }] of Object.entries(it.findings)) {
 				const page = clause.match(/^HD Forum Italia UHD Book 2\.2 \(March 2026\), .+, page ([0-9]+)$/)?.[1]
 				assert.ok(page && Number(page) <= 142 && url.endsWith(`UHD-Book-2.2-Final.pdf#page=${page}`), `${code}: ${clause} ${url}`)
@@ -7132,6 +7132,24 @@ describe("The reference of a finding (dvb-i-tools #242)", () => {
 		assert.equal((await sl("06-Applications/0064r7 Service apps for the same content type.xml")).get("SI021"), "A177r2 clause 5.2.3")
 		const finished = await sl("10-Images/0035r0 content finished image.xml")
 		assert.deepEqual([finished.get("SL150-21"), finished.get("SI020-31")], ["A177r0 clause 7.3.1", "A177r0 clause 7.3.1"])
+	})
+	// a channel number outside the range of a market cites the market's profile, and outside A177's range A177 (#242)
+	test("the reference of a channel number outside the range of a market", async () => {
+		const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
+		const text = readFileSync(join(import.meta.dirname, "test-016", "IT", "0004r7 LCN outside the market range.xml"), "utf-8")
+		const validate = async (text: string, market?: string) => {
+			const errs = new ErrorList()
+			await services.slcheck!.doValidateServiceList(text, errs, { market, report_schema_version: false })
+			const SL264 = (errs.errorDescriptions as { code: string; clause?: string }[]).find((d) => d.code == "SL264")
+			return { message: errs.errors.find((e) => e.code == "SL264")?.message, clause: SL264?.clause }
+		}
+		const it = await validate(text, "IT")
+		assert.match(it.message!, /^Channel number must be in the range 1\.\.999 of the market IT, found /)
+		assert.equal(it.clause, "HD Forum Italia UHD Book 2.2 (March 2026), clause 7.2.2.3.4: Logical Channel Descriptor, Table 17, page 67")
+		assert.equal((await validate(text)).message, undefined, "1000 is in the range of A177")
+		const large = await validate(readFileSync(join(import.meta.dirname, "test-003", "05-LCN tables", "0054r8 large LCN.xml"), "utf-8"))
+		assert.match(large.message!, /^Channel number must be in the range 1\.\.9999, found /)
+		assert.equal(large.clause, "A177r8 clause 5.5.10, table 23")
 	})
 	// an image served with a Content-Type other than its @contentType, and one whose pixels cannot be decoded (#242)
 	test("the clauses of a retrieved image's content type and pixels", () => {
