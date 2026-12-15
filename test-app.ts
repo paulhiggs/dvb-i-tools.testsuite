@@ -33,6 +33,7 @@ import { SLR_Processing_Modes } from "../lib/slepr.mts"
 import { HasProperty } from "../lib/utils.mts"
 import { createServices } from "../lib/services.mts"
 import { createApp } from "../lib/app.mts"
+import { dvbRatingAge, manifestRatings } from "../lib/manifest_ratings.mts"
 import { Default_SLEPR } from "../lib/data_locations.mts"
 import { currentFetchPolicy, configureFetchPolicy, safeFetch, setDocumentRevision, stopAllValidations, ValidationScope } from "../lib/safe_fetch.mts"
 import { html, join as joinHTML, raw, text } from "../lib/html.mts"
@@ -7289,5 +7290,149 @@ describe("The length of a web service URL", () => {
 			requested.some((url) => url.includes("now_next=true")),
 			"it is requested"
 		)
+	})
+})
+
+// the parental ratings of the DVB-DASH manifest of a service instance, compared with Service.ParentalRating (dvb-i-tools
+// #238, A177r8 clause 4.4). The DVB-DASH scheme urn:dvb:iptv:rating:2014 is a minimum age encoded as in ETSI EN 300 468 (the
+// age less 3, ETSI TS 103 285 clause 9.1.2.3)
+describe("The parental ratings of a DASH manifest", () => {
+	const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
+	const DVB = "urn:dvb:iptv:rating:2014"
+	// an MPD with an Adaptation Set for each list of ratings ([scheme, value])
+	const mpd = (...adaptationSets: [string, string][][]) => `<?xml version="1.0" encoding="UTF-8"?>
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" profiles="urn:dvb:dash:profile:dvb-dash:2014" type="static" minBufferTime="PT2S" mediaPresentationDuration="PT10S">
+	<Period id="1">
+${adaptationSets.map((ratings, n) => `		<AdaptationSet id="${n + 1}" contentType="${n == 0 ? "video" : "audio"}">\n${ratings.map(([scheme, value]) => `			<Rating schemeIdUri="${scheme}" value="${value}"/>\n`).join("")}		</AdaptationSet>\n`).join("")}	</Period>
+</MPD>`
+	const manifests: Record<string, string> = {
+		"/age15.mpd": mpd([[DVB, "12"]], [[DVB, "12"]]),
+		"/ages12and15.mpd": mpd([[DVB, "9"]], [[DVB, "12"]]),
+		"/unrated.mpd": mpd([], []),
+		"/one-rated.mpd": mpd([[DVB, "12"]], []),
+		"/other-scheme.mpd": mpd(
+			[
+				[DVB, "12"],
+				["urn:example:rating", "PG"],
+			],
+			[
+				[DVB, "12"],
+				["urn:example:rating", "PG"],
+			]
+		),
+		"/not-an-age.mpd": mpd([[DVB, "0"]], [[DVB, "16"]]),
+		"/not-xml.mpd": "not a manifest",
+		"/not-mpd.mpd": `<?xml version="1.0"?><Playlist/>`,
+	}
+	let base = ""
+	let server: Server
+	const requested: string[] = []
+	before(async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		server = createServer((req, res) => {
+			const path = new URL(req.url ?? "", "http://localhost").pathname
+			requested.push(path)
+			const manifest = manifests[path]
+			if (!manifest) {
+				res.statusCode = 404
+				return res.end()
+			}
+			res.setHeader("Content-Type", "application/dash+xml")
+			res.end(manifest)
+		})
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+		base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+	})
+	after(() => {
+		server.closeAllConnections()
+		server.close()
+		configureFetchPolicy({ allowPrivateAddresses: false })
+	})
+	// a service list whose service has a DASH service instance with the manifest, and the minimum ages ([age, countries?])
+	const serviceList = (manifest: string, ages: [number, string?][] | undefined, namespace = "2026", types = "2026") => `<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:${namespace}" xmlns:dt="urn:dvb:metadata:servicediscovery-types:${types}" id="tag:dvb.org,2026:ratings" version="1" xml:lang="en">
+	<Name>Parental ratings</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:svc1</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml"><dt:URI>${base}${manifest}</dt:URI></UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service</ServiceName>
+		<ProviderName>Regression Test</ProviderName>${
+			ages
+				? `
+		<ParentalRating>${ages.map(([age, countries]) => `<MinimumAge${countries ? ` countryCodes="${countries}"` : ""}>${age}</MinimumAge>`).join("")}</ParentalRating>`
+				: ""
+		}
+	</Service>
+</ServiceList>`
+	const ratingCodes = async (text: string, traverse = true, valid = true) => {
+		const errs = new ErrorList()
+		await services.slcheck!.doValidateServiceList(text, errs, { traverse, maxTraversal: 1, images: "no", report_schema_version: false })
+		if (valid)
+			assert.deepEqual(
+				errs.codesReported("errors").filter(([code]) => code.startsWith("SL005")),
+				[],
+				"the service list is valid"
+			)
+		return (["errors", "warnings", "informationals"] as const)
+			.flatMap((list) => errs.codesReported(list).map(([code, count]) => `${code}${count > 1 ? `:${count}` : ""}`))
+			.filter((code) => /^SI24[1-6]$/.test(code.split(":")[0]))
+			.sort()
+	}
+
+	test("the encoding of the DVB-DASH rating scheme", () => {
+		assert.equal(dvbRatingAge("1"), 4)
+		assert.equal(dvbRatingAge("15"), 18)
+		for (const value of ["0", "16", "255", "0x0C", "", "12+"]) assert.equal(dvbRatingAge(value), undefined, value)
+	})
+	test("the ratings of each Adaptation Set, with those of its content components", () => {
+		const ratings = manifestRatings(
+			`<MPD xmlns="urn:mpeg:dash:schema:mpd:2011"><Period><AdaptationSet><Rating schemeIdUri="${DVB}" value="12"/><ContentComponent><Rating schemeIdUri="${DVB}" id="9"/></ContentComponent></AdaptationSet><AdaptationSet/></Period></MPD>`
+		)
+		assert.deepEqual(ratings, {
+			adaptationSets: [
+				[
+					{ scheme: DVB, value: "12" },
+					{ scheme: DVB, value: "9" },
+				],
+				[],
+			],
+		})
+	})
+	test("a minimum age the same as or more restrictive than the manifest gives no finding", async () => {
+		assert.deepEqual(await ratingCodes(serviceList("/age15.mpd", [[15]])), [])
+		assert.deepEqual(await ratingCodes(serviceList("/ages12and15.mpd", [[18], [15, "GBR"]])), [])
+		assert.deepEqual(await ratingCodes(serviceList("/unrated.mpd", undefined)), [], "a manifest without ratings")
+	})
+	test("a minimum age less restrictive than the manifest is SI243", async () => {
+		assert.deepEqual(await ratingCodes(serviceList("/ages12and15.mpd", [[12]])), ["SI243"])
+		assert.deepEqual(await ratingCodes(serviceList("/age15.mpd", [[18], [12, "GBR,IRL"]])), ["SI243"])
+	})
+	test("a manifest with ratings for a service without ParentalRating is SI241", async () => {
+		assert.deepEqual(await ratingCodes(serviceList("/age15.mpd", undefined)), ["SI241"])
+	})
+	test("Adaptation Sets with different rating schemes are SI244", async () => {
+		assert.deepEqual(await ratingCodes(serviceList("/one-rated.mpd", [[15]])), ["SI244"])
+	})
+	test("a rating scheme that ParentalRating cannot signal is SI242", async () => {
+		assert.deepEqual(await ratingCodes(serviceList("/other-scheme.mpd", [[15]])), ["SI242"])
+	})
+	test("a value of the DVB scheme that is not a minimum age is SI245", async () => {
+		assert.deepEqual(await ratingCodes(serviceList("/not-an-age.mpd", [[15]])), ["SI245:2"])
+	})
+	test("a manifest that cannot be retrieved or read is SI246", async () => {
+		assert.deepEqual(await ratingCodes(serviceList("/missing.mpd", [[15]])), ["SI246"])
+		assert.deepEqual(await ratingCodes(serviceList("/not-xml.mpd", [[15]])), ["SI246"])
+		assert.deepEqual(await ratingCodes(serviceList("/not-mpd.mpd", [[15]])), ["SI246"])
+	})
+	test("without traversal, or before A177r5, the manifest is not retrieved", async () => {
+		requested.length = 0
+		assert.deepEqual(await ratingCodes(serviceList("/age15.mpd", undefined), false), [])
+		assert.deepEqual(await ratingCodes(serviceList("/age15.mpd", undefined, "2022b", "2022b"), true, false), [], "A177r4")
+		assert.deepEqual(requested, [])
 	})
 })
