@@ -17,6 +17,7 @@
 		</LCNTable>
 	</LCNTableList>
 
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:market-0005-svc1</UniqueIdentifier>
 		<ServiceName>Test market 0005r7</ServiceName>

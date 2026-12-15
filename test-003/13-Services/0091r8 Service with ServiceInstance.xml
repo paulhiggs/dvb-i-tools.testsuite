@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.expect "no errors" -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>A linear or on-demand service with a service instance (A177r8 clause 5.5.2, table 15, note 3)</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:0</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://dvb.org/dash/service.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>no ServiceType</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://dvb.org/dash/service.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>linear</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:linear"/>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:2</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://dvb.org/dash/service.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>linear-radio</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:linear-radio"/>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:3</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://dvb.org/dash/service.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>ondemand</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:ondemand"/>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:4</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://dvb.org/dash/service.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>ondemand-radio</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:ondemand-radio"/>
+	</Service>
+	<TestService version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:service-type:20</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://dvb.org/dash/service.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>ondemand (test)</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:ondemand"/>
+	</TestService>
+</ServiceList>

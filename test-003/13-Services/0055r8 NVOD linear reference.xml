@@ -9,10 +9,12 @@
 		<UniqueIdentifier>tag:dvb.org,2026:nvod-reference:1</UniqueIdentifier>
 		<ServiceName>DASH playlist</ServiceName>
 		<ProviderName>Regression Test</ProviderName>
+		<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 		<ServiceType href="urn:dvb:metadata:cs:ServiceTypeCS:2019:linear"/>
 		<NVOD mode="reference"/>
 	</Service>
 	
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="2">
 		<UniqueIdentifier>tag:dvb.org,2026:nvod-following:1</UniqueIdentifier>
 		<ServiceName>DASH playlist+1</ServiceName>

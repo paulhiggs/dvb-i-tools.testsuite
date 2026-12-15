@@ -6,6 +6,7 @@
 	<Name>16-9 service logos</Name>
 	<ProviderName>Regression Test</ProviderName>
 	<!-- dvb-i-tools.expect "no errors" -->
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:market-it-0008-svc1</UniqueIdentifier>
 		<ServiceName>Test market IT 0008 service 1</ServiceName>
@@ -17,6 +18,7 @@
 			</tva:MediaLocator>
 		</RelatedMaterial>
 	</Service>
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:market-it-0008-svc2</UniqueIdentifier>
 		<ServiceName>Test market IT 0008 service 2</ServiceName>
@@ -28,6 +30,7 @@
 			</tva:MediaLocator>
 		</RelatedMaterial>
 	</Service>
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:market-it-0008-svc3</UniqueIdentifier>
 		<ServiceName>Test market IT 0008 service 3</ServiceName>
@@ -39,6 +42,7 @@
 			</tva:MediaLocator>
 		</RelatedMaterial>
 	</Service>
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:market-it-0008-svc4</UniqueIdentifier>
 		<ServiceName>Test market IT 0008 service 4</ServiceName>

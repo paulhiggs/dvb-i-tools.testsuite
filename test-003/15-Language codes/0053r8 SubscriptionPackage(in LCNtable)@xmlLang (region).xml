@@ -11,6 +11,7 @@
 			<LCN channelNumber="1" serviceRef="tag:dvb.org,2026:A177r8"/>
 		</LCNTable>
 	</LCNTableList>
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:A177r8</UniqueIdentifier>
 		<ServiceName>Color Television</ServiceName>

@@ -13,6 +13,7 @@
 			<LCNRange start="1" end="1000"/>
 		</LCNTable>
 	</LCNTableList>
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:market-it-0004-svc1</UniqueIdentifier>
 		<ServiceName>Test market IT 0004 service 1</ServiceName>

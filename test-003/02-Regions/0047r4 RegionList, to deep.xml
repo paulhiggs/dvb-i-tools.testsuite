@@ -19,6 +19,7 @@
 			</Region>
 		</Region>
 	</RegionList>
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
 	<Service version="66">
 		<UniqueIdentifier>tag:dvb.org,2025:0047r4</UniqueIdentifier>
 		<TargetRegion>level3</TargetRegion>

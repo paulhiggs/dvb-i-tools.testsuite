@@ -6,6 +6,7 @@
 		xsi:schemaLocation="urn:dvb:metadata:servicediscovery:2026 ../../../schemas/dvbi_v8.0.xsd urn:hbbtv:dvbi:schema:2025 ../../../schemas/hbbtv-ext-8.0.xsd">
 	<Name>List Name</Name>
 	<ProviderName>List Provider</ProviderName>
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:svc1</UniqueIdentifier>
 		<ServiceName>Service Name</ServiceName>

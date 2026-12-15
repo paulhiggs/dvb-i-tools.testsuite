@@ -25,6 +25,7 @@
 		<ServiceName>Test market images 0004 service 1</ServiceName>
 		<ProviderName>Paul Higgs</ProviderName>
 	</Service>
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:market-img-0004-svc2</UniqueIdentifier>
 		<ServiceName>Test market images 0004 service 2</ServiceName>

@@ -9,6 +9,7 @@
 			<RegionName>Germany + France</RegionName>
 		</Region>
 	</RegionList>
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
 	<Service version="7" xml:lang="zh">
 		<UniqueIdentifier>tag:dvb.org,2025-05:svc1</UniqueIdentifier>
 		<ServiceName>Test 0025</ServiceName>

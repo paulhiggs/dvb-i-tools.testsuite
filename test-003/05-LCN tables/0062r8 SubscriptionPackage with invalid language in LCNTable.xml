@@ -11,6 +11,7 @@
 		</LCNTable>
 	</LCNTableList>
 
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026-62:svc1</UniqueIdentifier>
 		<ServiceName>Test 0062r8</ServiceName>

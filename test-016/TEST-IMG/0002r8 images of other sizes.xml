@@ -13,6 +13,7 @@
 			<tva:MediaUri contentType="image/png">data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAYAAAA7KqwyAAAAF0lEQVR42mM4ISf3nxLMMGrAqAFycv8B5M8hwMTGNRcAAAAASUVORK5CYII=</tva:MediaUri>
 		</tva:MediaLocator>
 	</RelatedMaterial>
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:market-img-0002-svc1</UniqueIdentifier>
 		<ServiceName>Test market images 0002 service 1</ServiceName>

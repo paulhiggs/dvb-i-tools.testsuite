@@ -16,6 +16,7 @@
 			<dt:URI>https://dvb.org/epg/sip.pl</dt:URI>
 		</ScheduleInfoEndpoint>
 	</ContentGuideSource>
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
 	<Service version="7" xml:lang="fr">
 		<UniqueIdentifier>tag:dvb.org,2026-06:svc1</UniqueIdentifier>
 		<ServiceName>Test 0028</ServiceName>
