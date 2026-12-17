@@ -16,7 +16,7 @@
 				</UriBasedLocation>
 				<CMCD CMCDversion="1" contentId="123-123-123-123">
 					<Report reportingMode="urn:dvb:metadata:cmcd:delivery:request" transmissionMode="urn:dvb:metadata:cmcd:delivery:queryArguments" enabledKeys="cid sid br"/>
-					<!-- dvb-i-tools.expect errors:[{"code":"CD011-25c"}] -->
+					<!-- dvb-i-tools.expect errors:[{"code":"CD011-27c"}] -->
 					<Report reportingMode="urn:dvb:metadata:cmcd:delivery:request" transmissionMode="urn:dvb:metadata:cmcd:delivery:customHTTPHeader" enabledKeys="bl mtp"/>
 				</CMCD>
 			</DASHDeliveryParameters>

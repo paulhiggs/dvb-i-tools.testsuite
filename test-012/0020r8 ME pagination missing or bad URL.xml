@@ -48,7 +48,7 @@
 					<RelatedMaterial>
 						<HowRelated href="urn:fvc:metadata:cs:HowRelatedCS:2015-12:pagination:prev"/>
 						<MediaLocator>
-							<!-- dvb-i-tools.expect  errors: [{ "code": "VP011"}] -->
+							<!-- dvb-i-tools.expect  errors: [{ "code": "VP015"}] -->
 							<MediaUri>
 								urn:dvb.org:abandon
 							</MediaUri></MediaLocator>
