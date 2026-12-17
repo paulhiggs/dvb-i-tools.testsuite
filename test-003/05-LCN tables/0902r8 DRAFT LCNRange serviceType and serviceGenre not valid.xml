@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109): LCNRange@serviceType is a ServiceType and LCNRange@serviceGenre a ServiceGenre of table 15 (A177r8 clause 5.5.29, table 37g). The first range is legitimate -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<LCNTableList>
+		<LCNTable version="1">
+			<LCNRange start="100" end="199" serviceType="urn:dvb:metadata:cs:ServiceTypeCS:2019:linear" serviceGenre="urn:tva:metadata:cs:ContentCS:2011:3.1.1"/>
+			<!-- dvb-i-tools.expect errors:[{"code":"SL265"},{"code":"SL268"}] -->
+			<LCNRange start="200" end="299" serviceType="urn:example:type" serviceGenre="urn:example:genre"/>
+		</LCNTable>
+	</LCNTableList>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://www.broadcaster.com/mpd/linear.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

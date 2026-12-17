@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109): @regionID identifies the region within a service list, so it is unique (A177r8 clause 5.6.2.1, table 38). Before A177r4 a region needs no selectable leaf. The schema also refuses the duplicate, so AR021 is only reported with an XSD error. The first two regions are legitimate -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2022" xmlns:tva="urn:tva:metadata:2019" version="1" xml:lang="en">
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<RegionList version="1">
+		<Region countryCodes="DEU" regionID="north">
+			<RegionName>North</RegionName>
+		</Region>
+		<Region countryCodes="DEU" regionID="south">
+			<RegionName>South</RegionName>
+		</Region>
+		<!-- dvb-i-tools.expect errors:[{"code":"SL005:3"},{"code":"AR021"}] -->
+		<Region countryCodes="DEU" regionID="north">
+			<RegionName>North again</RegionName>
+		</Region>
+	</RegionList>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<URI>https://www.broadcaster.com/mpd/linear.mpd</URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<TargetRegion>north</TargetRegion>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

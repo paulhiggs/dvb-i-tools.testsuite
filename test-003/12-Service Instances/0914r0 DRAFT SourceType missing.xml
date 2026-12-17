@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109): in A177r0 the SourceType of a service instance is mandatory (A177r8 clause 5.5.4, table 16) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2019" xmlns:tva="urn:tva:metadata:2019" version="1">
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<!-- dvb-i-tools.expect errors:[{"code":"SL005:0"}] -->
+		<!-- dvb-i-tools.expect errors:[{"code":"SI161"}] -->
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<DVBTDeliveryParameters>
+				<DVBTriplet origNetId="8916" tsId="4097" serviceId="62"/>
+				<TargetCountry>DEU</TargetCountry>
+			</DVBTDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

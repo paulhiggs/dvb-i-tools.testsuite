@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109): a SubscriptionPackage of a service instance is declared in the SubscriptionPackageList of the service list (A177r8 clause 5.1.5). From A177r3 this is reported -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2022" xmlns:tva="urn:tva:metadata:2019" version="1" xml:lang="en">
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<!-- dvb-i-tools.expect errors:[{"code":"SI130"}] -->
+			<SubscriptionPackage>Platinum</SubscriptionPackage>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<URI>https://www.broadcaster.com/mpd/linear.mpd</URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

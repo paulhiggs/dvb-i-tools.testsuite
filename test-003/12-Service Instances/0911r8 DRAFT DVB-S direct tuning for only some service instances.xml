@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109): the tuning metadata for Direct Tuning of DVB-S services is given for all satellite service instances of a service list, or for none (A177r8 clause 5.2.12.4) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL283-1"}] -->
+	<!-- dvb-i-tools.expect informationals:[{"code":"SL283-2"},{"code":"SL283-3"}] -->
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="1" tsId="1101" serviceId="28006"/>
+				<OrbitalPosition>19.2</OrbitalPosition>
+				<Frequency>11719500</Frequency>
+				<Polarization>horizontal</Polarization>
+				<SymbolRate>27500</SymbolRate>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:2</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="1" tsId="1101" serviceId="28007"/>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 2</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>
