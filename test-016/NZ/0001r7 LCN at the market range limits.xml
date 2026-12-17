@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the market NZ (markets.json, dvb-i-tools #263): channel numbers 1 to 799 (Freeview Specification 2022 v1.5 clause 5.16.2) -->
+<ServiceList id="tag:dvb.org,2026:market-nz-0001" version="1" xmlns="urn:dvb:metadata:servicediscovery:2025"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2025" xmlns:tva="urn:tva:metadata:2024" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
+	<Name>LCN at the market range limits</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<LCNTableList>
+		<LCNTable>
+			<!-- dvb-i-tools.expect "no errors" -->
+			<LCN channelNumber="1" serviceRef="tag:dvb.org,2026:market-nz-0001-svc1"/>
+			<LCN channelNumber="798" serviceRef="tag:dvb.org,2026:market-nz-0001-svc1"/>
+			<LCN channelNumber="799" serviceRef="tag:dvb.org,2026:market-nz-0001-svc1"/>
+			<LCNRange start="1" end="799"/>
+		</LCNTable>
+	</LCNTableList>
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-nz-0001-svc1</UniqueIdentifier>
+		<ServiceName>Test market NZ 0001 service 1</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+</ServiceList>

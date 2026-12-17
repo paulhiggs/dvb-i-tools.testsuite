@@ -1368,7 +1368,7 @@ describe("Web application", () => {
 		test("the markets of markets.json", () => {
 			assert.deepEqual(
 				JSON.parse(readFileSync(join(import.meta.dirname, "..", "markets.json"), "utf8")).map((m: { id: string }) => m.id),
-				["DE", "IT"]
+				["DE", "IT", "NZ"]
 			)
 			assert.ok(definedMarkets().some((m) => m.id == "DE"))
 			assert.equal(findMarket("de")?.id, "DE", "an id is found in any case")
@@ -1433,6 +1433,33 @@ describe("Web application", () => {
 				[
 					["lcn.max", "999", "9999"],
 					["dvbt.originalNetworkIds", "8572", "none"],
+				]
+			)
+		})
+		test("the New Zealand market: every revision, with the channel numbers and DVB-T original_network_id of the Freeview Specification (dvb-i-tools #263)", () => {
+			const nz = findMarket("NZ")!
+			assert.equal(nz.permitted, undefined, "the DVB-I addendum does not say which revisions yet")
+			for (const revision of A177Revision.all) {
+				assert.ok(nz.permits(revision), String(revision))
+				const settings = nz.settings(revision)
+				assert.deepEqual(settings.parameters.lcn, { min: 1, max: 799 }, `clause 5.16.2, ${revision}`)
+				assert.deepEqual(settings.parameters.dvbt, { originalNetworkIds: [0x222a] }, `clause 5.14.1, ${revision}`)
+				assert.deepEqual(settings.severity, { MKT017: "error" }, `"shall", ${revision}`)
+				assert.deepEqual(settings.rules, {}, String(revision))
+				assert.deepEqual(settings.parameters.schedule, MARKET_DEFAULTS.parameters.schedule, "the rest is A177's")
+			}
+			assert.deepEqual(Object.keys(nz.findings).sort(), ["MKT017", "SL264", "SL266", "SL267"])
+			for (const [code, { clause, url }] of Object.entries(nz.findings)) {
+				const page = clause.match(/^Freeview Specification 2022, version 1\.5 \(8 April 2022\), .+, page ([0-9]+)$/)?.[1]
+				assert.ok(page && url.endsWith(`freeview-specification-2022-v15.pdf#page=${page}`), `${code}: ${clause} ${url}`)
+			}
+			const [all, ...others] = describeMarket(nz).revisions
+			assert.equal(others.length, 0)
+			assert.deepEqual(
+				all.parameters.map((p) => [p.name, p.value, p.a177]),
+				[
+					["lcn.max", "799", "9999"],
+					["dvbt.originalNetworkIds", "8746", "none"],
 				]
 			)
 		})
