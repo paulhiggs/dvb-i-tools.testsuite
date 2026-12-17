@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109): a secondary Title is given at most once per language, and with the main Title of the same language (A177r8 clause 6.10.5). The English and French titles are legitimate -->
+<!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
+<TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
+	<ProgramDescription>
+		<ProgramInformationTable xml:lang="en">
+			<ProgramInformation programId="crid://dvb.org/metadata/programmes/issue109">
+				<BasicDescription>
+					<Title type="main">Issue 109</Title>
+					<Title type="secondary">Episode 1</Title>
+					<!-- dvb-i-tools.expect errors:[{"code":"BD021-13"}] -->
+					<Title type="secondary">Episode one</Title>
+					<Title type="main" xml:lang="fr">Numéro 109</Title>
+					<Title type="secondary" xml:lang="fr">Épisode 1</Title>
+					<!-- dvb-i-tools.expect errors:[{"code":"BD021-16"}] -->
+					<Title type="secondary" xml:lang="de">Folge 1</Title>
+					<Synopsis length="medium">A medium synopsis.</Synopsis>
+				</BasicDescription>
+			</ProgramInformation>
+		</ProgramInformationTable>
+		<ProgramLocationTable xml:lang="en">
+			<OnDemandProgram serviceIDRef="tag:dvb.org,2026:issue109">
+				<Program crid="crid://dvb.org/metadata/programmes/issue109"/>
+				<ProgramURL contentType="application/vnd.dvb.ait+xml">https://dvb.org/issue109/ait.aitx</ProgramURL>
+				<InstanceDescription>
+					<Genre href="urn:fvc:metadata:cs:MediaAvailabilityCS:2014-07:media_available" type="other"/>
+					<Genre href="urn:fvc:metadata:cs:FEPGAvailabilityCS:2014-10:fepg_unavailable" type="other"/>
+				</InstanceDescription>
+				<PublishedDuration>PT1H</PublishedDuration>
+				<StartOfAvailability>2026-01-01T00:00:00Z</StartOfAvailability>
+				<EndOfAvailability>2027-01-01T00:00:00Z</EndOfAvailability>
+				<DeliveryMode>streaming</DeliveryMode>
+				<Free value="true"/>
+			</OnDemandProgram>
+		</ProgramLocationTable>
+	</ProgramDescription>
+</TVAMain>
