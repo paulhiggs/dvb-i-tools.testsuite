@@ -2,7 +2,7 @@
  * test-revisions.ts
  *
  *  DVB-I-tools
- *  Copyright (c) 2021-2026, Paul Higgs
+ *  Copyright (c) 2026, Paul Higgs
  *  BSD-2-Clause license, see LICENSE.txt file
  *
  * The revisions of A177 and of TV-Anytime (dvb-i-tools #125): the operators within a specification, known, and the uses

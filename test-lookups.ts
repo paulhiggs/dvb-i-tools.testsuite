@@ -1,3 +1,11 @@
+/**
+ * test-lookups.ts
+ *
+ *  DVB-I-tools
+ *  Copyright (c) 2026, Paul Higgs
+ *  BSD-2-Clause license, see LICENSE.txt file
+ *
+ */
 import { test, describe } from "node:test"
 
 import { KnownCASystemID, KnownDRMScheme } from "../lib/identifiers.mts"
