@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the market NZ (markets.json, dvb-i-tools #263): a DVB-T original_network_id that is not 0x222A is an error, as Freeview Specification 2022 v1.5 clause 5.14.1 says "shall" -->
+<ServiceList id="tag:dvb.org,2026:market-nz-0004" version="1" xmlns="urn:dvb:metadata:servicediscovery:2025"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2025" xmlns:tva="urn:tva:metadata:2024" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
+	<Name>other original network ids</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-nz-0004-svc1</UniqueIdentifier>
+		<ServiceInstance priority="1">
+			<!-- dvb-i-tools.expect errors: [{"code":"MKT017"}] -->
+			<DVBTDeliveryParameters>
+				<DVBTriplet origNetId="8745" serviceId="1"/>
+			</DVBTDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Test market NZ 0004 service 1</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-nz-0004-svc2</UniqueIdentifier>
+		<ServiceInstance priority="1">
+			<!-- dvb-i-tools.expect errors: [{"code":"MKT017"}] -->
+			<DVBTDeliveryParameters>
+				<DVBTriplet origNetId="8747" serviceId="1"/>
+			</DVBTDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Test market NZ 0004 service 2</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-nz-0004-svc3</UniqueIdentifier>
+		<ServiceInstance priority="1">
+			<!-- the satellite original_network_id of Freeview is not that of DVB-T -->
+			<!-- dvb-i-tools.expect errors: [{"code":"MKT017"}] -->
+			<DVBTDeliveryParameters>
+				<DVBTriplet origNetId="47" serviceId="1"/>
+			</DVBTDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Test market NZ 0004 service 3</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+</ServiceList>

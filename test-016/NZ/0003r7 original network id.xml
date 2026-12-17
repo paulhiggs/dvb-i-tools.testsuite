@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the market NZ (markets.json, dvb-i-tools #263): the DVB-T original_network_id is 0x222A (Freeview Specification 2022 v1.5 clause 5.14.1), and a service is identified without its transport_stream_id (clause 5.14.5) -->
+<ServiceList id="tag:dvb.org,2026:market-nz-0003" version="1" xmlns="urn:dvb:metadata:servicediscovery:2025"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2025" xmlns:tva="urn:tva:metadata:2024" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
+	<Name>original network id</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-nz-0003-svc1</UniqueIdentifier>
+		<ServiceInstance priority="1">
+			<DVBTDeliveryParameters>
+				<DVBTriplet origNetId="8746" serviceId="1200"/>
+			</DVBTDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Test market NZ 0003 service 1</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-nz-0003-svc2</UniqueIdentifier>
+		<ServiceInstance priority="1">
+			<DVBTDeliveryParameters>
+				<DVBTriplet origNetId="8746" tsId="25" serviceId="1201"/>
+			</DVBTDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Test market NZ 0003 service 2</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-nz-0003-svc3</UniqueIdentifier>
+		<ServiceInstance priority="1">
+			<!-- @origNetId is only checked when it is given, but a DVBTriplet with neither @origNetId nor @tsId is a warning of A177 -->
+			<!-- dvb-i-tools.expect warnings: [{"code":"SI184"}] -->
+			<DVBTDeliveryParameters>
+				<DVBTriplet serviceId="1202"/>
+			</DVBTDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Test market NZ 0003 service 3</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-nz-0003-svc4</UniqueIdentifier>
+		<!-- the original_network_ids of DVB-S services (0x2F and 0xA9, clause 5.15.1) are not checked -->
+		<ServiceInstance priority="1">
+			<DVBSDeliveryParameters>
+				<DVBTriplet origNetId="47" tsId="22" serviceId="1035"/>
+			</DVBSDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Test market NZ 0003 service 4</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+</ServiceList>

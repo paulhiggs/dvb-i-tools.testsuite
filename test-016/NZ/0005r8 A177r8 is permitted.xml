@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the market NZ (markets.json, dvb-i-tools #263) permits every revision of A177 until its DVB-I addendum says which, and its settings apply to A177r8 too -->
+<ServiceList id="tag:dvb.org,2026:market-nz-0005" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>A177r8 is permitted</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<LCNTableList>
+		<LCNTable version="1">
+			<LCN channelNumber="799" serviceRef="tag:dvb.org,2026:market-nz-0005-svc1"/>
+			<!-- dvb-i-tools.expect errors: [{"code":"SL264"}] -->
+			<LCN channelNumber="800" serviceRef="tag:dvb.org,2026:market-nz-0005-svc1"/>
+		</LCNTable>
+	</LCNTableList>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:market-nz-0005-svc1</UniqueIdentifier>
+		<ServiceInstance priority="1">
+			<!-- dvb-i-tools.expect errors: [{"code":"MKT017"}] -->
+			<DVBTDeliveryParameters>
+				<DVBTriplet origNetId="8572" serviceId="1"/>
+			</DVBTDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Test market NZ 0005 service 1</ServiceName>
+		<ProviderName>Paul Higgs</ProviderName>
+	</Service>
+</ServiceList>
