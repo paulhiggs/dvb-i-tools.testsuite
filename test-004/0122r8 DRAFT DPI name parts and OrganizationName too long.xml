@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109): a GivenName, FamilyName or OrganizationName of 33 characters is too long (A177r8 clause 6.10.14, table 60), in a PersonName and in a Character -->
+<!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
+<TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
+	<ProgramDescription>
+		<ProgramInformationTable xml:lang="en">
+			<ProgramInformation programId="crid://dvb.org/metadata/programmes/issue109">
+				<BasicDescription>
+					<Title type="main">Issue 109</Title>
+					<Synopsis length="medium">A medium synopsis.</Synopsis>
+					<CreditsList>
+						<!-- dvb-i-tools.expect errors:[{"code":"BD026-11-2"},{"code":"BD026-11-3"},{"code":"BD026-21-2"},{"code":"BD026-21-3"}] -->
+						<CreditsItem role="urn:mpeg:mpeg7:cs:RoleCS:2001:ACTOR">
+							<PersonName>
+								<mpeg7:GivenName>The GivenName of a programme, wri</mpeg7:GivenName>
+								<mpeg7:FamilyName>The FamilyName of a programme, wr</mpeg7:FamilyName>
+							</PersonName>
+							<Character>
+								<mpeg7:GivenName>The GivenName of a programme, wri</mpeg7:GivenName>
+								<mpeg7:FamilyName>The FamilyName of a programme, wr</mpeg7:FamilyName>
+							</Character>
+						</CreditsItem>
+						<CreditsItem role="urn:tva:metadata:cs:TVARoleCS:2011:V20">
+							<!-- dvb-i-tools.expect errors:[{"code":"BD026-31"}] -->
+							<OrganizationName>The OrganizationName of a program</OrganizationName>
+						</CreditsItem>
+					</CreditsList>
+				</BasicDescription>
+			</ProgramInformation>
+		</ProgramInformationTable>
+		<ProgramLocationTable xml:lang="en">
+			<OnDemandProgram serviceIDRef="tag:dvb.org,2026:issue109">
+				<Program crid="crid://dvb.org/metadata/programmes/issue109"/>
+				<ProgramURL contentType="application/vnd.dvb.ait+xml">https://dvb.org/issue109/ait.aitx</ProgramURL>
+				<InstanceDescription>
+					<Genre href="urn:fvc:metadata:cs:MediaAvailabilityCS:2014-07:media_available" type="other"/>
+					<Genre href="urn:fvc:metadata:cs:FEPGAvailabilityCS:2014-10:fepg_unavailable" type="other"/>
+				</InstanceDescription>
+				<PublishedDuration>PT1H</PublishedDuration>
+				<StartOfAvailability>2026-01-01T00:00:00Z</StartOfAvailability>
+				<EndOfAvailability>2027-01-01T00:00:00Z</EndOfAvailability>
+				<DeliveryMode>streaming</DeliveryMode>
+				<Free value="true"/>
+			</OnDemandProgram>
+		</ProgramLocationTable>
+	</ProgramDescription>
+</TVAMain>

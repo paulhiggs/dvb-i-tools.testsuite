@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109): a category of a Box Set Categories response has only main titles (A177r8 clause 6.10.5.8) -->
+<TVAMain xmlns="urn:tva:metadata:2027" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
+	<ProgramDescription>
+		<GroupInformationTable>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/categories" ordered="true" numOfItems="1">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<BasicDescription>
+					<Title>Category Group</Title>
+				</BasicDescription>
+			</GroupInformation>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/categories/drama">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<BasicDescription>
+					<Title>Drama</Title>
+					<!-- dvb-i-tools.expect errors:[{"code":"BD082-14"}] -->
+					<Title type="secondary">Plays and serials</Title>
+					<Synopsis length="short">Drama from around the world</Synopsis>
+				</BasicDescription>
+				<MemberOf xsi:type="MemberOfType" index="1" crid="crid://dvb.org/metadata/collections/boxsets/categories"/>
+			</GroupInformation>
+		</GroupInformationTable>
+	</ProgramDescription>
+</TVAMain>
