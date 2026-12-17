@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109): Period@validTo is not before Period@validFrom, and Interval@endTime is not before Interval@startTime (A177r8 clause 5.5.15, table 26). The first Period is legitimate -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<Availability>
+				<Period validFrom="2026-01-01T00:00:00Z" validTo="2026-12-31T23:59:59Z">
+					<Interval days="1 2 3 4 5" startTime="06:00:00Z" endTime="23:00:00Z"/>
+				</Period>
+				<!-- dvb-i-tools.expect errors:[{"code":"SI124"}] -->
+				<Period validFrom="2027-12-31T00:00:00Z" validTo="2027-01-01T00:00:00Z">
+					<!-- dvb-i-tools.expect errors:[{"code":"SI125"}] -->
+					<Interval days="6 7" startTime="23:00:00Z" endTime="06:00:00Z"/>
+				</Period>
+			</Availability>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://www.broadcaster.com/mpd/linear.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>
