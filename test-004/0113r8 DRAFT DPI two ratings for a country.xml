@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- DRAFT (dvb-i-tools #109): only one MinimumAge and one ParentalRating apply in each country, or irrespective of the country (A177r8 clause 6.10.15, table 61). The ratings for GB and FR are legitimate -->
-<!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">

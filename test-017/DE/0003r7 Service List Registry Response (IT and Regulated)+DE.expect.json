@@ -1,1 +1,8 @@
-{ "informationals": [{ "code": "REQ001" }] }
+{
+	"fatals": [],
+	"errors": [],
+	"warnings": [],
+	"debugs": [],
+	"informationals": [],
+	"suppressed": []
+}

@@ -3851,22 +3851,15 @@ describe("Image variants required by a market", () => {
 		await validate({ documentUrl: `${base}/sl.xml?image_variant=16x9_colour_dark` })
 		assert.deepEqual(listRequests(), ["/sl.xml?image_variant=16x9_colour_light"])
 	})
-	test("a service list without a URL is not compared (REQ001, #163), unless it has no service logo", async () => {
+	test("a service list without a URL is not compared (#163), and its results say so (#271), unless it has no service logo", async () => {
 		const errs = new ErrorList()
 		await services.slcheck!.doValidateServiceList(withLogo(`${base}/logo.png`), errs, { market: "VARIANTS", images: "no", report_schema_version: false })
 		assert.deepEqual(codes(errs), [])
-		const req = errs.informationals.filter((e) => e.code == "REQ001")
-		assert.equal(req.length, 1)
-		assert.ok(
-			req[0].message.includes('the service list in the image variants "16x9_colour_light", "16x9_colour_dark" that the market VARIANTS requires (MKT014-MKT016)'),
-			req[0].message
-		)
+		assert.deepEqual(errs.informationals, [], "the checks not made are not a finding")
+		assert.deepEqual(errs.checksNotMade, ['the service list in the image variants "16x9_colour_light", "16x9_colour_dark" that the market VARIANTS requires (MKT014-MKT016)'])
 		const noLogo = new ErrorList()
 		await services.slcheck!.doValidateServiceList(SL, noLogo, { market: "VARIANTS", images: "no", report_schema_version: false })
-		assert.deepEqual(
-			noLogo.informationals.filter((e) => e.code == "REQ001"),
-			[]
-		)
+		assert.equal(noLogo.checksNotMade, undefined)
 	})
 	test("without the market, no variant is requested", async () => {
 		const errs = await validate({ market: "" })
@@ -4430,6 +4423,7 @@ describe("POST requests", () => {
 		market?: { id: string }
 		imageVariant?: string
 		parseErr?: string[]
+		checksNotMade?: string[]
 		document?: { codes: Record<string, Record<string, number>> }
 	}
 	const post = async (path: string, body: string, headers: Record<string, string> = {}) => {
@@ -4499,6 +4493,26 @@ describe("POST requests", () => {
 				assert.deepEqual(requested, [])
 			})
 		})
+		// the checks that depend on the request and were not made are part of the results, not a finding (#271)
+		describe("the checks not made without url= (#271)", () => {
+			const contents = (url?: string) => post(`/validate_cg_json?type=bsContents&results=tree${url ? `&url=${encodeURIComponent(url)}` : ""}`, GROUPED)
+			test("without url=: checksNotMade, and no REQ001", async () => {
+				const { body } = await contents()
+				assert.deepEqual(body.checksNotMade, [
+					"the format of the Box Set Contents request, of which a paginated response has only one <GroupInformation> (GIC113)",
+					"the box set and the type of the request (REQ007, REQ009)",
+				])
+				assert.ok(!codesOf(body).includes("REQ001"))
+			})
+			test("with url=: no checksNotMade", async () => assert.equal((await contents(`${docs}/contents?groupId=g1&format=grouped`)).body.checksNotMade, undefined))
+			test("the HTML results show them, above the counts", async () => {
+				const page = await (await fetch(`${app}/validate_cg?type=bsContents`, { method: "POST", body: GROUPED, headers: { "Content-Type": "application/xml" } })).text()
+				const note = page.indexOf('<div class="not-made" role="note">')
+				assert.ok(note > 0 && note < page.indexOf('<div class="badges">'), "the note is before the badges")
+				assert.ok(page.includes("<li>the box set and the type of the request (REQ007, REQ009)</li>"))
+				assert.ok(!page.includes(">REQ001<"))
+			})
+		})
 		test("the page_size of a content guide request (#165)", async () => {
 			// a page of 31 programmes, from the Box Set Contents test documents
 			const page = readFileSync(join(import.meta.dirname, "test-011", "0048r8 bsContents page of 31 programmes.xml"), "utf-8")
@@ -4539,7 +4553,8 @@ describe("POST requests", () => {
 })
 
 // the request of a document (dvb-i-tools #163): without the URL it was requested with, the checks that depend on it and
-// apply to the document are reported as not made (REQ001); with it, the request type is compared with the URL (REQ002)
+// apply to the document are recorded as not made (ErrorList.checksNotMade, #271); with it, the request type is compared
+// with the URL (REQ002)
 describe("The request of a document", () => {
 	const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
 	const read = (dir: string, file: string) => readFileSync(join(import.meta.dirname, dir, file), "utf-8")
@@ -4559,7 +4574,14 @@ describe("The request of a document", () => {
 			.filter((c) => c.startsWith("REQ"))
 			.sort()
 
-	describe("REQ001: the checks not made without the URL", () => {
+	// the checks not made, as one text, and that they are not a finding (#271)
+	const notMade = async (text: string, requestType: string) => {
+		const errs = await validate(text, requestType)
+		assert.ok(!errs.informationals.some((e) => e.code == "REQ001"), "REQ001 is not reported")
+		return (errs.checksNotMade ?? []).join("; ")
+	}
+
+	describe("the checks not made without the URL (#271)", () => {
 		const GROUPED = read("test-011", "0001r8 bsContents.xml")
 		const SINGLE = GROUPED.replace(/\s*<GroupInformation groupId="crid:\/\/mdata\.co\.uk\/collections\/boxsets\/stewart_lee\/series_\d"[\s\S]*?<\/GroupInformation>/g, "").replace(
 			/\s*<MemberOf xsi:type="MemberOfType" index="\d+"\s*crid="crid:\/\/mdata\.co\.uk\/collections\/boxsets\/stewart_lee\/series_\d"\/>/g,
@@ -4567,24 +4589,23 @@ describe("The request of a document", () => {
 		)
 		const URL = "https://cg.example.tv/groups/contents?groupId=crid://mdata.co.uk/collections/boxsets/stewart_lee"
 		test("a Box Set Contents response with several groups: its format", async () => {
-			const found = (await validate(GROUPED, "bsContents")).informationals.filter((e) => e.code == "REQ001")
-			assert.equal(found.length, 1)
-			assert.ok(found[0].message.includes("the format of the Box Set Contents request, of which a paginated response has only one <GroupInformation> (GIC113)"), found[0].message)
+			const found = await notMade(GROUPED, "bsContents")
+			assert.ok(found.includes("the format of the Box Set Contents request, of which a paginated response has only one <GroupInformation> (GIC113)"), found)
 			assert.deepEqual(await reqCodes(GROUPED, "bsContents", `${URL}&format=grouped`), [], "with the URL")
 		})
 		test("a single group: nothing depends on the format", async () => {
-			const found = (await validate(SINGLE, "bsContents")).informationals.filter((e) => e.code == "REQ001")
-			assert.ok(!found[0].message.includes("GIC113"), found[0].message)
+			const found = await notMade(SINGLE, "bsContents")
+			assert.ok(found.length > 0 && !found.includes("GIC113"), found)
 		})
 		test("a page of more than 30 results: its page_size", async () => {
 			const page = read("test-012", "0022r8 ME page of 31 programmes.xml")
-			const found = (await validate(page, "MoreEpisodes")).informationals.filter((e) => e.code == "REQ001")
-			assert.ok(found[0]?.message.endsWith("the page_size of the request: the limit of 30 results is applied (VP031)"), found[0]?.message)
+			const found = await notMade(page, "MoreEpisodes")
+			assert.ok(found.endsWith("the page_size of the request: the limit of 30 results is applied (VP031)"), found)
 			assert.deepEqual(await reqCodes(read("test-012", "0021r8 ME page of 30 programmes.xml"), "MoreEpisodes"), [], "30 results")
 		})
 		test("Box Set Categories: nothing", async () => assert.deepEqual(await reqCodes(first("test-009"), "bsCategories"), []))
 		// the response against the parameters of its request (issue #173), for the checks with something to check
-		const message = async (text: string, requestType: string) => (await validate(text, requestType)).informationals.find((e) => e.code == "REQ001")?.message ?? ""
+		const message = notMade
 		test("the service and the window of a schedule (REQ003-REQ005)", async () => {
 			assert.ok((await message(first("test-014"), "Time")).endsWith("the service and the window of the request (REQ003, REQ004, REQ005)"))
 			assert.ok((await message(first("test-008"), "NowNext")).endsWith("the service of the request (REQ003)"))
@@ -5073,11 +5094,13 @@ describe("The query of a service list registry response", () => {
 		})
 	})
 
-	describe("REQ001: without the URL", () => {
+	describe("without the URL: the checks not made (#271)", () => {
 		test("the offerings", async () => {
-			const e = (await codesOf(SLR, undefined, ["REQ001"])).errs.informationals.find((e) => e.code == "REQ001")!
-			assert.ok(e.message.endsWith("the offerings against the query of the request (REQ010)"), e.message)
+			const { errs } = await codesOf(SLR, undefined, ["REQ001"])
+			assert.deepEqual(errs.checksNotMade, ["the offerings against the query of the request (REQ010)"])
+			assert.ok(!errs.informationals.some((e) => e.code == "REQ001"), "REQ001 is not reported")
 		})
+		test("with the URL, nothing", async () => assert.equal((await codesOf(SLR, "?TargetCountry=AUT")).errs.checksNotMade, undefined))
 		test("none of REQ010-REQ012", async () => assert.deepEqual((await codesOf(SLR, undefined)).codes, []))
 	})
 
