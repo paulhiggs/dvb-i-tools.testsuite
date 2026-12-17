@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ServiceList id="tag:dvb.org,2026:A177r8" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>TargetRegion reused in another LCNTable</Name>
+	<ProviderName>Regression Test</ProviderName>
+
+	<RegionList version="996655">
+		<Region countryCodes="DEU" regionID="germany" selectable="false">
+			<RegionName>Germany</RegionName>
+			<Region regionID="berlin">
+				<RegionName>Berlin</RegionName>
+			</Region>
+			<Region regionID="hamburg">
+				<RegionName>Hamburg</RegionName>
+			</Region>
+		</Region>
+	</RegionList>
+	<LCNTableList>
+		<!-- each LCNTable is for its own region: no error -->
+		<LCNTable version="101">
+			<TargetRegion>berlin</TargetRegion>
+			<LCN channelNumber="1" serviceRef="tag:dvb.org,2026-55:svc1"/>
+		</LCNTable>
+		<LCNTable version="102">
+			<TargetRegion>hamburg</TargetRegion>
+			<LCN channelNumber="2" serviceRef="tag:dvb.org,2026-55:svc1"/>
+		</LCNTable>
+		<!-- a third LCNTable for berlin: the combination of the region and no subscription package is already used -->
+		<!-- dvb-i-tools.expect errors: [{"code":"SL261"}] -->
+		<LCNTable version="103">
+			<TargetRegion>berlin</TargetRegion>
+			<LCN channelNumber="3" serviceRef="tag:dvb.org,2026-55:svc1"/>
+		</LCNTable>
+	</LCNTableList>
+
+	<!-- dvb-i-tools.expect errors:[{"code":"SL165"}] -->
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026-55:svc1</UniqueIdentifier>
+
+		<ServiceName>Test 0055r8</ServiceName>
+		<ProviderName xml:lang="en">Paul Higgs</ProviderName>
+	</Service>
+
+</ServiceList>
