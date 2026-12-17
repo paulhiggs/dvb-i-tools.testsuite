@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.expect  "no errors" -->
 <!-- DRAFT (dvb-i-tools #109): a short Synopsis of 90 characters, a medium one of 250 and a long one of 1200 are the longest permitted (A177r8 clause 6.10.5) -->
-<!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">

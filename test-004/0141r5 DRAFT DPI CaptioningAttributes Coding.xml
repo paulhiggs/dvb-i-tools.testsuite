@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- DRAFT (dvb-i-tools #109): the Coding of the legacy CaptioningAttributes is DVB bitmap or character subtitles or EBU-TT-D (A177r8 clause 6.10.9, table 55). Only the first CaptioningAttributes is checked: the second is valid -->
-<!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
 <!-- the legacy CaptionLanguage and SignLanguage of an InstanceDescription (A177r1 clause 6.10.16, table 62), still checked before TV-Anytime 2024 -->
 <TVAMain xmlns="urn:tva:metadata:2023" xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xml:lang="en" xsi:schemaLocation="urn:tva:metadata:2023 ../../schemas/tva_metadata_3-1_2023.xsd">
 	<ProgramDescription>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.expect  "no errors" -->
 <!-- DRAFT (dvb-i-tools #109): a GivenName, FamilyName or OrganizationName of 32 characters is legitimate (A177r8 clause 6.10.14, table 60) -->
-<!-- dvb-i-tools.expect informationals:[{"code":"REQ001"}] -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">
