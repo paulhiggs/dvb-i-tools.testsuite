@@ -39,6 +39,7 @@ import { Default_SLEPR } from "../lib/data_locations.mts"
 import { currentFetchPolicy, configureFetchPolicy, safeFetch, setDocumentRevision, stopAllValidations, ValidationScope } from "../lib/safe_fetch.mts"
 import { html, join as joinHTML, raw, text } from "../lib/html.mts"
 import { PAGE_ASSETS } from "../lib/ui.mts"
+import { NO_MARKET_LOGO, flagAsset } from "../lib/market_images.mts"
 import { Script, runInNewContext } from "node:vm"
 import { setFlagsFromString } from "node:v8"
 import { createHash, createPrivateKey, randomBytes, sign, X509Certificate } from "node:crypto"
@@ -120,6 +121,9 @@ const defaults = {
 	allow_traversal: false,
 	spam_blocker: false,
 }
+
+// the flag of a market next to its name, which is decorative: an empty alt, with the name as its tooltip (dvb-i-tools #265)
+const flagNextToName = (flag: string, name: string) => `<img class="flag" src="${flagAsset(flag)!.href}" alt="" title="${name}"> ${name}`
 
 describe("Web application", () => {
 	describe("loadConfig", () => {
@@ -995,7 +999,7 @@ describe("Web application", () => {
 					(await fetch(`${server}${path}?role=linked`, { method: "POST", body: OLD, headers: { "Content-Type": "application/xml", "X-market": "DE" } })).text()
 				const page = await post("/validate_ait")
 				assert.ok(page.includes('<details class="section s-supp" id="suppressed"'), "a table of the suppressed findings")
-				assert.ok(page.includes("Suppressed by the market Germany (DE)"))
+				assert.ok(page.includes(`Suppressed by the market ${flagNextToName("de", "Germany")} (DE)`))
 				assert.ok(page.includes('href="#suppressed"><span class="n">1</span><span class="label">suppressed by the market</span>'), "and its count")
 				assert.ok(page.includes("Suppressed AIT006a"), "marked as suppressed in the listing")
 				// long lines of the listing wrap, unless the checkbox directly before it (which the stylesheet reads) is cleared (dvb-i-tools #205)
@@ -1298,7 +1302,7 @@ describe("Web application", () => {
 				})) + "/sl.xml"
 			const root = async (fields: Record<string, string>) =>
 				read(await (await fetch(base + "/check", { method: "POST", body: form({ XMLurl: r6URL, ...fields }), headers: LIVE })).text()).events.find((e) => e.event == "root")
-			assert.deepEqual((await root({ market: "DE" })).market, { id: "DE", name: "Germany" })
+			assert.deepEqual((await root({ market: "DE" })).market, { id: "DE", name: "Germany", flag: flagAsset("de")!.href }, "with the address of its flag (dvb-i-tools #265)")
 			assert.equal((await root({})).market, undefined, "none without a market")
 			const script = await (await fetch(base + PAGE_ASSETS[1].path)).text()
 			assert.ok(script.includes("live-market") && script.includes("for the market "), "the page script shows it")
@@ -1365,6 +1369,27 @@ describe("Web application", () => {
 		})
 		after(() => server.close())
 
+		// each market is shown by its flag (dvb-i-tools #265), and no market by the DVB-I logo, which a deployment supplies
+		test("the flags of the markets", async () => {
+			const names: Record<string, string> = { DE: "de", IT: "it", NZ: "nz" }
+			const form = await (await fetch(`${base}/check`)).text()
+			for (const market of definedMarkets().filter((m) => names[m.id])) {
+				assert.equal(market.flag, names[market.id], `the flag of ${market.id}`)
+				const flag = flagAsset(market.flag)!
+				assert.ok(form.includes(`<img class="flag" src="${flag.href}" alt="${market.name}" title="${market.name}">${market.id}`), `the form shows ${market.id} by its flag`)
+				const r = await fetch(base + flag.href)
+				assert.equal(r.status, 200, flag.href)
+				assert.match(r.headers.get("content-type") ?? "", /^image\/svg\+xml/)
+				assert.equal(await r.text(), readFileSync(join(import.meta.dirname, "..", "icon", "flags", `${market.flag}.svg`), "utf8"))
+			}
+			assert.equal(flagAsset("de")!.path, "/ui/flags/de.svg")
+			const markets = await (await fetch(`${base}/markets`)).text()
+			assert.ok(markets.includes(`<li><a href="/markets#DE">${flagNextToName("de", "Germany")} (DE)</a>`), "the list of markets shows each flag")
+			// the DVB-I logo is not in the repository: without it, no market is shown by its name
+			assert.equal(NO_MARKET_LOGO, undefined)
+			assert.ok(form.includes("<span>None (A177 baseline)</span>") && !form.includes('class="logo"'), "no market by its name")
+			assert.equal((await fetch(`${base}/ui/dvb-i-logo.svg`)).status, 404)
+		})
 		test("the markets of markets.json", () => {
 			assert.deepEqual(
 				JSON.parse(readFileSync(join(import.meta.dirname, "..", "markets.json"), "utf8")).map((m: { id: string }) => m.id),
@@ -1593,6 +1618,15 @@ describe("Web application", () => {
 					`${at}: reference 2: the id "profile" is used more than once`,
 					`${at}: reference 3: id must be text`,
 				])
+			})
+			// the flag that shows a market in the pages: a file of icon/flags (dvb-i-tools #265)
+			test("flag", () => {
+				const at = 'test.json: market "XX"'
+				assert.equal(parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8" }], { flag: "de" })), "test.json")[0].flag, "de")
+				assert.equal(parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8" }])), "test.json")[0].flag, undefined, "a market without a flag")
+				assert.ok(problems(market([{ from: "r8", to: "r8" }], { flag: "xx" }))[0].startsWith(`${at}: the flag "xx" is not in `), "a flag that is not in icon/flags")
+				for (const flag of ["../de", "de.svg", "", 3])
+					assert.deepEqual(problems(market([{ from: "r8", to: "r8" }], { flag })), [`${at}: flag must be the name of a file of icon/flags, without .svg`], JSON.stringify(flag))
 			})
 			test("a legitimate market, and an empty list", () => {
 				const [m] = parseMarkets(JSON.stringify(market([{ from: "r7", to: "latest", parameters: { schedule: { daysBefore: 1, daysAfter: 2 } } }])), "test.json")
@@ -2448,7 +2482,7 @@ describe("Web application", () => {
 			})
 			test("the HTML results name the market", async () => {
 				assert.ok(
-					(await (await post("/validate_sl", { "X-market": "DE" })).text()).includes('for the market <a href="/markets#DE">Germany (DE)</a>'),
+					(await (await post("/validate_sl", { "X-market": "DE" })).text()).includes(`for the market <a href="/markets#DE">${flagNextToName("de", "Germany")} (DE)</a>`),
 					"linked to its section of /markets"
 				)
 				assert.ok(!(await (await post("/validate_sl")).text()).includes("for the market"))
@@ -5396,7 +5430,7 @@ describe("The /markets page", () => {
 		assert.equal(r.status, 200)
 		assert.match(r.headers.get("content-type") ?? "", /^text\/html/)
 		const page = await r.text()
-		assert.ok(page.includes('<section class="panel market" id="DE"><h2>Germany (DE)</h2>'), "a section for each market")
+		assert.ok(page.includes(`<section class="panel market" id="DE"><h2>${flagNextToName("de", "Germany")} (DE)</h2>`), "a section for each market, with its flag")
 		assert.ok(page.includes('href="/markets#DE"'), "the list of markets links to it")
 		assert.ok(
 			page.includes('href="https://www.tv-plattform.de/wp-content/uploads/2026/06/DTVP_DVB-I_-Implementierungsprofil_V1-1-0_approved_03062026_CLEAN.pdf"'),
