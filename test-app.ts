@@ -1,6 +1,14 @@
-// tests of the validator's web application (dvb-i-tools #89): loadConfig() reports a bad option by throwing a
-// ConfigError, and createApp() is exercised in-process on an ephemeral port, without the listeners, cluster workers or
-// process.exit() of the validator
+/**
+ * test-app.ts
+ *
+ *  DVB-I-tools
+ *  Copyright (c) 2026, Paul Higgs
+ *  BSD-2-Clause license, see LICENSE.txt file
+ *
+ * tests of the validator's web application (dvb-i-tools #89): loadConfig() reports a bad option by throwing a
+ * ConfigError, and createApp() is exercised in-process on an ephemeral port, without the listeners, cluster workers or
+ * process.exit() of the validator
+ */
 import { test, describe, before, after } from "node:test"
 import assert from "node:assert/strict"
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http"
