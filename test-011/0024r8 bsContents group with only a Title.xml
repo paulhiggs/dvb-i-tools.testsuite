@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- dvb-i-tools.expect  "no errors" -->
-<!-- dvb-i-tools.description: test for dvb-i-tools #157 -->
+<!-- dvb-i-tools.description: the group of a Box Set Contents response (dvb-i-tools #157): a BasicDescription with only a Title is accepted -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">

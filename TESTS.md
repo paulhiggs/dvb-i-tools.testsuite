@@ -495,16 +495,16 @@ Validator: service list. Market: `IT`. Images checked. Tags: 16.
 
 | Document | Description | Expected |
 |---|---|---|
-| [0001r6 A177r6 is not permitted.xml](test-016/IT/0001r6%20A177r6%20is%20not%20permitted.xml) | the market IT (markets.json, dvb-i-tools #143), validated with image checks on | errors: `MKT001` |
-| [0002r8 A177r8 is not permitted.xml](test-016/IT/0002r8%20A177r8%20is%20not%20permitted.xml) | the market IT (markets.json, dvb-i-tools #143), validated with image checks on | errors: `MKT001` |
-| [0003r7 LCN at the market range limits.xml](test-016/IT/0003r7%20LCN%20at%20the%20market%20range%20limits.xml) | the market IT (markets.json, dvb-i-tools #143), validated with image checks on | warnings: `SL165` |
-| [0004r7 LCN outside the market range.xml](test-016/IT/0004r7%20LCN%20outside%20the%20market%20range.xml) | the market IT (markets.json, dvb-i-tools #143), validated with image checks on | errors: `SL264`, `SL267`<br>warnings: `SL165` |
-| [0005r7 original network id.xml](test-016/IT/0005r7%20original%20network%20id.xml) | the market IT (markets.json, dvb-i-tools #143), validated with image checks on | no findings |
-| [0006r7 other original network ids.xml](test-016/IT/0006r7%20other%20original%20network%20ids.xml) | the market IT (markets.json, dvb-i-tools #143), validated with image checks on | warnings: `MKT017` ×2 |
-| [0007r7 satellite and cable delivery.xml](test-016/IT/0007r7%20satellite%20and%20cable%20delivery.xml) | the market IT (markets.json, dvb-i-tools #143), validated with image checks on | warnings: `MKT018` ×2 |
-| [0008r7 16-9 service logos.xml](test-016/IT/0008r7%2016-9%20service%20logos.xml) | the market IT (markets.json, dvb-i-tools #143), validated with image checks on | warnings: `SL165` ×4 |
-| [0009r7 service logos of other shapes.xml](test-016/IT/0009r7%20service%20logos%20of%20other%20shapes.xml) | the market IT (markets.json, dvb-i-tools #143), validated with image checks on | warnings: `SL165` ×3, `IMG024` ×3 |
-| [0010r7 WebP beside a PNG service logo.xml](test-016/IT/0010r7%20WebP%20beside%20a%20PNG%20service%20logo.xml) | the market IT (markets.json, dvb-i-tools #143), validated with image checks on | warnings: `SL165` |
+| [0001r6 A177r6 is not permitted.xml](test-016/IT/0001r6%20A177r6%20is%20not%20permitted.xml) | market IT (dvb-i-tools #143): A177r6 is not permitted, so the service list is refused and not validated | errors: `MKT001` |
+| [0002r8 A177r8 is not permitted.xml](test-016/IT/0002r8%20A177r8%20is%20not%20permitted.xml) | market IT (dvb-i-tools #143): A177r8 is not permitted, so the service list is refused and not validated | errors: `MKT001` |
+| [0003r7 LCN at the market range limits.xml](test-016/IT/0003r7%20LCN%20at%20the%20market%20range%20limits.xml) | market IT (dvb-i-tools #143): channel numbers 1 to 999 are accepted, the limits included | warnings: `SL165` |
+| [0004r7 LCN outside the market range.xml](test-016/IT/0004r7%20LCN%20outside%20the%20market%20range.xml) | market IT (dvb-i-tools #143): a channel number and an LCNRange@end of 1000 are above the maximum of 999 | errors: `SL264`, `SL267`<br>warnings: `SL165` |
+| [0005r7 original network id.xml](test-016/IT/0005r7%20original%20network%20id.xml) | market IT (dvb-i-tools #143): the DVB-T original network id 8572 (0x217C) is accepted | no findings |
+| [0006r7 other original network ids.xml](test-016/IT/0006r7%20other%20original%20network%20ids.xml) | market IT (dvb-i-tools #143): DVB-T original network ids other than 8572 (0x217C) are a warning | warnings: `MKT017` ×2 |
+| [0007r7 satellite and cable delivery.xml](test-016/IT/0007r7%20satellite%20and%20cable%20delivery.xml) | market IT (dvb-i-tools #143): service instances with satellite and cable delivery are a warning, as the broadcast is terrestrial only | warnings: `MKT018` ×2 |
+| [0008r7 16-9 service logos.xml](test-016/IT/0008r7%2016-9%20service%20logos.xml) | market IT (dvb-i-tools #143): PNG and JPEG service logos of 16:9 are accepted, small sizes included, with image checks on | warnings: `SL165` ×4 |
+| [0009r7 service logos of other shapes.xml](test-016/IT/0009r7%20service%20logos%20of%20other%20shapes.xml) | market IT (dvb-i-tools #143): service logos that are not 16:9 are a warning, including one that is 1 pixel from it, with image checks on | warnings: `SL165` ×3, `IMG024` ×3 |
+| [0010r7 WebP beside a PNG service logo.xml](test-016/IT/0010r7%20WebP%20beside%20a%20PNG%20service%20logo.xml) | market IT (dvb-i-tools #143): a WebP service logo is accepted beside a PNG one, with image checks on | warnings: `SL165` |
 
 ## Service Lists (New Zealand market)
 
@@ -528,11 +528,11 @@ Validator: service list. Market: `TEST`. Tags: 16.
 
 | Document | Description | Expected |
 |---|---|---|
-| [0001r8 LCN at the market range limits.xml](test-016/TEST/0001r8%20LCN%20at%20the%20market%20range%20limits.xml) | the market TEST (testsuite/res/markets-test.json, dvb-i-tools #119): channel numbers 10 to 99, and changed severities for A177r8 | errors: `SL165` |
-| [0002r8 LCN outside the market range.xml](test-016/TEST/0002r8%20LCN%20outside%20the%20market%20range.xml) | the market TEST (testsuite/res/markets-test.json, dvb-i-tools #119): channel numbers 10 to 99, and changed severities for A177r8 | errors: `SL264` ×2, `SL266`, `SL267`, `SL165` |
-| [0003r8 changed severities.xml](test-016/TEST/0003r8%20changed%20severities.xml) | the market TEST (testsuite/res/markets-test.json, dvb-i-tools #119): channel numbers 10 to 99, and changed severities for A177r8 | errors: `SL244`, `SL165`<br>warnings: `SL263` |
-| [0004r8 severity of a prefix.xml](test-016/TEST/0004r8%20severity%20of%20a%20prefix.xml) | the market TEST (testsuite/res/markets-test.json, dvb-i-tools #119): channel numbers 10 to 99, and changed severities for A177r8 | errors: `SL244`, `SL165`<br>information: `SL241` |
-| [0005r7 severities of A177 before r8.xml](test-016/TEST/0005r7%20severities%20of%20A177%20before%20r8.xml) | the market TEST (testsuite/res/markets-test.json, dvb-i-tools #119): channel numbers 10 to 99 | errors: `SL262`, `SL263`, `SL264`<br>warnings: `SL244`, `SL165` |
+| [0001r8 LCN at the market range limits.xml](test-016/TEST/0001r8%20LCN%20at%20the%20market%20range%20limits.xml) | market TEST (res/markets-test.json, dvb-i-tools #119): channel numbers at the limits of its range, 10 and 99, are accepted | errors: `SL165` |
+| [0002r8 LCN outside the market range.xml](test-016/TEST/0002r8%20LCN%20outside%20the%20market%20range.xml) | market TEST (res/markets-test.json, dvb-i-tools #119): channel numbers outside its range of 10 to 99 are errors, in LCN and LCNRange | errors: `SL264` ×2, `SL266`, `SL267`, `SL165` |
+| [0003r8 changed severities.xml](test-016/TEST/0003r8%20changed%20severities.xml) | market TEST (res/markets-test.json, dvb-i-tools #119): severities changed by code for A177r8: SL244 is an error, SL263 a warning, and SL262 is off, so the duplicated channel number is not reported | errors: `SL244`, `SL165`<br>warnings: `SL263` |
+| [0004r8 severity of a prefix.xml](test-016/TEST/0004r8%20severity%20of%20a%20prefix.xml) | market TEST (res/markets-test.json, dvb-i-tools #119): severities changed by prefix for A177r8: SL24* makes SL241 information, but SL244 has its own severity, an error | errors: `SL244`, `SL165`<br>information: `SL241` |
+| [0005r7 severities of A177 before r8.xml](test-016/TEST/0005r7%20severities%20of%20A177%20before%20r8.xml) | market TEST (res/markets-test.json, dvb-i-tools #119): its changed severities are only for A177r8, so an A177r7 list has the severities of A177, but its channel range of 10 to 99 applies | errors: `SL262`, `SL263`, `SL264`<br>warnings: `SL244`, `SL165` |
 
 ## Service Lists (test market for images)
 
@@ -542,10 +542,10 @@ Validator: service list. Market: `TEST-IMG`. Images checked. Tags: 16.
 
 | Document | Description | Expected |
 |---|---|---|
-| [0001r8 images of the market sizes.xml](test-016/TEST-IMG/0001r8%20images%20of%20the%20market%20sizes.xml) | the market TEST-IMG (testsuite/res/markets-test.json, dvb-i-tools #119): service list logos 16x16, service logos 16 pixels wide and at most 300 bytes, and a service logo required in each Service. Validated with image checks on | errors: `SL165` ×2 |
-| [0002r8 images of other sizes.xml](test-016/TEST-IMG/0002r8%20images%20of%20other%20sizes.xml) | the market TEST-IMG (testsuite/res/markets-test.json, dvb-i-tools #119): service list logos 16x16, service logos 16 pixels wide and at most 300 bytes, and a service logo required in each Service. Validated with image checks on | errors: `IMG020` ×2, `SL165` |
-| [0003r8 image larger than the market recommends.xml](test-016/TEST-IMG/0003r8%20image%20larger%20than%20the%20market%20recommends.xml) | the market TEST-IMG (testsuite/res/markets-test.json, dvb-i-tools #119): service list logos 16x16, service logos 16 pixels wide and at most 300 bytes, and a service logo required in each Service. Validated with image checks on | errors: `SL165`<br>warnings: `IMG021` |
-| [0004r8 service logo required.xml](test-016/TEST-IMG/0004r8%20service%20logo%20required.xml) | the market TEST-IMG (testsuite/res/markets-test.json, dvb-i-tools #119): service list logos 16x16, service logos 16 pixels wide and at most 300 bytes, and a service logo required in each Service. Validated with image checks on | errors: `MKT002` ×2, `SL165` |
+| [0001r8 images of the market sizes.xml](test-016/TEST-IMG/0001r8%20images%20of%20the%20market%20sizes.xml) | market TEST-IMG (res/markets-test.json, dvb-i-tools #119): service list logos of 16x16, and service logos 16 pixels wide and of at most 300 bytes, are accepted, with image checks on | errors: `SL165` ×2 |
+| [0002r8 images of other sizes.xml](test-016/TEST-IMG/0002r8%20images%20of%20other%20sizes.xml) | market TEST-IMG (res/markets-test.json, dvb-i-tools #119): logos of other sizes than it requires are errors, with image checks on | errors: `IMG020` ×2, `SL165` |
+| [0003r8 image larger than the market recommends.xml](test-016/TEST-IMG/0003r8%20image%20larger%20than%20the%20market%20recommends.xml) | market TEST-IMG (res/markets-test.json, dvb-i-tools #119): a service logo of more than the 300 bytes it recommends is a warning, with image checks on | errors: `SL165`<br>warnings: `IMG021` |
+| [0004r8 service logo required.xml](test-016/TEST-IMG/0004r8%20service%20logo%20required.xml) | market TEST-IMG (res/markets-test.json, dvb-i-tools #119): a Service without the service logo it requires is an error, with image checks on | errors: `MKT002` ×2, `SL165` |
 
 ## Service List Registry Responses
 
@@ -580,10 +580,10 @@ Validator: service list registry response. Tags: 6, 17.
 
 | Document | Description | Expected |
 |---|---|---|
-| [0001r6 (OK) Service List Registry Response (DE or AT and English).xml](test-006/SLR/0001r6%20%28OK%29%20Service%20List%20Registry%20Response%20%28DE%20or%20AT%20and%20English%29.xml) | Example of response to query: https://private-slr.com/query?TargetCountry%5B%5D=DEU&TargetCountry%5B%5D=AUT&Language=en | no findings |
-| [0001r6 Service List Registry Response (DE or AT and English).xml](test-006/SLR/0001r6%20Service%20List%20Registry%20Response%20%28DE%20or%20AT%20and%20English%29.xml) | Example of response to query: https://private-slr.com/query?TargetCountry%5B%5D=DEU&TargetCountry%5B%5D=AUT&Language=en | warnings: `SR082-34` ×3 |
-| [0001r7 Service List Registry Response (DE or AT and English).xml](test-006/SLR/0001r7%20Service%20List%20Registry%20Response%20%28DE%20or%20AT%20and%20English%29.xml) | Example of response to query: https://private-slr.com/query?TargetCountry%5B%5D=DEU&TargetCountry%5B%5D=AUT&Language=en | no findings |
-| [0001r8 Service List Registry Response (DE or AT and English).xml](test-006/SLR/0001r8%20Service%20List%20Registry%20Response%20%28DE%20or%20AT%20and%20English%29.xml) | Example of response to query: https://private-slr.com/query?TargetCountry%5B%5D=DEU&TargetCountry%5B%5D=AUT&Language=en | no findings |
+| [0001r6 (OK) Service List Registry Response (DE or AT and English).xml](test-006/SLR/0001r6%20%28OK%29%20Service%20List%20Registry%20Response%20%28DE%20or%20AT%20and%20English%29.xml) | an A177r6 registry response whose service lists have the @contentType application/vnd.dvb.dvbisl+xml is accepted. Response to the query https://private-slr.com/query?TargetCountry%5B%5D=DEU&TargetCountry%5B%5D=AUT&Language=en | no findings |
+| [0001r6 Service List Registry Response (DE or AT and English).xml](test-006/SLR/0001r6%20Service%20List%20Registry%20Response%20%28DE%20or%20AT%20and%20English%29.xml) | an A177r6 registry response whose service lists have the @contentType application/xml, which is a warning up to A177r6. Response to the query https://private-slr.com/query?TargetCountry%5B%5D=DEU&TargetCountry%5B%5D=AUT&Language=en | warnings: `SR082-34` ×3 |
+| [0001r7 Service List Registry Response (DE or AT and English).xml](test-006/SLR/0001r7%20Service%20List%20Registry%20Response%20%28DE%20or%20AT%20and%20English%29.xml) | an A177r7 registry response for two countries and a language is accepted. Response to the query https://private-slr.com/query?TargetCountry%5B%5D=DEU&TargetCountry%5B%5D=AUT&Language=en | no findings |
+| [0001r8 Service List Registry Response (DE or AT and English).xml](test-006/SLR/0001r8%20Service%20List%20Registry%20Response%20%28DE%20or%20AT%20and%20English%29.xml) | an A177r8 registry response for two countries and a language is accepted. Response to the query https://private-slr.com/query?TargetCountry%5B%5D=DEU&TargetCountry%5B%5D=AUT&Language=en | no findings |
 | [0002r6 Service List Registry Response (error).xml](test-006/SLR/0002r6%20Service%20List%20Registry%20Response%20%28error%29.xml) | Example of response to a query not matching any entry: https://dvbisr.private-service-list-registry.com/query?ProvideName=NotExistingProvider | no findings |
 | [0002r7 Service List Registry Response (error).xml](test-006/SLR/0002r7%20Service%20List%20Registry%20Response%20%28error%29.xml) | Example of response to a query not matching any entry: https://dvbisr.private-service-list-registry.com/query?ProvideName=NotExistingProvider | no findings |
 | [0002r8 Service List Registry Response (error).xml](test-006/SLR/0002r8%20Service%20List%20Registry%20Response%20%28error%29.xml) | Example of response to a query not matching any entry: https://dvbisr.private-service-list-registry.com/query?ProvideName=NotExistingProvider | no findings |
@@ -601,7 +601,7 @@ Validator: service list registry response. Tags: 6, 17.
 
 | Document | Description | Expected |
 |---|---|---|
-| [0003r6 Service List Registry Response (IT and Regulated)+global.xml](test-017/global/0003r6%20Service%20List%20Registry%20Response%20%28IT%20and%20Regulated%29%2Bglobal.xml) | Example of response to query: https://csr.dvbservices.com/query?TargetCountry=IT&regulatorListFlag=true | no findings |
+| [0003r6 Service List Registry Response (IT and Regulated)+global.xml](test-017/global/0003r6%20Service%20List%20Registry%20Response%20%28IT%20and%20Regulated%29%2Bglobal.xml) | an A177r6 registry response validated without a market is accepted. Response to the query https://csr.dvbservices.com/query?TargetCountry=IT&regulatorListFlag=true | no findings |
 
 ## Service List Registry (German market)
 
@@ -611,7 +611,7 @@ Validator: service list registry response. Market: `DE`. Tags: 17.
 
 | Document | Description | Expected |
 |---|---|---|
-| [0003r6 Service List Registry Response (IT and Regulated)+DE.xml](test-017/DE/0003r6%20Service%20List%20Registry%20Response%20%28IT%20and%20Regulated%29%2BDE.xml) | Example of response to query: https://csr.dvbservices.com/query?TargetCountry=IT&regulatorListFlag=true | no findings |
+| [0003r6 Service List Registry Response (IT and Regulated)+DE.xml](test-017/DE/0003r6%20Service%20List%20Registry%20Response%20%28IT%20and%20Regulated%29%2BDE.xml) | an A177r6 registry response is accepted for the market DE, which has its own schema for A177r6. Response to the query https://csr.dvbservices.com/query?TargetCountry=IT&regulatorListFlag=true | no findings |
 | [0003r7 Service List Registry Response (IT and Regulated)+DE.xml](test-017/DE/0003r7%20Service%20List%20Registry%20Response%20%28IT%20and%20Regulated%29%2BDE.xml) | example of a response to the query https://csr.dvbservices.com/query?TargetCountry=IT&regulatorListFlag=true, for the market DE. The market has no schema of its own for A177r7, so the response is valid against the global schema | no findings |
 
 ## Playists
@@ -625,8 +625,8 @@ Validator: playlist. Tags: 7.
 | [0001r6 simple Playlist.xml](test-007/0001r6%20simple%20Playlist.xml) | a simple A177r6 playlist: valid | no findings |
 | [0001r7 simple Playlist.xml](test-007/0001r7%20simple%20Playlist.xml) | a simple A177r7 playlist: valid | no findings |
 | [0001r8 simple Playlist.xml](test-007/0001r8%20simple%20Playlist.xml) | a simple A177r8 playlist: valid | no findings |
-| [0002r7 PlaylistEntry verificationPolicy.xml](test-007/0002r7%20PlaylistEntry%20verificationPolicy.xml) | PlaylistEntry@verificationPolicy is not in the A177r7 schema (dvb-i-tools #229) | errors: `PL005:7`<br>information: `PL014-1` |
-| [0002r8 PlaylistEntry verificationPolicy.xml](test-007/0002r8%20PlaylistEntry%20verificationPolicy.xml) | a PlaylistEntry with a verificationPolicy (dvb-i-tools #229) | information: `PL014-1` |
+| [0002r7 PlaylistEntry verificationPolicy.xml](test-007/0002r7%20PlaylistEntry%20verificationPolicy.xml) | PlaylistEntry@verificationPolicy is refused by the A177r7 schema, which does not have it (dvb-i-tools #229) | errors: `PL005:7`<br>information: `PL014-1` |
+| [0002r8 PlaylistEntry verificationPolicy.xml](test-007/0002r8%20PlaylistEntry%20verificationPolicy.xml) | PlaylistEntry@verificationPolicy is accepted in A177r8. Its policy is not checked, as no service list refers to the playlist (dvb-i-tools #229) | information: `PL014-1` |
 
 ## XML AIT › Linked applications
 
@@ -640,8 +640,8 @@ Validator: XML AIT. Role: `linked`. Tags: 18.
 | [0002 HbbTV application 2026.xml](test-018/linked/0002%20HbbTV%20application%202026.xml) | a single HbbTV application with the description and applicationLocation@verificationPolicy of urn:dvb:mhp:2026. The signature policy cannot be checked, as no service list refers to the AIT | information: `AIT027-1` |
 | [0003 HbbTV and HTML5 applications.xml](test-018/linked/0003%20HbbTV%20and%20HTML5%20applications.xml) | an HbbTV and an HTML5 instance of the same application | no findings |
 | [0004 description in 2009.xml](test-018/linked/0004%20description%20in%202009.xml) | mhp:description is only in urn:dvb:mhp:2026 | errors: `AIT005:2009` |
-| [0005 unsupported namespace.xml](test-018/linked/0005%20unsupported%20namespace.xml) | a namespace that is not supported | errors: `AIT004` |
-| [0006 wrong root element.xml](test-018/linked/0006%20wrong%20root%20element.xml) | the root element is not ServiceDiscovery | errors: `AIT002` |
+| [0005 unsupported namespace.xml](test-018/linked/0005%20unsupported%20namespace.xml) | an XML AIT in a namespace that is not supported | errors: `AIT004` |
+| [0006 wrong root element.xml](test-018/linked/0006%20wrong%20root%20element.xml) | an XML document whose root element is not ServiceDiscovery | errors: `AIT002` |
 | [0007 not well formed.xml](test-018/linked/0007%20not%20well%20formed.xml) | an XML AIT whose tags do not match, so it is not well formed and cannot be parsed | fatal: `AIT001-1` ×2<br>errors: `AIT005:2009` |
 | [0008 other application type only.xml](test-018/linked/0008%20other%20application%20type%20only.xml) | only an Android application, which a DVB-I client does not run | warnings: `AIT013`<br>information: `AIT010` |
 | [0009 other application type and HbbTV.xml](test-018/linked/0009%20other%20application%20type%20and%20HbbTV.xml) | an Android and an HbbTV application: the client can run the HbbTV one | information: `AIT010` |
@@ -658,7 +658,7 @@ Validator: XML AIT. Role: `linked`. Tags: 18.
 | [0019 broadcast transport only.xml](test-018/linked/0019%20broadcast%20transport%20only.xml) | an application with only an object carousel transport | information: `AIT018` |
 | [0020 not available in linked.xml](test-018/linked/0020%20not%20available%20in%20linked.xml) | application/vnd.dvbi.non is only defined for a content deep-linked AIT | warnings: `AIT012` |
 | [0021 DVB-HTML application.xml](test-018/linked/0021%20DVB-HTML%20application.xml) | a DvbApp application, which a DVB-I client does not run | warnings: `AIT013`<br>information: `AIT010` |
-| [0022 no namespace.xml](test-018/linked/0022%20no%20namespace.xml) | no namespace | errors: `AIT003` |
+| [0022 no namespace.xml](test-018/linked/0022%20no%20namespace.xml) | an XML AIT without a namespace | errors: `AIT003` |
 | [0023 unqualified verificationPolicy 2026.xml](test-018/linked/0023%20unqualified%20verificationPolicy%202026.xml) | verificationPolicy without the mhp: prefix: the 2026 schema has attributeFormDefault="qualified", so the attribute must be qualified | errors: `AIT005:2026`<br>information: `AIT027-1` |
 | [0024 HbbTV without mhpVersion.xml](test-018/linked/0024%20HbbTV%20without%20mhpVersion.xml) | an HbbTV application without mhpVersion: the platform profile cannot be determined | warnings: `AIT024` |
 | [0025 HbbTV version 1.9.1.xml](test-018/linked/0025%20HbbTV%20version%201.9.1.xml) | HbbTV version 1.9.1 is not defined by TS 102 796 v1.8.1 | warnings: `AIT025` |
@@ -958,25 +958,25 @@ Validator: content guide. Request type: `bsContents`. Tags: 11.
 | [0011r8 partial bsContents.xml](test-011/0011r8%20partial%20bsContents.xml) | a Box Set Contents response without its ProgramLocationTable, which it requires | errors: `CG081-1` |
 | [0012r8 partial bsContents.xml](test-011/0012r8%20partial%20bsContents.xml) | a Box Set Contents response without its GroupInformationTable, so the programmes are members of a group that is not given | errors: `CG081-1`, `PI044` ×8 |
 | [0013r8 partial bsContents.xml](test-011/0013r8%20partial%20bsContents.xml) | a Box Set Contents response without its ProgramInformationTable, so the programmes of its events and on-demand programmes are not described (A177r8 clause 6.8.4.3) | errors: `CG081-1`, `PI101`, `BE012` ×2, `OD011` ×2 |
-| [0022r8 bsContents group with Title Synopsis Keyword and image.xml](test-011/0022r8%20bsContents%20group%20with%20Title%20Synopsis%20Keyword%20and%20image.xml) | test for dvb-i-tools #157 | no findings |
-| [0023r8 bsContents group with pagination.xml](test-011/0023r8%20bsContents%20group%20with%20pagination.xml) | test for dvb-i-tools #157 | no findings |
-| [0024r8 bsContents group with only a Title.xml](test-011/0024r8%20bsContents%20group%20with%20only%20a%20Title.xml) | test for dvb-i-tools #157 | no findings |
-| [0025r8 bsContents group with 20 Keywords.xml](test-011/0025r8%20bsContents%20group%20with%2020%20Keywords.xml) | test for dvb-i-tools #157 | no findings |
-| [0026r8 bsContents group with 21 Keywords.xml](test-011/0026r8%20bsContents%20group%20with%2021%20Keywords.xml) | test for dvb-i-tools #157 | errors: `BD093-13` |
-| [0027r8 bsContents group Title of 80 and 81 characters.xml](test-011/0027r8%20bsContents%20group%20Title%20of%2080%20and%2081%20characters.xml) | test for dvb-i-tools #157 | errors: `BD091-11` |
-| [0031r8 bsContents group attribute not in table 63.xml](test-011/0031r8%20bsContents%20group%20attribute%20not%20in%20table%2063.xml) | test for dvb-i-tools #157 | information: `GIB031-3` |
-| [0032r8 bsContents group GroupType value.xml](test-011/0032r8%20bsContents%20group%20GroupType%20value.xml) | test for dvb-i-tools #157 | errors: `GI022` |
-| [0033r8 bsContents group two Titles in a language.xml](test-011/0033r8%20bsContents%20group%20two%20Titles%20in%20a%20language.xml) | test for dvb-i-tools #157 | errors: `BD091-12` |
-| [0034r8 bsContents group short Synopsis.xml](test-011/0034r8%20bsContents%20group%20short%20Synopsis.xml) | test for dvb-i-tools #157 | errors: `BD092-14` |
-| [0035r8 bsContents group Template AIT.xml](test-011/0035r8%20bsContents%20group%20Template%20AIT.xml) | test for dvb-i-tools #157 | errors: `MC013` |
-| [0036r8 bsContents group two images.xml](test-011/0036r8%20bsContents%20group%20two%20images.xml) | test for dvb-i-tools #157 | errors: `MC023` |
-| [0037r8 bsContents group one pagination link.xml](test-011/0037r8%20bsContents%20group%20one%20pagination%20link.xml) | test for dvb-i-tools #157 | errors: `VP020` |
-| [0038r8 bsContents series MemberOf crid.xml](test-011/0038r8%20bsContents%20series%20MemberOf%20crid.xml) | test for dvb-i-tools #157 | errors: `GIB045` |
-| [0039r8 bsContents series MemberOf type.xml](test-011/0039r8%20bsContents%20series%20MemberOf%20type.xml) | test for dvb-i-tools #157 | errors: `GIB042` |
-| [0040r8 bsContents series MemberOf duplicate index.xml](test-011/0040r8%20bsContents%20series%20MemberOf%20duplicate%20index.xml) | test for dvb-i-tools #157 | errors: `GI043` |
-| [0041r8 bsContents series MemberOf index 0.xml](test-011/0041r8%20bsContents%20series%20MemberOf%20index%200.xml) | test for dvb-i-tools #157: a MemberOf@index of 0 is allowed (unsignedInt) | no findings |
-| [0042r8 bsContents group serviceIDRef not a TAG URI.xml](test-011/0042r8%20bsContents%20group%20serviceIDRef%20not%20a%20TAG%20URI.xml) | test for dvb-i-tools #157 | warnings: `GIB051` |
-| [0043r8 bsContents groups without BasicDescription.xml](test-011/0043r8%20bsContents%20groups%20without%20BasicDescription.xml) | test for dvb-i-tools #157 | errors: `CG003:3` ×3, `BD001` ×3 |
+| [0022r8 bsContents group with Title Synopsis Keyword and image.xml](test-011/0022r8%20bsContents%20group%20with%20Title%20Synopsis%20Keyword%20and%20image.xml) | the group of a Box Set Contents response (dvb-i-tools #157): a Title, medium Synopsis, Keywords and an image are accepted | no findings |
+| [0023r8 bsContents group with pagination.xml](test-011/0023r8%20bsContents%20group%20with%20pagination.xml) | the group of a Box Set Contents response (dvb-i-tools #157): a next and a last pagination link are accepted | no findings |
+| [0024r8 bsContents group with only a Title.xml](test-011/0024r8%20bsContents%20group%20with%20only%20a%20Title.xml) | the group of a Box Set Contents response (dvb-i-tools #157): a BasicDescription with only a Title is accepted | no findings |
+| [0025r8 bsContents group with 20 Keywords.xml](test-011/0025r8%20bsContents%20group%20with%2020%20Keywords.xml) | the group of a Box Set Contents response (dvb-i-tools #157): 20 Keywords in a language, the most permitted, are accepted | no findings |
+| [0026r8 bsContents group with 21 Keywords.xml](test-011/0026r8%20bsContents%20group%20with%2021%20Keywords.xml) | the group of a Box Set Contents response (dvb-i-tools #157): 21 Keywords in a language are more than the 20 permitted (A177r8 clause 6.10.5.6, table 46a) | errors: `BD093-13` |
+| [0027r8 bsContents group Title of 80 and 81 characters.xml](test-011/0027r8%20bsContents%20group%20Title%20of%2080%20and%2081%20characters.xml) | the group of a Box Set Contents response (dvb-i-tools #157): a Title of 80 characters is accepted, and one of 81 is too long (A177r8 clause 6.10.5.6, table 46a) | errors: `BD091-11` |
+| [0031r8 bsContents group attribute not in table 63.xml](test-011/0031r8%20bsContents%20group%20attribute%20not%20in%20table%2063.xml) | the group of a Box Set Contents response (dvb-i-tools #157): an attribute that table 63 does not have (@fragmentId) is reported as profiled out | information: `GIB031-3` |
+| [0032r8 bsContents group GroupType value.xml](test-011/0032r8%20bsContents%20group%20GroupType%20value.xml) | the group of a Box Set Contents response (dvb-i-tools #157): a GroupType@value that is not otherCollection (A177r8 clause 6.10.17) | errors: `GI022` |
+| [0033r8 bsContents group two Titles in a language.xml](test-011/0033r8%20bsContents%20group%20two%20Titles%20in%20a%20language.xml) | the group of a Box Set Contents response (dvb-i-tools #157): two main Titles in the same language (A177r8 clause 6.10.5.6, table 46a) | errors: `BD091-12` |
+| [0034r8 bsContents group short Synopsis.xml](test-011/0034r8%20bsContents%20group%20short%20Synopsis.xml) | the group of a Box Set Contents response (dvb-i-tools #157): a short Synopsis, where only medium is permitted (A177r8 clause 6.10.5.6, table 46a) | errors: `BD092-14` |
+| [0035r8 bsContents group Template AIT.xml](test-011/0035r8%20bsContents%20group%20Template%20AIT.xml) | the group of a Box Set Contents response (dvb-i-tools #157): a RelatedMaterial for a Template XML AIT, which is not permitted (A177r8 clause 6.10.5.6, table 46a) | errors: `MC013` |
+| [0036r8 bsContents group two images.xml](test-011/0036r8%20bsContents%20group%20two%20images.xml) | the group of a Box Set Contents response (dvb-i-tools #157): two promotional images, where one is permitted (A177r8 clause 6.10.5.6, table 46a) | errors: `MC023` |
+| [0037r8 bsContents group one pagination link.xml](test-011/0037r8%20bsContents%20group%20one%20pagination%20link.xml) | the group of a Box Set Contents response (dvb-i-tools #157): a single pagination link, where 0, 2 or 4 are permitted (A177r8 clause 6.9, table 40) | errors: `VP020` |
+| [0038r8 bsContents series MemberOf crid.xml](test-011/0038r8%20bsContents%20series%20MemberOf%20crid.xml) | a series group of a Box Set Contents response (dvb-i-tools #157): a MemberOf@crid that is not the CRID of the box set's group (A177r8 clause 6.10.17.2, table 63) | errors: `GIB045` |
+| [0039r8 bsContents series MemberOf type.xml](test-011/0039r8%20bsContents%20series%20MemberOf%20type.xml) | a series group of a Box Set Contents response (dvb-i-tools #157): a MemberOf@xsi:type that is not MemberOfType (A177r8 clause 6.10.17.2, table 63) | errors: `GIB042` |
+| [0040r8 bsContents series MemberOf duplicate index.xml](test-011/0040r8%20bsContents%20series%20MemberOf%20duplicate%20index.xml) | a series group of a Box Set Contents response (dvb-i-tools #157): the same MemberOf@index as another series group (A177r8 clause 6.10.17.2, table 63) | errors: `GI043` |
+| [0041r8 bsContents series MemberOf index 0.xml](test-011/0041r8%20bsContents%20series%20MemberOf%20index%200.xml) | a series group of a Box Set Contents response (dvb-i-tools #157): a MemberOf@index of 0 is accepted (unsignedInt) | no findings |
+| [0042r8 bsContents group serviceIDRef not a TAG URI.xml](test-011/0042r8%20bsContents%20group%20serviceIDRef%20not%20a%20TAG%20URI.xml) | the group of a Box Set Contents response (dvb-i-tools #157): a @serviceIDRef that is not a tag URI is a warning (A177r8 clause 5.2.2) | warnings: `GIB051` |
+| [0043r8 bsContents groups without BasicDescription.xml](test-011/0043r8%20bsContents%20groups%20without%20BasicDescription.xml) | groups of a Box Set Contents response without the BasicDescription they require (A177r8 clause 6.10.17.2, table 63, dvb-i-tools #157) | errors: `CG003:3` ×3, `BD001` ×3 |
 | [0044r8 bsContents programme not in the Contents group.xml](test-011/0044r8%20bsContents%20programme%20not%20in%20the%20Contents%20group.xml) | the first ProgramInformation is not a member of the Contents group (A177r8bis clause 6.8.4.3, dvb-i-tools #162) | errors: `GIC116` |
 | [0045r8 bsContents programme in no series group.xml](test-011/0045r8%20bsContents%20programme%20in%20no%20series%20group.xml) | series groups are used, but the first ProgramInformation is not a member of any of them (A177r8bis clause 6.8.4.3, dvb-i-tools #162) | errors: `GIC117` |
 | [0046r8 bsContents programme in two series groups.xml](test-011/0046r8%20bsContents%20programme%20in%20two%20series%20groups.xml) | the first ProgramInformation is a member of both series groups (A177r8bis clause 6.8.4.3, dvb-i-tools #162) | errors: `GIC118` |
@@ -985,8 +985,8 @@ Validator: content guide. Request type: `bsContents`. Tags: 11.
 | [0049r8 bsContents BroadcastEvent OtherIdentifier.xml](test-011/0049r8%20bsContents%20BroadcastEvent%20OtherIdentifier.xml) | dvb-i-tools #123: legitimate: CPSIndex in the InstanceDescription of a BroadcastEvent, which has the children of a ScheduleEvent (A177r8 table 65a) | no findings |
 | [0050r8 bsContents BroadcastEvent InstanceDescription.xml](test-011/0050r8%20bsContents%20BroadcastEvent%20InstanceDescription.xml) | legitimate: a BroadcastEvent has the InstanceDescription of a ScheduleEvent (A177r8 table 65a), with AVAttributes and the OtherIdentifier types of a ScheduleEvent (dvb-i-tools #187) | no findings |
 | [0051r8 bsContents BroadcastEvent OtherIdentifier type not permitted.xml](test-011/0051r8%20bsContents%20BroadcastEvent%20OtherIdentifier%20type%20not%20permitted.xml) | invalid: a @type of OtherIdentifier that a ScheduleEvent, and so a BroadcastEvent, does not permit (dvb-i-tools #187) | errors: `ID050` |
-| [0052r8 bsContents BroadcastEvent restart.xml](test-011/0052r8%20bsContents%20BroadcastEvent%20restart.xml) | legitimate: a BroadcastEvent has the InstanceDescription of a ScheduleEvent (A177r8 table 65a), with AVAttributes and the OtherIdentifier types of a ScheduleEvent (dvb-i-tools #187) | no findings |
-| [0053r8 bsContents BroadcastEvent restart link only.xml](test-011/0053r8%20bsContents%20BroadcastEvent%20restart%20link%20only.xml) | legitimate: a BroadcastEvent has the InstanceDescription of a ScheduleEvent (A177r8 table 65a), with AVAttributes and the OtherIdentifier types of a ScheduleEvent (dvb-i-tools #187) | errors: `ID063` |
+| [0052r8 bsContents BroadcastEvent restart.xml](test-011/0052r8%20bsContents%20BroadcastEvent%20restart.xml) | a restart Genre and RelatedMaterial together are accepted in the InstanceDescription of a BroadcastEvent (A177r8 clause 6.5.5.3, dvb-i-tools #187) | no findings |
+| [0053r8 bsContents BroadcastEvent restart link only.xml](test-011/0053r8%20bsContents%20BroadcastEvent%20restart%20link%20only.xml) | a restart RelatedMaterial without its Genre in the InstanceDescription of a BroadcastEvent (A177r8 clause 6.5.5.3, dvb-i-tools #187) | errors: `ID063` |
 | [0101r8 DRAFT bsContents duplicated programId.xml](test-011/0101r8%20DRAFT%20bsContents%20duplicated%20programId.xml) | DRAFT (dvb-i-tools #109): two ProgramInformation elements have the same @programId, which identifies one programme in the response (A177r8 clause 6.10.4, table 41). The programme whose @programId was replaced is then not in the ProgramInformationTable, so its OnDemandProgram refers to nothing (OD011) | errors: `PI012`, `OD011` |
 | [0102r8 DRAFT bsContents EpisodeOf an undefined group.xml](test-011/0102r8%20DRAFT%20bsContents%20EpisodeOf%20an%20undefined%20group.xml) | DRAFT (dvb-i-tools #109): EpisodeOf@crid identifies a group of the GroupInformationTable of the response (A177r8 clause 6.10.4, table 41) | errors: `PI032` |
 | [0103r8 DRAFT bsContents MemberOf of another type.xml](test-011/0103r8%20DRAFT%20bsContents%20MemberOf%20of%20another%20type.xml) | DRAFT (dvb-i-tools #109): MemberOf@xsi:type is always MemberOfType (A177r8 clause 6.10.4, table 41). The TV-Anytime schema already refuses EpisodeOfType here (CG003:3) | errors: `PI043`, `CG003:3` |
@@ -1047,8 +1047,8 @@ Validator: content guide. Request type: `MoreEpisodes`. Tags: 12.
 | [0040r6 ME two Schedules.xml](test-012/0040r6%20ME%20two%20Schedules.xml) | a More Episodes response whose episodes are broadcast on two services, each with its own Schedule | no findings |
 | [0041r8 ME ProgramInformation OtherIdentifier.xml](test-012/0041r8%20ME%20ProgramInformation%20OtherIdentifier.xml) | dvb-i-tools #123: invalid: OtherIdentifier shall not be present in a More Episodes response (A177r8 table 41) | errors: `PI022` |
 | [0042r8 ME BroadcastEvent InstanceDescription.xml](test-012/0042r8%20ME%20BroadcastEvent%20InstanceDescription.xml) | legitimate: a BroadcastEvent of a More Episodes response with an InstanceDescription (A177r8 table 65a, dvb-i-tools #187) | no findings |
-| [0043r8 ME BroadcastEvent restart.xml](test-012/0043r8%20ME%20BroadcastEvent%20restart.xml) | legitimate: a BroadcastEvent of a More Episodes response with an InstanceDescription (A177r8 table 65a, dvb-i-tools #187) | no findings |
-| [0044r8 ME BroadcastEvent restart genre only.xml](test-012/0044r8%20ME%20BroadcastEvent%20restart%20genre%20only.xml) | legitimate: a BroadcastEvent of a More Episodes response with an InstanceDescription (A177r8 table 65a, dvb-i-tools #187) | errors: `ID063` |
+| [0043r8 ME BroadcastEvent restart.xml](test-012/0043r8%20ME%20BroadcastEvent%20restart.xml) | a restart Genre and RelatedMaterial together are accepted in a BroadcastEvent of a More Episodes response (A177r8 clause 6.5.5.3, dvb-i-tools #187) | no findings |
+| [0044r8 ME BroadcastEvent restart genre only.xml](test-012/0044r8%20ME%20BroadcastEvent%20restart%20genre%20only.xml) | a restart Genre without its RelatedMaterial in a BroadcastEvent of a More Episodes response (A177r8 clause 6.5.5.3, dvb-i-tools #187) | errors: `ID063` |
 | [0045r8 ME results genre.xml](test-012/0045r8%20ME%20results%20genre.xml) | the More Episodes available genre of A177r8 clause 6.11.13, table 77 (.../GroupInformation/BasicDescription/Genre) has no place in the results GroupInformation of a More Episodes response, which has only pagination RelatedMaterial (table 47) | information: `BD070-10` |
 | [0046r8 ME not free.xml](test-012/0046r8%20ME%20not%20free.xml) | an OnDemandProgram with Free@value false: a programme that is not free is permitted (A177r8 clause 6.10.8.3, table 53): valid | no findings |
 | [0101r8 DRAFT ME group without GroupType.xml](test-012/0101r8%20DRAFT%20ME%20group%20without%20GroupType.xml) | DRAFT (dvb-i-tools #109): GroupType is mandatory in the GroupInformation of a More Episodes response (A177r8 clause 6.10.17.4, table 65). Both GIM014 (table 65) and GI014 (clause 6.10.17) report it | errors: `GIM014`, `GI014`, `CG003:3` |

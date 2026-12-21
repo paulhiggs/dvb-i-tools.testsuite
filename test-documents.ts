@@ -8,7 +8,7 @@
  * Validates each test document with the validator of its directory (TEST_GROUPS, in documents.ts), and compares the
  * findings with those it expects. Each test gives the document's description (dvb-i-tools #277).
  */
-import { test, describe } from "node:test"
+import { test, describe, type TestContext } from "node:test"
 
 import { readFileSync } from "fs"
 import { join } from "path"
@@ -38,6 +38,7 @@ import XmlAitCheck from "../lib/ait_check.mts"
 const ait_check = new XmlAitCheck({ useURLs: false, async: false, verbose: false })
 
 import { TESTSUITE, TEST_GROUPS, documentsOf, readExpectations, readDescription, type ErrorCardinality, type TestGroup } from "./documents.ts"
+import { OUT, testsIndex } from "./tests-index.ts"
 
 // the markets of the testsuite (dvb-i-tools #119), as well as those of markets.json. Their documents are in
 // test-016/<market id>/
@@ -207,3 +208,10 @@ function declare(groups: TestGroup[], depth: number) {
 	}
 }
 declare(TEST_GROUPS, 0)
+
+// the index is made from the documents, so a change to them needs it to be made again (dvb-i-tools #277). Git may check
+// it out with CRLF line endings
+test("TESTS.md is up to date", (t: TestContext) => {
+	const committed = readFileSync(OUT, { encoding: "utf8" }).replaceAll("\r\n", "\n")
+	t.assert.ok(committed == testsIndex().text, "testsuite/TESTS.md is not up to date with the test documents: run npm run tests-index")
+})

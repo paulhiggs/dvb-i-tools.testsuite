@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- dvb-i-tools.expect  "no errors" -->
-<!-- dvb-i-tools.description: legitimate: a BroadcastEvent has the InstanceDescription of a ScheduleEvent (A177r8 table 65a), with AVAttributes and the OtherIdentifier types of a ScheduleEvent (dvb-i-tools #187) -->
+<!-- dvb-i-tools.description: a restart Genre and RelatedMaterial together are accepted in the InstanceDescription of a BroadcastEvent (A177r8 clause 6.5.5.3, dvb-i-tools #187) -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">
