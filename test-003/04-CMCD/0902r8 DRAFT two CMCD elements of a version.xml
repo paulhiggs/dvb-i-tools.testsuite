@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109) -->
+<!-- dvb-i-tools.description: two CMCD elements with CMCDversion 1, where a single one is permitted for each version (A177r8 clause 5.5.18.6, table 32). The second also gives a second request mode report (CTA-5004 clause 2) -->
+<!-- dvb-i-tools.expect errors: [{"code":"CD001"},{"code":"CD011-27c"}] -->
+<ServiceList id="tag:dvb.org,2026:issue109" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>CMCD</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109-svc1</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>http://123.123.123.123/manifest.mpd</dt:URI>
+				</UriBasedLocation>
+				<CMCD CMCDversion="1">
+					<Report reportingMode="urn:dvb:metadata:cmcd:delivery:request" transmissionMode="urn:dvb:metadata:cmcd:delivery:queryArguments" enabledKeys="sid br"/>
+				</CMCD>
+				<CMCD CMCDversion="1">
+					<Report reportingMode="urn:dvb:metadata:cmcd:delivery:request" transmissionMode="urn:dvb:metadata:cmcd:delivery:queryArguments" enabledKeys="sid br"/>
+				</CMCD>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Issue 109</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

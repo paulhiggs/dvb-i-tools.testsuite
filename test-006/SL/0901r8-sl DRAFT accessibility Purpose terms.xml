@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109) -->
+<!-- dvb-i-tools.description: the Purpose of each kind of user interface access service is a leaf term of its own branch of the AccessibilityPurposeCS (A177r8 clauses 4.5.3.3 to 4.5.3.6, ETSI TS 102 822-3-1 clause A.22): valid -->
+<!-- dvb-i-tools.expect  "no errors" -->
+<ServiceList version="1" xml:lang="en" id="tag:dvb.org,2026:issue109" xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Issue 109</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109-svc1</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>http://123.123.123.123/manifest.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Issue 109</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<RelatedMaterial>
+			<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:1.1"/>
+			<tva:MediaLocator>
+				<tva:MediaUri contentType="application/vnd.dvb.ait+xml">https://example.com/app.aitx</tva:MediaUri>
+			</tva:MediaLocator>
+			<tva:AccessibilityAttributes>
+				<tva:MagnificationUIAttributes>
+					<tva:Purpose href="urn:tva:metadata:cs:AccessibilityPurposeCS:2023:1.1"/>
+					<tva:Purpose href="urn:tva:metadata:cs:AccessibilityPurposeCS:2023:1.4"/>
+				</tva:MagnificationUIAttributes>
+				<tva:HighContrastUIAttributes>
+					<tva:Purpose href="urn:tva:metadata:cs:AccessibilityPurposeCS:2023:2.1"/>
+				</tva:HighContrastUIAttributes>
+				<tva:ScreenReaderAttributes>
+					<tva:Purpose href="urn:tva:metadata:cs:AccessibilityPurposeCS:2023:3.1"/>
+				</tva:ScreenReaderAttributes>
+				<tva:ResponseToUserActionAttributes>
+					<tva:Purpose href="urn:tva:metadata:cs:AccessibilityPurposeCS:2023:4.1"/>
+					<tva:Purpose href="urn:tva:metadata:cs:AccessibilityPurposeCS:2023:4.3"/>
+				</tva:ResponseToUserActionAttributes>
+			</tva:AccessibilityAttributes>
+		</RelatedMaterial>
+	</Service>
+</ServiceList>

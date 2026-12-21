@@ -5,7 +5,6 @@
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
 	<Name>16-9 service logos</Name>
 	<ProviderName>Regression Test</ProviderName>
-	<!-- dvb-i-tools.expect "no errors" -->
 	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:market-it-0008-svc1</UniqueIdentifier>

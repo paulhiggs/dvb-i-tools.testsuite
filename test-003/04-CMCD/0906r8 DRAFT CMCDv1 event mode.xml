@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DRAFT (dvb-i-tools #109) -->
+<!-- dvb-i-tools.description: an event mode Report in CMCD version 1, which only has request mode (CTA-5004 clause 2). Its 'sid' key is then not allowed for the mode either (CTA-5004 table 1), and 'e' and 'ts' are missing -->
+<!-- dvb-i-tools.expect errors: [{"code":"CD011-12"},{"code":"CD011-25b-01"},{"code":"CD011-25b-21"},{"code":"CD011-25b-22"}] -->
+<ServiceList id="tag:dvb.org,2026:issue109" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>CMCD</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109-svc1</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>http://123.123.123.123/manifest.mpd</dt:URI>
+				</UriBasedLocation>
+				<CMCD CMCDversion="1">
+					<Report reportingMode="urn:dvb:metadata:cmcd:delivery:event" transmissionMode="urn:dvb:metadata:cmcd:delivery:body" enabledKeys="sid" eventURL="https://example.com/cmcd"/>
+				</CMCD>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Issue 109</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

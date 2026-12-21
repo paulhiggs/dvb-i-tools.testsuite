@@ -8,7 +8,6 @@
 
 	<LCNTableList>
 		<LCNTable version="101">
-			<!-- dvb-i-tools.expect "no errors" -->
 			<LCN channelNumber="10" serviceRef="tag:dvb.org,2026:market-0001-svc1"/>
 			<LCN channelNumber="99" serviceRef="tag:dvb.org,2026:market-0001-svc1"/>
 			<LCNRange start="10" end="99"/>

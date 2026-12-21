@@ -37,7 +37,7 @@ const slr_check = new ServiceListRegistryCheck({ useURLs: false, async: false, v
 import XmlAitCheck from "../lib/ait_check.mts"
 const ait_check = new XmlAitCheck({ useURLs: false, async: false, verbose: false })
 
-import { TESTSUITE, TEST_GROUPS, documentsOf, readExpectations, readDescription, type ErrorCardinality, type TestGroup } from "./documents.ts"
+import { TESTSUITE, TEST_GROUPS, documentsOf, readExpectations, checkExpectationComments, readDescription, type ErrorCardinality, type TestGroup } from "./documents.ts"
 import { OUT, testsIndex } from "./tests-index.ts"
 
 // the markets of the testsuite (dvb-i-tools #119), as well as those of markets.json. Their documents are in
@@ -152,6 +152,8 @@ function testIt(parentTest: test.TestContext, group: TestGroup, skip: boolean = 
 					const description = readDescription(path)
 					if (description) t.diagnostic(description)
 					else t.assert.fail(`src: ${join(dir, file)} has no description (dvb-i-tools #277)`)
+					const problem = checkExpectationComments(path)
+					if (problem) t.assert.fail(`src: ${join(dir, file)} ${problem}`)
 
 					configureFetchPolicy({ retrieveReferencedResources: !!group.network })
 					let testResult: test_result
