@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): @regionID identifies the region within a service list, so it is unique (A177r8 clause 5.6.2.1, table 38). Before A177r4 a region needs no selectable leaf. The schema also refuses the duplicate, so AR021 is only reported with an XSD error. The first two regions are legitimate -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): @regionID identifies the region within a service list, so it is unique (A177r8 clause 5.6.2.1, table 38). Before A177r4 a region needs no selectable leaf. The schema also refuses the duplicate, so AR021 is only reported with an XSD error. The first two regions are legitimate -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2022" xmlns:tva="urn:tva:metadata:2019" version="1" xml:lang="en">
 	<Name>Issue 109 service list</Name>
 	<ProviderName>Regression Test</ProviderName>

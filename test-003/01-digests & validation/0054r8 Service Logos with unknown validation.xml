@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: @verificationPolicy on service images names a signature policy that the list does not define (A177r8 clause 7.6.2.1, and SignaturePolicies in tables 9 and 14). Its service has no ServiceInstance, which is also reported (SL165) -->
 <ServiceList  id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en" xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" 
 		xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>

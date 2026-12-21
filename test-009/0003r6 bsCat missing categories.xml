@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a parent category group of A177r6 whose @numOfItems (15) is not the number of categories in the response (0) -->
 <!-- dvb-i-tools.expect errors: [{"code": "GI113"}] -->
 <TVAMain xmlns="urn:tva:metadata:2024" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
 	<ProgramDescription>

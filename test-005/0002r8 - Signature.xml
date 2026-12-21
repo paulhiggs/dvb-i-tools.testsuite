@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a registry response with a signature policy that has a SubjectConstraint, referred to by the image of a service list offering (A177r8 clause 7.6.2): valid -->
 <!-- dvb-i-tools.expect  "no errors" -->
 <slr:ServiceListEntryPoints xml:lang="en" 
 		xmlns:slr="urn:dvb:metadata:servicelistdiscovery:2026" 

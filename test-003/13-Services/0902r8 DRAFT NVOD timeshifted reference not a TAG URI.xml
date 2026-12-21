@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): NVOD@reference is the unique identifier of the reference service, a TAG URI of ASCII characters (A177r8 clause 5.5.26, table 37c) -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): NVOD@reference is the unique identifier of the reference service, a TAG URI of ASCII characters (A177r8 clause 5.5.26, table 37c) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>Issue 109 service list</Name>

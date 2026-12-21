@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a TVAMain@xml:lang with a region subtag (en-UK), where only the primary language subtag should be given (A184 clause 4.14), which is a warning -->
 <!-- dvb-i-tools.expect warnings:[{"code":"CG005-2-100b"}] -->
 <TVAMain xmlns="urn:tva:metadata:2027" 
 		xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 

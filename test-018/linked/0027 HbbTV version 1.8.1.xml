@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- HbbTV version 1.8.1 (TS 102 796 v1.8.1): the latest version (boundary) -->
+<!-- dvb-i-tools.description: HbbTV version 1.8.1 (TS 102 796 v1.8.1): the latest version (boundary) -->
 <!-- dvb-i-tools.expect "no errors" -->
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2009">
 	<mhp:ApplicationDiscovery DomainName="example.com">

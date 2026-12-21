@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): the TargetCountry of DVBTDeliveryParameters and DVBCDeliveryParameters is an ISO 3166 country (A177r8 clause 5.5.18.1, table 27; clause 5.5.18.3, table 29), and a NetworkID of a DVB-C instance is not given twice -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): the TargetCountry of DVBTDeliveryParameters and DVBCDeliveryParameters is an ISO 3166 country (A177r8 clause 5.5.18.1, table 27; clause 5.5.18.3, table 29), and a NetworkID of a DVB-C instance is not given twice -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>Issue 109 service list</Name>

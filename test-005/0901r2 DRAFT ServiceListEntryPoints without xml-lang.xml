@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- dvb-i-tools.expect  "no errors" -->
-<!-- DRAFT (dvb-i-tools #109): ServiceListEntryPoints@xml:lang gives the default language of the text in the registry response, and is required (A177r8 clause 5.4.2). Before A177r3 this is not checked, so nothing is reported -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): ServiceListEntryPoints@xml:lang gives the default language of the text in the registry response, and is required (A177r8 clause 5.4.2). Before A177r3 this is not checked, so nothing is reported -->
 <ServiceListEntryPoints xmlns="urn:dvb:metadata:servicelistdiscovery:2021" xmlns:dvbisd="urn:dvb:metadata:servicediscovery:2021" xmlns:mpeg7="urn:tva:mpeg7:2008">
 	<ServiceListRegistryEntity regulatorFlag="false">
 		<Name>Regression Test</Name>

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: TargetCountry in DVBCDeliveryParameters is deprecated since A177r6 (A177r8 clause 5.5.18.3, table 29) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2025"  id="tag:dvb.org,2026:A177r7" version="1" xml:lang="en">
 	<Name>DVB-C Service Instance</Name>
 	<ProviderName>Regression Test</ProviderName>

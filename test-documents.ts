@@ -5,11 +5,13 @@
  *  Copyright (c) 2026, Paul Higgs
  *  BSD-2-Clause license, see LICENSE.txt file
  *
+ * Validates each test document with the validator of its directory (TEST_GROUPS, in documents.ts), and compares the
+ * findings with those it expects. Each test gives the document's description (dvb-i-tools #277).
  */
 import { test, describe } from "node:test"
 
-import { readFileSync, readdirSync, existsSync } from "fs"
-import { join, extname } from "path"
+import { readFileSync } from "fs"
+import { join } from "path"
 
 import fetchS from "sync-fetch"
 
@@ -17,8 +19,6 @@ import { xmlRegisterFsInputProviders } from "libxml2-wasm/lib/nodejs.mjs"
 xmlRegisterFsInputProviders()
 
 import { HasProperty } from "../lib/utils.mts"
-
-const __dirname = import.meta.dirname
 
 import ErrorList from "../lib/error_list.mts"
 
@@ -37,23 +37,20 @@ const slr_check = new ServiceListRegistryCheck({ useURLs: false, async: false, v
 import XmlAitCheck from "../lib/ait_check.mts"
 const ait_check = new XmlAitCheck({ useURLs: false, async: false, verbose: false })
 
+import { TESTSUITE, TEST_GROUPS, documentsOf, readExpectations, readDescription, type ErrorCardinality, type TestGroup } from "./documents.ts"
+
 // the markets of the testsuite (dvb-i-tools #119), as well as those of markets.json. Their documents are in
 // test-016/<market id>/
 import { addMarkets, parseMarkets } from "../lib/markets.mts"
 import { configureFetchPolicy } from "../lib/safe_fetch.mts"
-const testMarkets = join(__dirname, "res", "markets-test.json")
+const testMarkets = join(TESTSUITE, "res", "markets-test.json")
 addMarkets(parseMarkets(readFileSync(testMarkets, { encoding: "utf8" }), testMarkets))
 
 const PASS = "pass",
 	FAIL = "fail",
 	UNTESTED = "untested"
-const ENONET = 0x60
 
-type error_cardinality = {
-	code: string
-	count?: number
-}
-function matches(expect_list: error_cardinality[] | undefined, actual_list: error_cardinality[] | undefined, category: string): string[] {
+function matches(expect_list: ErrorCardinality[] | undefined, actual_list: ErrorCardinality[] | undefined, category: string): string[] {
 	const rc: string[] = []
 	if (!expect_list && !actual_list) return rc
 	expect_list?.forEach((item) => {
@@ -67,76 +64,22 @@ function matches(expect_list: error_cardinality[] | undefined, actual_list: erro
 	return rc
 }
 
-function collectCodes(type: string, source: string, result: error_cardinality[] | undefined) {
-	if (source.indexOf(type) == -1) return
-	if (!result) result = []
-	const srch = new RegExp(`(?<type>(${type})):(?<codes>.*)`)
-	const codes = source.match(srch)
-	if (codes?.groups && codes.groups.type == type) {
-		const codes_array = codes.groups.codes.match(/\[.*?\]/)
-		const expect_data = codes_array ? JSON.parse(codes_array[0]) : null
-		expect_data?.forEach((code_count: { code: string; count?: number }) => {
-			const found = result.find((c) => c.code == code_count.code)
-			if (found) found.count! += code_count.count || 1
-			else result.push({ code: code_count.code, count: code_count.count || 1 })
-		})
-	}
-}
-
 function checkResults(errs: ErrorList, testFilename: string): string {
-	let test_status = UNTESTED
+	const expectedResults = readExpectations(testFilename)
+	if (!expectedResults) return UNTESTED
 
-	let expectedResults: {
-		fatals?: error_cardinality[]
-		errors?: error_cardinality[]
-		warnings?: error_cardinality[]
-		debugs?: error_cardinality[]
-		informationals?: error_cardinality[]
-		suppressed?: error_cardinality[]
-	} | null = null
-	const expectFilename = testFilename.lastIndexOf(".xml") != -1 ? testFilename.substring(0, testFilename.lastIndexOf(".xml")) + ".expect.json" : null
-	if (expectFilename) {
-		let expectData = null
-		try {
-			expectData = readFileSync(expectFilename, { encoding: "utf8", flag: "r" })
-		} catch {
-			// there is no .expect.json file: the expectations are in the document
-		}
-		if (expectData) expectedResults = JSON.parse(expectData)
-	}
-	if (!expectedResults) {
-		// look in the test file for XML comments with the expected results,
-		// i.e. <!-- dvb-i-tools.expect warnings:[{"code":"BD014-50-4-100b"}], errors:[] -->
-		const testData = readFileSync(testFilename, { encoding: "utf8", flag: "r" }).replace(/(\r\n|\n|\r)/gm, "")
-		const found = testData.match(/<!-- dvb-i-tools\.expect(.*?)-->/g)
-		if (found) {
-			expectedResults = { fatals: [], errors: [], warnings: [], debugs: [], informationals: [], suppressed: [] }
-			found?.forEach((item) => {
-				collectCodes("fatals", item, expectedResults!.fatals)
-				collectCodes("errors", item, expectedResults!.errors)
-				collectCodes("warnings", item, expectedResults!.warnings)
-				collectCodes("debugs", item, expectedResults!.debugs)
-				collectCodes("informationals", item, expectedResults!.informationals)
-				collectCodes("suppressed", item, expectedResults!.suppressed)
-			})
-		}
-	}
-	if (expectedResults) {
-		const issues = matches(expectedResults.fatals, errs.fatals, "fatal")
-			.concat(matches(expectedResults.errors, errs.errors, "error"))
-			.concat(matches(expectedResults.warnings, errs.warnings, "warning"))
-			.concat(matches(expectedResults.debugs, errs.debugs, "debug"))
-			.concat(matches(expectedResults.informationals, errs.informationals, "informational"))
-			.concat(matches(expectedResults.suppressed, errs.suppressed, "suppressed"))
-		test_status = issues.length == 0 ? PASS : FAIL
-		if (test_status == FAIL) {
-			delete errs.markupXML
-			console.log(`test ${testFilename} failed`)
-			console.dir(errs, { depth: null })
-		}
-	}
+	const issues = matches(expectedResults.fatals, errs.fatals, "fatal")
+		.concat(matches(expectedResults.errors, errs.errors, "error"))
+		.concat(matches(expectedResults.warnings, errs.warnings, "warning"))
+		.concat(matches(expectedResults.debugs, errs.debugs, "debug"))
+		.concat(matches(expectedResults.informationals, errs.informationals, "informational"))
+		.concat(matches(expectedResults.suppressed, errs.suppressed, "suppressed"))
+	if (issues.length == 0) return PASS
 
-	return test_status
+	delete errs.markupXML
+	console.log(`test ${testFilename} failed`)
+	console.dir(errs, { depth: null })
+	return FAIL
 }
 
 type test_result = {
@@ -144,255 +87,123 @@ type test_result = {
 	errs: ErrorList
 }
 
-//all test invocation functions need the same prototype - CG tests have extra argument
-//eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function validateSL(testFilename: string, type: string | null = null): Promise<test_result> {
+/**
+ * validate a document with the validator of its group
+ *
+ * @param {TestGroup} group         the test whose directory the document is in
+ * @param {string}    testFilename  the path of the document
+ * @returns {Promise<test_result>}  the findings, and how they compare with those expected
+ */
+async function validate(group: TestGroup, testFilename: string): Promise<test_result> {
 	const errs = new ErrorList()
-	await sl_check.doValidateServiceList(readFileSync(testFilename, { encoding: "utf8", flag: "r" }), errs, { report_schema_version: false })
-	return {
-		result: checkResults(errs, testFilename),
-		errs: errs,
-	}
-}
-
-//all test invocation functions need the same prototype - CG tests have extra argument
-//eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function validateSL_Germany(testFilename: string, type: string | null = null): Promise<test_result> {
-	const errs = new ErrorList()
-	await sl_check.doValidateServiceList(readFileSync(testFilename, { encoding: "utf8", flag: "r" }), errs, { report_schema_version: false, market: "DE" })
-	return {
-		result: checkResults(errs, testFilename),
-		errs: errs,
-	}
-}
-
-// validates service lists for a market
-// (with checkImages, the images are checked too, as the server does: the documents of the market have only inline images)
-const validateSL_Market =
-	(market: string, checkImages: boolean = false) =>
-	//eslint-disable-next-line @typescript-eslint/no-unused-vars
-	async (testFilename: string, type: string | null = null): Promise<test_result> => {
-		const errs = new ErrorList()
-		if (checkImages) configureFetchPolicy({ checkImages: true })
-		try {
-			await sl_check.doValidateServiceList(readFileSync(testFilename, { encoding: "utf8", flag: "r" }), errs, { report_schema_version: false, market })
-		} finally {
-			if (checkImages) configureFetchPolicy({ checkImages: false })
+	const text = readFileSync(testFilename, { encoding: "utf8", flag: "r" })
+	// the market's options are only given to a market's documents
+	const options = { report_schema_version: false, ...(group.market ? { market: group.market } : {}) }
+	// with checkImages, the images are checked too, as the server does: the documents of the market have only inline images
+	if (group.checkImages) configureFetchPolicy({ checkImages: true })
+	try {
+		switch (group.validator) {
+			case "SL":
+				await sl_check.doValidateServiceList(text, errs, options)
+				break
+			case "SLR":
+				await slr_check.doValidateServiceListRegistry(text, errs, options)
+				break
+			case "PL":
+				await pl_check.doValidatePlaylist(text, errs, options)
+				break
+			case "CG":
+				if (group.arg) await cg_check.doValidateContentGuide(text, group.arg, errs, options)
+				break
+			case "AIT":
+				// the role of the XML AIT: linked, deeplink or template
+				await ait_check.doValidateXmlAit(text, group.arg, errs, options)
+				break
 		}
-		return {
-			result: checkResults(errs, testFilename),
-			errs: errs,
-		}
+	} finally {
+		if (group.checkImages) configureFetchPolicy({ checkImages: false })
 	}
-
-//all test invocation functions need the same prototype - CG tests have extra argument
-//eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function validateSLR(testFilename: string, type: string | null = null): Promise<test_result> {
-	const errs = new ErrorList()
-	await slr_check.doValidateServiceListRegistry(readFileSync(testFilename, { encoding: "utf8", flag: "r" }), errs, { report_schema_version: false })
-	return {
-		result: checkResults(errs, testFilename),
-		errs: errs,
-	}
+	return { result: checkResults(errs, testFilename), errs }
 }
 
-//all test invocation functions need the same prototype - CG tests have extra argument
-//eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function validateSLR_Germany(testFilename: string, type: string | null = null): Promise<test_result> {
-	const errs = new ErrorList()
-	await slr_check.doValidateServiceListRegistry(readFileSync(testFilename, { encoding: "utf8", flag: "r" }), errs, { report_schema_version: false, market: "DE" })
-	return {
-		result: checkResults(errs, testFilename),
-		errs: errs,
-	}
-}
-
-//all test invocation functions need the same prototype - CG tests have extra argument
-//eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function validatePL(testFilename: string, type: string | null = null): Promise<test_result> {
-	const errs = new ErrorList()
-	await pl_check.doValidatePlaylist(readFileSync(testFilename, { encoding: "utf8", flag: "r" }), errs, { report_schema_version: false })
-	return {
-		result: checkResults(errs, testFilename),
-		errs: errs,
-	}
-}
-
-async function validateCG(testFilename: string, type: string | null = null): Promise<test_result> {
-	const errs = new ErrorList()
-	if (type) await cg_check.doValidateContentGuide(readFileSync(testFilename, { encoding: "utf8", flag: "r" }), type, errs, { report_schema_version: false })
-	return {
-		result: checkResults(errs, testFilename),
-		errs: errs,
-	}
-}
-
-// the role of the XML AIT (linked, deeplink or template) is the extra argument
-async function validateAIT(testFilename: string, role: string | null = null): Promise<test_result> {
-	const errs = new ErrorList()
-	await ait_check.doValidateXmlAit(readFileSync(testFilename, { encoding: "utf8", flag: "r" }), role ?? undefined, errs, { report_schema_version: false })
-	return {
-		result: checkResults(errs, testFilename),
-		errs: errs,
-	}
-}
-
-type test_function = (testFilename: string, type: string | null) => Promise<test_result>
-
-// the documents' references to images, XML AITs and other resources are not retrieved: their URLs are made up, and are not
-// what the documents test (dvb-i-tools #123). Only the network tests (test-003-net) retrieve them
-function testIt(
-	parentTest: test.TestContext,
-	directories: string[],
-	testFn: test_function,
-	arg: string | null = null,
-	skipReason: number | null | boolean = false,
-	network = false
-) {
-	if (!testFn) return
-
-	if (directories.length == 0) {
-		parentTest.todo()
-		return
-	}
-
-	directories.forEach((dir) => {
+/**
+ * declare a test of each document of a group's directories
+ *
+ * @param {test.TestContext} parentTest  the test of the group
+ * @param {TestGroup}        group       the directories and their validator
+ * @param {boolean}          skip        the network is needed and not available
+ */
+function testIt(parentTest: test.TestContext, group: TestGroup, skip: boolean = false) {
+	group.directories.forEach((dir) => {
 		parentTest.test(dir, (t) => {
-			const actualDir = join(__dirname, dir)
-
-			if (!existsSync(actualDir)) {
-				t.skip(`directory ${actualDir} does not exist`)
+			const files = documentsOf(dir)
+			if (files.length == 0) {
+				t.skip(`directory ${join(TESTSUITE, dir)} does not exist`)
 				return
 			}
-			const files = readdirSync(actualDir, { recursive: true }) as string[]
 			files.forEach((file) => {
-				if (extname(file) == ".xml")
-					test(`${file}`, async (t) => {
-						if (skipReason == ENONET) t.skip(`skipped: network not available!`)
-						else {
-							configureFetchPolicy({ retrieveReferencedResources: network })
-							let testResult: test_result
-							try {
-								testResult = await testFn(join(actualDir, file), arg)
-							} finally {
-								configureFetchPolicy({ retrieveReferencedResources: true })
-							}
-							if (testResult.result == UNTESTED) t.todo(`todo: no expectation! ${testResult.errs.compactSummary()}`)
-							else t.assert.equal(testResult.result, PASS, `src: ${join(dir, file)} ~~ ${testResult.errs.compactSummary()}`)
-						}
-					})
+				test(`${file}`, async (t) => {
+					if (skip) {
+						t.skip(`skipped: network not available!`)
+						return
+					}
+					const path = join(TESTSUITE, dir, file)
+					const description = readDescription(path)
+					if (description) t.diagnostic(description)
+					else t.assert.fail(`src: ${join(dir, file)} has no description (dvb-i-tools #277)`)
+
+					configureFetchPolicy({ retrieveReferencedResources: !!group.network })
+					let testResult: test_result
+					try {
+						testResult = await validate(group, path)
+					} finally {
+						configureFetchPolicy({ retrieveReferencedResources: true })
+					}
+					if (testResult.result == UNTESTED) t.todo(`todo: no expectation! ${testResult.errs.compactSummary()}`)
+					else t.assert.equal(testResult.result, PASS, `src: ${join(dir, file)}${description ? ` (${description})` : ""} ~~ ${testResult.errs.compactSummary()}`)
+				})
 			})
 		})
 	})
 }
 
-function testItWtihNetwork(checkpoint: string, parentTest: test.TestContext, directories: string[], testFn: test_function, arg: string | null = null) {
-	if (!testFn) return
-
-	if (directories.length == 0) {
-		parentTest.todo()
-		return
-	}
-
-	let resp = null
+/**
+ * whether the network is available for a group that retrieves resources
+ *
+ * @param {string} checkpoint  a URL that the group's documents depend on
+ * @returns {boolean} true when it can be retrieved
+ */
+function networkAvailable(checkpoint: string): boolean {
 	try {
-		resp = fetchS(checkpoint, { timeout: 1000 })
+		return fetchS(checkpoint, { timeout: 1000 }).ok
 	} catch {
-		// the checkpoint is not reachable: ENONET skips the tests that need the network
+		// the checkpoint is not reachable: the tests that need the network are skipped
+		return false
 	}
-	testIt(parentTest, directories, testFn, arg, resp?.ok ? null : ENONET, true)
 }
 
-// {tags: ['']} - see   https://nodejs.org/api/test.html#test-tags and https://nodejs.org/api/cli.html#--experimental-test-tag-filterexpr
-
-describe("DVB-I Tools", () => {
-	test("Service Lists", { tags: ["2", "3", "6", "16"] }, (t) => {
-		testIt(t, ["test-002/", "test-003/", "test-006/SL/", "test-016/global/"], validateSL)
-	})
-
-	test("DVB-I Tools with network", (t) => {
-		t.test("Service Lists with Network", { tags: ["3"] }, (tn) => {
-			testItWtihNetwork("https://raw.githubusercontent.com/paulhiggs/dvb-i-tools.testsuite/refs/heads/main/res/DVB-logo-blue_1.png", tn, ["test-003-net/"], validateSL)
-		})
-	})
-
-	test("Service Lists (German market)", { tags: ["16"] }, (t) => {
-		testIt(t, ["test-016/DE/"], validateSL_Germany)
-	})
-
-	test("Service Lists (Italian market)", { tags: ["16"] }, (t) => {
-		testIt(t, ["test-016/IT/"], validateSL_Market("IT", true))
-	})
-
-	test("Service Lists (New Zealand market)", { tags: ["16"] }, (t) => {
-		testIt(t, ["test-016/NZ/"], validateSL_Market("NZ"))
-	})
-
-	test("Service Lists (test market)", { tags: ["16"] }, (t) => {
-		testIt(t, ["test-016/TEST/"], validateSL_Market("TEST"))
-	})
-
-	test("Service Lists (test market for images)", { tags: ["16"] }, (t) => {
-		testIt(t, ["test-016/TEST-IMG/"], validateSL_Market("TEST-IMG", true))
-	})
-
-	test("Service List Registry Responses", { tags: ["6", "17"] }, (t) => {
-		testIt(t, ["test-005/", "test-006/SLR/", "test-017/global/"], validateSLR)
-	})
-
-	test("Service List Registry (German market)", { tags: ["17"] }, (t) => {
-		testIt(t, ["test-017/DE/"], validateSLR_Germany)
-	})
-
-	test("Playists", { tags: ["7"] }, (t) => {
-		testIt(t, ["test-007/"], validatePL)
-	})
-
-	describe("XML AIT", () => {
-		test("Linked applications", { tags: ["18"] }, (t) => {
-			testIt(t, ["test-018/linked/"], validateAIT, "linked")
-		})
-		test("Content deep links", { tags: ["18"] }, (t) => {
-			testIt(t, ["test-018/deeplink/"], validateAIT, "deeplink")
-		})
-		test("Templates", { tags: ["18"] }, (t) => {
-			testIt(t, ["test-018/template/"], validateAIT, "template")
-		})
-	})
-
-	describe("Content Guide Metadata", () => {
-		test("Schedule Time", { tags: ["14"] }, (t) => {
-			testIt(t, ["test-014/"], validateCG, "Time")
-		})
-
-		test("Schedule Now/Next", { tags: ["8"] }, (t) => {
-			testIt(t, ["test-008/"], validateCG, "NowNext")
-		})
-
-		test("Schedule Now/Next Window", { tags: ["13"] }, (t) => {
-			testIt(t, ["test-013/"], validateCG, "Window")
-		})
-
-		test("Program Info", { tags: ["4"] }, (t) => {
-			testIt(t, ["test-004/"], validateCG, "ProgInfo")
-		})
-
-		describe("Boxsets", () => {
-			test("Categories", { tags: ["9"] }, (t) => {
-				testIt(t, ["test-009/"], validateCG, "bsCategories")
-			})
-
-			test("Lists", { tags: ["10"] }, (t) => {
-				testIt(t, ["test-010/"], validateCG, "bsLists")
-			})
-
-			test("Contents", { tags: ["11"] }, (t) => {
-				testIt(t, ["test-011/", "test-015/bsContents/"], validateCG, "bsContents")
-			})
-		})
-
-		test("More Episodes", { tags: ["12"] }, (t) => {
-			testIt(t, ["test-012/"], validateCG, "MoreEpisodes")
-		})
-	})
-})
+/**
+ * declare the tests of the groups, and the describe() blocks they are in, in the order of TEST_GROUPS
+ *
+ * @param {TestGroup[]} groups  the groups inside the current block
+ * @param {number}      depth   the number of blocks the current one is inside
+ */
+function declare(groups: TestGroup[], depth: number) {
+	const blocks = new Set<string>()
+	for (const group of groups) {
+		if (group.path.length == depth)
+			// {tags: ['']} - see https://nodejs.org/api/test.html#test-tags and https://nodejs.org/api/cli.html#--experimental-test-tag-filterexpr
+			test(group.name, { tags: group.tags }, (t) => testIt(t, group, group.network ? !networkAvailable(group.network) : false))
+		else if (!blocks.has(group.path[depth])) {
+			const block = group.path[depth]
+			blocks.add(block)
+			describe(block, () =>
+				declare(
+					groups.filter((g) => g.path.length > depth && g.path[depth] == block),
+					depth + 1
+				)
+			)
+		}
+	}
+}
+declare(TEST_GROUPS, 0)

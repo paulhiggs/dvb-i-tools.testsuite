@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): GroupType is mandatory in the GroupInformation of a More Episodes response (A177r8 clause 6.10.17.4, table 65). Both GIM014 (table 65) and GI014 (clause 6.10.17) report it -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): GroupType is mandatory in the GroupInformation of a More Episodes response (A177r8 clause 6.10.17.4, table 65). Both GIM014 (table 65) and GI014 (clause 6.10.17) report it -->
 <!-- dvb-i-tools.expect  "no errors" -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008"
 		xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 

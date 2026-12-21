@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): the Coding of AudioAttributes is a leaf term of an audio codec CS, the MixType is from the AudioPresentationCS, the AudioLanguage is declared in the LanguageList and its @purpose is main (A177r8 clause 6.10.10, table 56; clause 5.5.1, table 14; clause 6.11.3, table 67). The first AudioAttributes is legitimate -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): the Coding of AudioAttributes is a leaf term of an audio codec CS, the MixType is from the AudioPresentationCS, the AudioLanguage is declared in the LanguageList and its @purpose is main (A177r8 clause 6.10.10, table 56; clause 5.5.1, table 14; clause 6.11.3, table 67). The first AudioAttributes is legitimate -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>Issue 109 service list</Name>

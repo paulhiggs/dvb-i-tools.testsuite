@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): the Coding and Colorimetry of VideoAttributes are from their classification schemes, and a service instance has one video conformance point, given once (A177r8 clause 5.5.5, table 18; clause 5.5.24, table 37a). The first VideoAttributes and VideoConformancePoint are legitimate -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): the Coding and Colorimetry of VideoAttributes are from their classification schemes, and a service instance has one video conformance point, given once (A177r8 clause 5.5.5, table 18; clause 5.5.24, table 37a). The first VideoAttributes and VideoConformancePoint are legitimate -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>Issue 109 service list</Name>

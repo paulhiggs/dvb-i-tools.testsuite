@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: A177r8: a service banner whose only image has the non-standard type image/jpg (A177r8 clause 5.2.6.4). Its service has no ServiceInstance, which is also reported (SL165) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026"  xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>No standard image type</Name>

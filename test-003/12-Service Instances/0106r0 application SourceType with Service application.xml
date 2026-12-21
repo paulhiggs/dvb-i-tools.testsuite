@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: the application SourceType, with the application signalled in the Service, is accepted -->
 <!-- dvb-i-tools.expect  "no errors" -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2019" xmlns:tva="urn:tva:metadata:2019" version="1">
 	<Name>Application Service Instance</Name>

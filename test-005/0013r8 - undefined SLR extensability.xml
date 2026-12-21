@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: an Extension of a registry response whose xsi:type is not defined by any schema, which the schema refuses, and whose @extensionName is not known -->
 <ServiceListEntryPoints xml:lang="en" 
 		xmlns="urn:dvb:metadata:servicelistdiscovery:2026" 
 		xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" 

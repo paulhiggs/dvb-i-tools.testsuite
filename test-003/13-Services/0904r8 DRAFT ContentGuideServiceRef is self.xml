@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): ContentGuideServiceRef is the identifier used in content guide queries instead of the unique ID, so it is not the service's own unique ID (A177r8 clause 5.5.2, table 15). The first service is legitimate -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): ContentGuideServiceRef is the identifier used in content guide queries instead of the unique ID, so it is not the service's own unique ID (A177r8 clause 5.5.2, table 15). The first service is legitimate -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>Issue 109 service list</Name>

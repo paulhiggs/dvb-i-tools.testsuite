@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: the application SourceType, with a RelatedMaterial that is a logo and not an application (A177r8 clause 5.5.4, table 17) -->
 <!-- dvb-i-tools.expect errors: [{"code":"SI157a"},{"code":"SI157b"}] -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2019" xmlns:tva="urn:tva:metadata:2019" version="1">
 	<Name>Application Service Instance</Name>

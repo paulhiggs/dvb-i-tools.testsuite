@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a DVBTDelivery whose deprecated @originalNetworkID is not one of its OriginalNetworkID elements, which is a warning as well as the deprecation -->
 <slr:ServiceListEntryPoints xml:lang="en"
 		xmlns:slr="urn:dvb:metadata:servicelistdiscovery:2026"
 		xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026"

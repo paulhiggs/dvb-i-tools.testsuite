@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- no namespace -->
+<!-- dvb-i-tools.description: no namespace -->
 <!-- dvb-i-tools.expect errors: [{"code":"AIT003"}] -->
 <ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 	<ApplicationDiscovery DomainName="example.com">

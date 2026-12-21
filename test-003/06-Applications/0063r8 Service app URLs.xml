@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- the URL of a linked application (A177r8 clause 5.2.3.1, table 7) is an HTTP or HTTPS URL, of ASCII characters
+<!-- dvb-i-tools.description: the URL of a linked application (A177r8 clause 5.2.3.1, table 7) is an HTTP or HTTPS URL, of ASCII characters
      only (IETF RFC 3986 section 2) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026"
 	xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2025:A177r8" version="1" xml:lang="en">

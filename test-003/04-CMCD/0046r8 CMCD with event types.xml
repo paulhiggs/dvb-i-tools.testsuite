@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: every known CMCD version 2 event type is accepted in Report@eventTypes -->
 <!-- dvb-i-tools.expect  "no errors" -->
 <ServiceList id="tag:dvb.org,2026:A177r8" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026"
 	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xml:lang="en">

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: A177r8: a service instance with an application in series with media (LinkedApplicationCS 1.3), and no media delivery or controlling application (A177r8 clause 5.2.3.2.4) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>An application in series with media and nothing to present after it (A177r8 clause 5.2.3.2.4)</Name>

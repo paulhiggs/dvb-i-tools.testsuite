@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): a Service Provider application is signalled in a Service or the ServiceList, not in a ServiceInstance (A177r8 clause 5.2.3.1, table 7a) -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): a Service Provider application is signalled in a Service or the ServiceList, not in a ServiceInstance (A177r8 clause 5.2.3.1, table 7a) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>Issue 109 service list</Name>

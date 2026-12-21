@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): the MediaUri@contentType of an application is one of table 7, and a Service Provider application is an XML AIT (A177r8 clause 5.2.3.1, tables 7 and 7a). The first application is legitimate -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): the MediaUri@contentType of an application is one of table 7, and a Service Provider application is an XML AIT (A177r8 clause 5.2.3.1, tables 7 and 7a). The first application is legitimate -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>Issue 109 service list</Name>

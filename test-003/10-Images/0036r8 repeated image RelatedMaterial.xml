@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- each kind of image (logo, banner, out of service or content finished image) is signalled in a single RelatedMaterial element, with a MediaLocator for each of its images (A177r8 clauses 5.2.5.3, 5.2.6 and 5.2.7.3). Repeating the RelatedMaterial of one kind is reported (an error from A177r8, a warning before), and several MediaLocators in one RelatedMaterial, or different kinds in their own RelatedMaterial, are not -->
+<!-- dvb-i-tools.description: each kind of image (logo, banner, out of service or content finished image) is signalled in a single RelatedMaterial element, with a MediaLocator for each of its images (A177r8 clauses 5.2.5.3, 5.2.6 and 5.2.7.3). Repeating the RelatedMaterial of one kind is reported (an error from A177r8, a warning before), and several MediaLocators in one RelatedMaterial, or different kinds in their own RelatedMaterial, are not -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>Repeated image RelatedMaterial</Name>

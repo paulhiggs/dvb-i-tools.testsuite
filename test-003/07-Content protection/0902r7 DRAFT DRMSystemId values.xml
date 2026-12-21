@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): DRMSystemId is a UUID of the DASH-IF content protection list (A177r8 clause 5.5.20, table 35). Before A177r8 the schema allows any string. The first is legitimate -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): DRMSystemId is a UUID of the DASH-IF content protection list (A177r8 clause 5.5.20, table 35). Before A177r8 the schema allows any string. The first is legitimate -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2025" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2025" xmlns:tva="urn:tva:metadata:2024" id="tag:dvb.org,2026:A177r7" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
 	<Name>Issue 109 service list</Name>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): MemberOf@index is the position of the programme in the group of @crid, so two programmes do not have the same index in a group (A177r8 clause 6.10.4, table 41) -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): MemberOf@index is the position of the programme in the group of @crid, so two programmes do not have the same index in a group (A177r8 clause 6.10.4, table 41) -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">

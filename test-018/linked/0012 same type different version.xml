@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- two HbbTV applications with the same priority and different mhpVersion -->
+<!-- dvb-i-tools.description: two HbbTV applications with the same priority and different mhpVersion -->
 <!-- dvb-i-tools.expect "no errors" -->
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2009">
 	<mhp:ApplicationDiscovery DomainName="example.com">

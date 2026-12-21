@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- an HbbTV application without mhpVersion: the platform profile cannot be determined -->
+<!-- dvb-i-tools.description: an HbbTV application without mhpVersion: the platform profile cannot be determined -->
 <!-- dvb-i-tools.expect warnings: [{"code":"AIT024"}] -->
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2009">
 	<mhp:ApplicationDiscovery DomainName="example.com">

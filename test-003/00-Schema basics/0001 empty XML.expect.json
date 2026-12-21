@@ -1,4 +1,5 @@
 {
+	"description": "only an XML declaration, with no root element, so the document cannot be parsed as a service list",
 	"fatals": [{ "code": "SL001-1" }, { "code": "SL001-10" }],
 	"errors": [],
 	"warnings": [],

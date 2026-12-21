@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- URLBase followed by applicationLocation is not a valid URL (malformed %-encoding, which the schema also rejects) -->
+<!-- dvb-i-tools.description: URLBase followed by applicationLocation is not a valid URL (malformed %-encoding, which the schema also rejects) -->
 <!-- dvb-i-tools.expect errors: [{"code":"AIT005:2009"},{"code":"AIT017"}] -->
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2009">
 	<mhp:ApplicationDiscovery DomainName="example.com">
