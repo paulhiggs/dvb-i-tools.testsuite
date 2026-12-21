@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- dvb-i-tools.description: a ServiceList with an invalid xml:lang and an unsupported namespace: only the namespace is reported, as the language is not checked (A177r8 clause 4.6.1.1, table 1c, and annex A.1) -->
-<!-- dvb-i-tools.expect errors: [{"code": "SL010"}] -->
-<ServiceList xmlns="urn:dvb:metadata:servicediscovery:1999" xml:lang="bananabanana">
+<!-- dvb-i-tools.description: a ServiceList with an xml:lang that is not a language tag, as its subtag has more than 8 characters (A177r8 clause 5.2.10). The schema refuses it too -->
+<!-- dvb-i-tools.expect errors: [{"code":"SL005:8"}, {"code":"SL012a"}] -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="bananabanana">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Service list with an invalid language</Name>
+	<ProviderName>Regression Test</ProviderName>
 </ServiceList>

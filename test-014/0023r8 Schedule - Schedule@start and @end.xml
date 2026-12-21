@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- dvb-i-tools.description: a Schedule whose @end is earlier than its @start, so its events start before the schedule or end after it (A177r8 clause 6.10.6, table 50, and clause 6.10.7, table 51) -->
-<!-- dvb-i-tools.expect  errors: something -->
 <TVAMain xmlns="urn:tva:metadata:2027" 
 		xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
 		xmlns:xsd="http://www.w3.org/2001/XMLSchema" xml:lang="en">

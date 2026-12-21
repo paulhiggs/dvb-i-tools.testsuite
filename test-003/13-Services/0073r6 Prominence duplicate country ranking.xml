@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- dvb-i-tools.description: A177r6: a Prominence for a region of a list without a RegionList. Despite its name, it has no duplicate ranking, and tests the same as 0074 (A177r8 clause 5.5.27, table 37e). Its service has no ServiceInstance, which is also reported (SL165) -->
+<!-- dvb-i-tools.description: A177r6: two Prominence entries for the same country with different rankings, beside a default one and one for another country (A177r8 clause 5.5.27, table 37e). Its service has no ServiceInstance, which is also reported (SL165) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2024" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2023" id="tag:dvb.org,2026:A177r6" version="1" xml:lang="en">
-	<Name>Prominence (service has undefined region for prominence values)</Name>
+	<Name>Prominence (service has two rankings for a country)</Name>
 	<ProviderName>Regression Test</ProviderName>
 
 	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
@@ -13,8 +13,9 @@
 		<ProminenceList>
 			<Prominence ranking="12"/>
 			<Prominence country="GBR" ranking="17"/>
-			<!-- dvb-i-tools.expect errors: [{"code":"SL230"}] -->
-			<Prominence country="GBR" region="london" ranking="19"/>
+			<Prominence country="DEU" ranking="17"/>
+			<!-- dvb-i-tools.expect errors: [{"code":"SL234"}] -->
+			<Prominence country="GBR" ranking="19"/>
 		</ProminenceList>
 	</Service>
 </ServiceList>

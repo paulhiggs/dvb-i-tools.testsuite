@@ -7,7 +7,6 @@
 	<ProviderName>Regression Test</ProviderName>
 	<LCNTableList>
 		<LCNTable>
-			<!-- dvb-i-tools.expect "no errors" -->
 			<LCN channelNumber="1" serviceRef="tag:dvb.org,2026:market-nz-0001-svc1"/>
 			<LCN channelNumber="798" serviceRef="tag:dvb.org,2026:market-nz-0001-svc1"/>
 			<LCN channelNumber="799" serviceRef="tag:dvb.org,2026:market-nz-0001-svc1"/>

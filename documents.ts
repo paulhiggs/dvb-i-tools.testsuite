@@ -177,6 +177,23 @@ export function readExpectations(file: string): Expectations | null {
 	return expected
 }
 
+/**
+ * what is wrong with the expectation comments of a document: "no errors" is only for a document without any findings, so it is
+ * not given with expected ones, and every other comment expects at least one finding
+ *
+ * @param {string} file  the path of the document
+ * @returns {string|undefined} the problem, or undefined when there is none
+ */
+export function checkExpectationComments(file: string): string | undefined {
+	const comments = readFileSync(file, { encoding: "utf8", flag: "r" }).match(/<!--\s*dvb-i-tools\.expect[\s\S]*?-->/g) ?? []
+	const noErrors = comments.filter((comment) => /"no\s+errors"/.test(comment))
+	if (noErrors.length < comments.length && comments.some((comment) => !noErrors.includes(comment) && !comment.includes('"code"')))
+		return 'has an expectation comment that is neither "no errors" nor a list of codes'
+	const expected = readExpectations(file)
+	if (noErrors.length > 0 && FINDING_TYPES.some((type) => (expected?.[type]?.length ?? 0) > 0)) return 'says "no errors", but also expects findings'
+	return undefined
+}
+
 const DESCRIPTION = /<!--\s*dvb-i-tools\.description:\s*([\s\S]*?)\s*-->/
 
 /**
