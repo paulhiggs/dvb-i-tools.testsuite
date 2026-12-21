@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- a service list installation application (4.1) with an application for withdrawal of user agreement (4.2) and no renewal application (4.3), which A177r8 clause 5.2.3.6.2 says is optional -->
+<!-- dvb-i-tools.expect  "no errors" -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Installation and withdrawal applications</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<RelatedMaterial>
+		<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:4.1"/>
+		<tva:MediaLocator>
+			<tva:MediaUri contentType="text/html">https://dvb.org/regress/0066/SLinstall.html</tva:MediaUri>
+		</tva:MediaLocator>
+	</RelatedMaterial>
+	<RelatedMaterial>
+		<tva:HowRelated href="urn:dvb:metadata:cs:LinkedApplicationCS:2019:4.2"/>
+		<tva:MediaLocator>
+			<tva:MediaUri contentType="text/html">https://dvb.org/regress/0066/SLwithdraw.html</tva:MediaUri>
+		</tva:MediaLocator>
+	</RelatedMaterial>
+</ServiceList>
