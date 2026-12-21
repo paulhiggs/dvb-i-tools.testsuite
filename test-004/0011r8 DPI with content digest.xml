@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- dvb-i-tools.description: an @integrity content digest on a programme image: valid, and not compared with the image, which is not retrieved -->
-<!-- dvb-i-tools.expect  "no errors" -->
+<!-- dvb-i-tools.description: @integrity content digests in the syntax of A177r8 clause 7.5, for each algorithm of clause 7.5.2 (sha-1, sha-256 and sm3): valid, and not compared with the resources, which are not retrieved -->
+<!-- dvb-i-tools.expect "no errors" -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xml:lang="en" xsi:schemaLocation="urn:tva:metadata:2027 ../../schemas/tva_metadata_3-1_v1151.xsd">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">
@@ -54,7 +54,7 @@
 					<RelatedMaterial>
 						<HowRelated href="urn:tva:metadata:cs:HowRelatedCS:2012:19"/>
 						<MediaLocator>
-							<MediaUri contentType="image/png" integrity="sha1=:1122334455:,sha256=:notadigest:,sm3=:couldbeAdigest:">https://img-ctv.mdata.co.uk/channel7/bargain_hunt.png</MediaUri>
+							<MediaUri contentType="image/png" integrity="sha-1=:QbfaiiMPZ2sv96+hOm/e5o/ClDI=:,sha-256=:b4C5DuaLpdZd7OZv+7Dw+9PpdoNrm6k4ZpGGH4+flyo=:,sm3=:pBIuiO4OMSTXpiF4sFrn4FALGo/DWbwv4Yoex77s6AU=:">https://img-ctv.mdata.co.uk/channel7/bargain_hunt.png</MediaUri>
 						</MediaLocator>
 					</RelatedMaterial>
 					<ReleaseInformation>
@@ -73,8 +73,8 @@
 		<ProgramLocationTable xml:lang="en">
 			<OnDemandProgram serviceIDRef="tag:channel7.co.uk,2025:service_a">
 				<Program crid="crid://channel7.co.uk/b01myjsy"/>
-				<ProgramURL contentType="application/vnd.dvb.ait+xml" integrity="sha1=:aabbcc:">https://ait-ctv.co.uk/channel7/ait.aitx?pid=b01myjsy</ProgramURL>
-				<AuxiliaryURL contentType="application/vnd.dvb.ait+xml" integrity="sha1=:ddeeff:">https://ait-ctv.co.uk/channel7/ait.aitx?template</AuxiliaryURL>
+				<ProgramURL contentType="application/vnd.dvb.ait+xml" integrity="sha-1=:QbfaiiMPZ2sv96+hOm/e5o/ClDI=:">https://ait-ctv.co.uk/channel7/ait.aitx?pid=b01myjsy</ProgramURL>
+				<AuxiliaryURL contentType="application/vnd.dvb.ait+xml" integrity="sha-256=:b4C5DuaLpdZd7OZv+7Dw+9PpdoNrm6k4ZpGGH4+flyo=:">https://ait-ctv.co.uk/channel7/ait.aitx?template</AuxiliaryURL>
 				<InstanceDescription>
 					<Genre href="urn:fvc:metadata:cs:MediaAvailabilityCS:2014-07:media_available" type="other"/>
 					<Genre href="urn:fvc:metadata:cs:FEPGAvailabilityCS:2014-10:fepg_unavailable" type="other"/>

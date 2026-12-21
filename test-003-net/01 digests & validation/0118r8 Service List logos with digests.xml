@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- dvb-i-tools.description: service list logos with an @integrity digest of each image, compared with the images retrieved from the testsuite: valid -->
+<!-- dvb-i-tools.description: service list logos with a sha-1, sha-256 and sm3 @integrity digest of each image (A177r8 clause 7.5), compared with the images retrieved from the testsuite: valid -->
 <!-- dvb-i-tools.expect  "no errors" -->
 <ServiceList id="tag:dvb.org,2025:A177r8" version="1" xml:lang="en"
 		xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027">
@@ -11,17 +11,17 @@
 		<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.1"/>
 		<tva:MediaLocator>
 			<tva:MediaUri contentType="image/png"
-				integrity="sha1=:64176cc7fbd682cf3e8c1d4bf00a633a0096f477:,sha256=:788fab887030a7bd668c62ebfd1a84b58295be58b8f8bfe6bb04a86635bae686:"
+				integrity="sha-1=:ZBdsx/vWgs8+jB1L8ApjOgCW9Hc=:,sha-256=:eI+riHAwp71mjGLr/RqEtYKVvli4+L/muwSoZjW65oY=:,sm3=:YfYKiWSWB9LTerPcfPvjXLvbCbAXkbO4K0z+LvON8n0=:"
 				>https://raw.githubusercontent.com/paulhiggs/dvb-i-tools.testsuite/refs/heads/main/res/dvb-logo.png</tva:MediaUri>
 		</tva:MediaLocator>
 		<tva:MediaLocator>
 			<tva:MediaUri contentType="image/jpeg"
-				integrity="sha1=:baa5b7a26f146a0b6cabd122d8cdbfa8ae1e5c9d:,sha256=:2c68d35e5c98341f2fd326ae1116560168e8766a4a7aab2ec1cf7ba7e19fd586:"
+				integrity="sha-1=:uqW3om8Uagtsq9Ei2M2/qK4eXJ0=:,sha-256=:LGjTXlyYNB8v0yauERZWAWjodmpKeqsuwc97p+Gf1YY=:,sm3=:GQ60uy78Kl6tcl7TvoXXPsW0p0haBwLYJVCmg0HiJp0=:"
 				>https://raw.githubusercontent.com/paulhiggs/dvb-i-tools.testsuite/refs/heads/main/res/dvb-logo.jpg</tva:MediaUri>
 		</tva:MediaLocator>
 		<tva:MediaLocator contentLanguage="en">
 			<tva:MediaUri contentType="image/jpeg"
-				integrity="sha1=:01219bfb935318f3416795d74ab4e054b4307afa:,sha256=:a6b7043fa4ff59bba0f853aac3a797d2ecb2c1f37c72ee8eda8b81dbe950ea3d:"
+				integrity="sha-1=:ASGb+5NTGPNBZ5XXSrTgVLQwevo=:,sha-256=:prcEP6T/Wbug+FOqw6eX0uyywfN8cu6O2ouB2+lQ6j0=:,sm3=:2d/2FPy3/8tcgpUKkHQN8eOomP9Oz4XQiBW9aTLXPAk=:"
 				>https://raw.githubusercontent.com/paulhiggs/dvb-i-tools.testsuite/refs/heads/main/res/DVB-logo-blue_1.png</tva:MediaUri>
 		</tva:MediaLocator>
 	</RelatedMaterial>

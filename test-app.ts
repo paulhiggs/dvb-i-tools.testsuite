@@ -1079,9 +1079,10 @@ describe("Web application", () => {
 			}
 		})
 		test("an AIT with a content digest is retrieved once for the digest and its validation", async () => {
-			const digest = createHash("sha256").update(documents["/counted.aitx"].body).digest("hex")
+			const digestOf = (algorithm: string, encoding: "base64" | "hex") => createHash(algorithm).update(documents["/counted.aitx"].body).digest(encoding)
+			const digest = `sha-256=:${digestOf("sha256", "base64")}:`
 			const withDigest = (value: string) =>
-				serviceList(["/counted.aitx"]).replace(`contentType="${AIT}">${base}/counted.aitx`, `contentType="${AIT}" integrity="sha256=:${value}:">${base}/counted.aitx`)
+				serviceList(["/counted.aitx"]).replace(`contentType="${AIT}">${base}/counted.aitx`, `contentType="${AIT}" integrity="${value}">${base}/counted.aitx`)
 			const validate = async (text: string, aits: boolean) => {
 				requests["/counted.aitx"] = 0
 				const errs = new ErrorList()
@@ -1094,11 +1095,43 @@ describe("Web application", () => {
 				"validated, and the digest matches"
 			)
 			assert.deepEqual(await validate(withDigest(digest), false), { requests: 1, aits: [], digestErrors: [] }, "only the digest, without aits")
-			const wrong = await validate(withDigest("0".repeat(64)), true)
+			const wrong = await validate(withDigest(`sha-256=:${Buffer.alloc(32).toString("base64")}:`), true)
 			assert.equal(wrong.requests, 1)
 			assert.equal(wrong.aits.length, 1, "the AIT is validated")
 			assert.equal(wrong.digestErrors.length, 1, "the wrong digest is reported")
 			assert.equal((await validate(serviceList(["/counted.aitx"]), true)).requests, 1, "without a digest")
+
+			// each algorithm of A177r8 clause 7.5.2, and the form accepted before dvb-i-tools #285, which is a warning
+			const digestCodes = async (value: string) => {
+				const errs = new ErrorList()
+				await services.slcheck!.doValidateServiceList(withDigest(value), errs, { aits: false, images: "no", report_schema_version: false })
+				return (["errors", "warnings", "informationals"] as const).flatMap((type) =>
+					errs
+						.codesReported(type)
+						.filter(([code]) => code.startsWith("SA015"))
+						.map(([code, count]) => `${type} ${code} ${count}`)
+				)
+			}
+			for (const [name, algorithm, code] of [
+				["sha-1", "sha1", "SA015c"],
+				["sha-256", "sha256", "SA015d"],
+				["sm3", "sm3", "SA015g"],
+			]) {
+				const hex = digestOf(algorithm, "hex"),
+					other = createHash(algorithm).update("another resource")
+				assert.deepEqual(await digestCodes(`${name}=:${digestOf(algorithm, "base64")}:`), [], `${name} matches`)
+				assert.deepEqual(await digestCodes(`${name}=:${other.copy().digest("base64")}:`), [`errors ${code} 1`], `${name} does not match`)
+				assert.deepEqual(await digestCodes(`${algorithm}=:${hex}:`), ["warnings SA015f 1"], `${algorithm} in the old form matches`)
+				assert.deepEqual(await digestCodes(`${algorithm}=:${hex.toUpperCase()}:`), ["warnings SA015f 1"], "in upper case")
+				assert.deepEqual(await digestCodes(`${algorithm}=:${other.digest("hex")}:`), [`errors ${code} 1`, "warnings SA015f 1"], `${algorithm} in the old form does not match`)
+			}
+			assert.deepEqual(await digestCodes(`${digest},sha-512=:${digestOf("sha512", "base64")}:`), ["warnings SA015a 1"], "an algorithm that is not compared")
+			const missing = new ErrorList()
+			await services.slcheck!.doValidateServiceList(withDigest(digest).replace("/counted.aitx", "/not-there.aitx"), missing, { images: "no", report_schema_version: false })
+			assert.ok(
+				missing.informationals.some((e) => e.code == "SA015u"),
+				"a resource that cannot be retrieved"
+			)
 		})
 		test("the form offers it for service lists, registries and content guides", async () => {
 			const app = createServer(createApp(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }), services))
