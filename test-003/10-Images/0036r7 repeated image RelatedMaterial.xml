@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- each kind of image (logo, banner, out of service or content finished image) is signalled in a single RelatedMaterial element, with a MediaLocator for each of its images (A177r8 clauses 5.2.5.3, 5.2.6 and 5.2.7.3). Repeating the RelatedMaterial of one kind is reported (an error from A177r8, a warning before), and several MediaLocators in one RelatedMaterial, or different kinds in their own RelatedMaterial, are not -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2025" xmlns:tva="urn:tva:metadata:2024" id="tag:dvb.org,2025:A177r7" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
+	<Name>Repeated image RelatedMaterial</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<RelatedMaterial>
+		<!-- service list logo: two images in one RelatedMaterial are permitted -->
+		<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.1"/>
+		<tva:MediaLocator contentLanguage="en">
+			<tva:MediaUri contentType="image/png">https://dvb.org/sl-logo-en.png</tva:MediaUri>
+		</tva:MediaLocator>
+		<tva:MediaLocator contentLanguage="fr">
+			<tva:MediaUri contentType="image/png">https://dvb.org/sl-logo-fr.png</tva:MediaUri>
+		</tva:MediaLocator>
+	</RelatedMaterial>
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL040-60","count":2}] -->
+	<RelatedMaterial>
+		<!-- a second service list logo RelatedMaterial -->
+		<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.1"/>
+		<tva:MediaLocator>
+			<tva:MediaUri contentType="image/jpeg">https://dvb.org/sl-logo.jpg</tva:MediaUri>
+		</tva:MediaLocator>
+	</RelatedMaterial>
+	<ContentGuideSource CGSID="dvb-epg">
+		<ProviderName>DVB</ProviderName>
+		<RelatedMaterial>
+			<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1002.1"/>
+			<tva:MediaLocator>
+				<tva:MediaUri contentType="image/png">https://dvb.org/cgs-logo.png</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+		<!-- dvb-i-tools.expect warnings:[{"code":"SL080-3-60","count":2}] -->
+		<RelatedMaterial>
+			<!-- a second content guide source logo RelatedMaterial -->
+			<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1002.1"/>
+			<tva:MediaLocator>
+				<tva:MediaUri contentType="image/png">https://dvb.org/cgs-logo-2.png</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+		<ScheduleInfoEndpoint contentType="application/xml">
+			<dvbi-types:URI xmlns:dvbi-types="urn:dvb:metadata:servicediscovery-types:2025">https://dvb.org/schedule</dvbi-types:URI>
+		</ScheduleInfoEndpoint>
+	</ContentGuideSource>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2025:svc1</UniqueIdentifier>
+		<ServiceInstance>
+			<RelatedMaterial>
+				<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1000.2"/>
+				<tva:MediaLocator>
+					<tva:MediaUri contentType="image/png">https://dvb.org/finished.png</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+			<!-- dvb-i-tools.expect warnings:[{"code":"SI020-60","count":2}] -->
+			<RelatedMaterial>
+				<!-- a second content finished image RelatedMaterial -->
+				<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1000.2"/>
+				<tva:MediaLocator>
+					<tva:MediaUri contentType="image/png">https://dvb.org/finished-2.png</tva:MediaUri>
+				</tva:MediaLocator>
+			</RelatedMaterial>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dvbi-types:URI xmlns:dvbi-types="urn:dvb:metadata:servicediscovery-types:2025">https://dvb.org/service.mpd</dvbi-types:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Test 0036</ServiceName>
+		<ProviderName>DVB</ProviderName>
+		<RelatedMaterial>
+			<!-- service logo -->
+			<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/>
+			<tva:MediaLocator>
+				<tva:MediaUri contentType="image/png">https://dvb.org/logo.png</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+		<RelatedMaterial>
+			<!-- service banner: a different kind, so in its own RelatedMaterial -->
+			<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.3"/>
+			<tva:MediaLocator>
+				<tva:MediaUri contentType="image/png">https://dvb.org/banner.png</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+		<!-- dvb-i-tools.expect warnings:[{"code":"SL150-60","count":2}] -->
+		<RelatedMaterial>
+			<!-- a second service logo RelatedMaterial -->
+			<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/>
+			<tva:MediaLocator>
+				<tva:MediaUri contentType="image/png">https://dvb.org/logo-2.png</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+	</Service>
+</ServiceList>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- when a service logo is given as an IETF RFC 2397 data URL, the media type in the URL shall match MediaUri@contentType (A177r8 clause 5.2.6.2). A data URL of the same type is permitted, and one of another type is an error -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2025" xmlns:tva="urn:tva:metadata:2024" id="tag:dvb.org,2025:A177r7" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
+	<Name>Data URL media type</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<!-- dvb-i-tools.expect warnings:[{"code":"SL165"}] -->
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2025:svc1</UniqueIdentifier>
+		<ServiceName>Test 0037</ServiceName>
+		<ProviderName>DVB</ProviderName>
+		<RelatedMaterial>
+			<!-- service logo -->
+			<tva:HowRelated href="urn:dvb:metadata:cs:HowRelatedCS:2021:1001.2"/>
+			<tva:MediaLocator contentLanguage="en">
+				<!-- a PNG data URL with the media type image/png -->
+				<tva:MediaUri contentType="image/png">data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==</tva:MediaUri>
+			</tva:MediaLocator>
+			<tva:MediaLocator contentLanguage="fr">
+				<!-- dvb-i-tools.expect errors:[{"code":"SL150-22-9"}] -->
+				<tva:MediaUri contentType="image/jpeg">data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==</tva:MediaUri>
+			</tva:MediaLocator>
+		</RelatedMaterial>
+	</Service>
+</ServiceList>
