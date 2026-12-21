@@ -2605,7 +2605,7 @@ describe("Web application", () => {
 			base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 		})
 		after(() => server.close())
-		const [STYLESHEET, SCRIPT] = PAGE_ASSETS
+		const [STYLESHEET, SCRIPT, THEME] = PAGE_ASSETS
 		const PAGES = ["/check", "/stats", "/langs", "/validate_sl?url=https://example.invalid/sl.xml", "/validate_cg?url=https://example.invalid/cg.xml&type=Time"]
 		// markup that the policy would refuse: a script or style in the page, a style attribute, an event handler, a javascript: URL
 		const INLINE = [/<script(?![^>]*\ssrc=)[^>]*>/i, /<style[\s>]/i, /\sstyle=/i, /\son[a-z]+=/i, /javascript:/i]
@@ -2635,6 +2635,7 @@ describe("Web application", () => {
 				const text = await page(path)
 				assert.equal(text.split(`<link rel="stylesheet" href="${STYLESHEET.href}">`).length, 2, `${path}: the stylesheet`)
 				assert.equal(text.split(`<script src="${SCRIPT.href}"`).length, 2, `${path}: the script`)
+				assert.equal(text.split(`<script src="${THEME.href}"`).length, 2, `${path}: the theme script`)
 			}
 		})
 		test("the /check page loads the script after the form, and the other pages from the head", async () => {
@@ -2645,6 +2646,7 @@ describe("Web application", () => {
 			for (const [asset, type] of [
 				[STYLESHEET, "text/css; charset=utf-8"],
 				[SCRIPT, "text/javascript; charset=utf-8"],
+				[THEME, "text/javascript; charset=utf-8"],
 			] as const) {
 				const r = await fetch(base + asset.href)
 				assert.equal(r.status, 200)
@@ -2656,9 +2658,87 @@ describe("Web application", () => {
 		test("the address of each file has a hash of its content", () => {
 			assert.match(STYLESHEET.href, /^\/ui\/validator\.css\?v=[0-9a-f]{12}$/)
 			assert.match(SCRIPT.href, /^\/ui\/validator\.js\?v=[0-9a-f]{12}$/)
+			assert.match(THEME.href, /^\/ui\/theme\.js\?v=[0-9a-f]{12}$/)
 			assert.notEqual(STYLESHEET.href.split("?v=")[1], SCRIPT.href.split("?v=")[1])
 		})
 		test("the script is valid JavaScript", () => assert.doesNotThrow(() => new Script(SCRIPT.body)))
+		test("the theme script is valid JavaScript", () => assert.doesNotThrow(() => new Script(THEME.body)))
+		// the theme the user chose (issue #275)
+		describe("Theme", () => {
+			// runs the theme script with the choice kept in localStorage, and gives the data-theme it sets and the theme control
+			const runTheme = (kept: string | null, storage = true) => {
+				const dataset: Record<string, string> = {},
+					label = { hidden: true },
+					listeners: Record<string, (e?: unknown) => void> = {},
+					items: Record<string, string> = kept == null ? {} : { "dvbi-theme": kept }
+				const select = { value: "", closest: () => label, addEventListener: (name: string, fn: () => void) => (listeners[name] = fn) }
+				const localStorage = {
+					getItem: (k: string) => {
+						if (!storage) throw new Error("blocked")
+						return items[k] ?? null
+					},
+					setItem: (k: string, v: string) => (items[k] = v),
+					removeItem: (k: string) => delete items[k],
+				}
+				const context = {
+					localStorage,
+					document: { documentElement: { dataset }, readyState: "complete", getElementById: (id: string) => (id == "theme" ? select : null) },
+					window: { addEventListener: () => {} },
+				}
+				new Script(THEME.body).runInNewContext(context)
+				return { dataset, label, select, items, change: (value: string) => ((select.value = value), listeners.change()) }
+			}
+			test("the page follows the system setting until a theme is chosen", () => {
+				const { dataset, label, select } = runTheme(null)
+				assert.equal(dataset.theme, undefined)
+				assert.equal(select.value, "system")
+				assert.equal(label.hidden, false)
+			})
+			test("the theme kept in localStorage is set", () => {
+				assert.equal(runTheme("dark").dataset.theme, "dark")
+				assert.equal(runTheme("light").dataset.theme, "light")
+				assert.equal(runTheme("light").select.value, "light")
+			})
+			test("an unknown or unreadable theme is the system setting", () => {
+				assert.equal(runTheme("sepia").dataset.theme, undefined)
+				assert.equal(runTheme("dark", false).dataset.theme, undefined)
+			})
+			test("choosing a theme sets it and keeps it, and choosing System forgets it", () => {
+				const run = runTheme(null)
+				run.change("dark")
+				assert.equal(run.dataset.theme, "dark")
+				assert.equal(run.items["dvbi-theme"], "dark")
+				run.change("system")
+				assert.equal(run.dataset.theme, undefined)
+				assert.equal(run.items["dvbi-theme"], undefined)
+			})
+			test("each page loads the theme script from the head, not deferred, before the stylesheet is used", async () => {
+				for (const path of PAGES) {
+					const text = await page(path)
+					assert.ok(text.includes(`<link rel="stylesheet" href="${STYLESHEET.href}"><script src="${THEME.href}"></script>`), path)
+					assert.ok(text.indexOf(THEME.href) < text.indexOf("</head>"), path)
+				}
+			})
+			test("the theme choice is in the masthead, and hidden until the script shows it", async () => {
+				for (const path of PAGES) assert.match(await page(path), /<header class="masthead">.*<label class="theme" hidden>Theme <select id="theme">.*<\/header>/s, path)
+			})
+			test("the dark colours apply with the system setting and with the dark theme, but not with the light theme", () => {
+				assert.match(STYLESHEET.body, /@media \(prefers-color-scheme: dark\) \{\n:root:not\(\[data-theme="light"\]\) \{\n--bg: #0f141a;/)
+				assert.match(STYLESHEET.body, /\n:root\[data-theme="dark"\] \{\n--bg: #0f141a;/)
+			})
+		})
+		// the compact form of a narrow screen (issue #275)
+		test("the options other than the market and the kind of image can be folded away", async () => {
+			const text = await page("/check")
+			const more = text.indexOf('<details class="more" id="more-options" open><summary>More options</summary>')
+			assert.ok(more > 0)
+			assert.ok(text.indexOf('id="market-label"') < more)
+			assert.ok(text.indexOf('id="imageKind-label"') < more)
+			for (const id of ['id="uaRevision"', 'id="cbTraverse"', 'id="cbAITs"', 'id="images-label"', 'id="cbImageDetails"', 'id="sigchecks-label"'])
+				assert.ok(text.indexOf(id) > more, id)
+			assert.match(SCRIPT.body, /matchMedia\("\(max-width: 720px\)"\)/)
+			assert.match(STYLESHEET.body, /@media \(max-width: 720px\) \{/)
+		})
 		test("the stylesheet has no imports or external resources", () => assert.doesNotMatch(STYLESHEET.body, /@import|url\(/))
 		test("other files are not served", async () => {
 			assert.equal((await fetch(base + "/ui/other.js")).status, 404)
