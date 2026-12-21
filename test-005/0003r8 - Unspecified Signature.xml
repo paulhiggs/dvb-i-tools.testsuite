@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: @verificationPolicy values that name no signature policy of the registry response (A177r8 clause 7.6.2.1), which is a warning for each -->
 <slr:ServiceListEntryPoints xml:lang="en" 
 		xmlns:slr="urn:dvb:metadata:servicelistdiscovery:2026" 
 		xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- HbbTV version 2.0.1 (the HbbTV specification name, not the TS 102 796 version) is not a valid value -->
+<!-- dvb-i-tools.description: HbbTV version 2.0.1 (the HbbTV specification name, not the TS 102 796 version) is not a valid value -->
 <!-- dvb-i-tools.expect warnings: [{"code":"AIT025"}] -->
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2009">
 	<mhp:ApplicationDiscovery DomainName="example.com">

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): each NetworkID of a DVB-C service instance identifies one network, so it is given once (A177r8 clause 5.5.18.3, table 29). Before A177r7 a DVB-C service instance has one NetworkID -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): each NetworkID of a DVB-C service instance identifies one network, so it is given once (A177r8 clause 5.5.18.3, table 29). Before A177r7 a DVB-C service instance has one NetworkID -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2025" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2025" xmlns:tva="urn:tva:metadata:2024" id="tag:dvb.org,2026:A177r7" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
 	<Name>Issue 109 service list</Name>

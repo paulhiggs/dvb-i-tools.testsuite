@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- the applications for withdrawal (4.2) and renewal (4.3) of user agreement act on the agreement given to the service list installation application (4.1), and are launched with the installationtoken it gives (A177r8 clauses 5.2.3.6.2 to 5.2.3.6.4). Without a 4.1 application they are reported, as a warning -->
+<!-- dvb-i-tools.description: the applications for withdrawal (4.2) and renewal (4.3) of user agreement act on the agreement given to the service list installation application (4.1), and are launched with the installationtoken it gives (A177r8 clauses 5.2.3.6.2 to 5.2.3.6.4). Without a 4.1 application they are reported, as a warning -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>Agreement applications without installation</Name>

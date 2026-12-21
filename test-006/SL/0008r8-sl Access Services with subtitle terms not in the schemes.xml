@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- dvb-i-tools.expect  errors: [{"code":"SI112-53"},{"code":"SI112-56"}] -->
-<!-- SubtitleCarriageCS:9 and SubtitlePurposeCS:9 are not terms of the schemes: an error at every revision (dvb-i-tools #124) -->
+<!-- dvb-i-tools.description: SubtitleCarriageCS:9 and SubtitlePurposeCS:9 are not terms of the schemes: an error at every revision (dvb-i-tools #124) -->
 <ServiceList version="1" xml:lang="en" id="tag:dvb.org,2023:example-access-svcs" 
 		xmlns="urn:dvb:metadata:servicediscovery:2026" 
 		xmlns:dvbi-types="urn:dvb:metadata:servicediscovery-types:2026" 

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a ServiceList with an invalid xml:lang and an unsupported namespace: only the namespace is reported, as the language is not checked (A177r8 clause 4.6.1.1, table 1c, and annex A.1) -->
 <!-- dvb-i-tools.expect errors: [{"code": "SL010"}] -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:1999" xml:lang="bananabanana">
 </ServiceList>

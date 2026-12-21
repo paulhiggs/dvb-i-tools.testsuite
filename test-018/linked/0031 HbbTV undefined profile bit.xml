@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- the application profile 0x0004 uses a bit that is not defined -->
+<!-- dvb-i-tools.description: the application profile 0x0004 uses a bit that is not defined -->
 <!-- dvb-i-tools.expect warnings: [{"code":"AIT026"}] -->
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2009">
 	<mhp:ApplicationDiscovery DomainName="example.com">

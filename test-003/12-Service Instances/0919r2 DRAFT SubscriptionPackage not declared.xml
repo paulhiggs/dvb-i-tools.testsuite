@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): a SubscriptionPackage of a service instance is declared in the SubscriptionPackageList of the service list (A177r8 clause 5.1.5). Before A177r3 this is not checked, so nothing is reported -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): a SubscriptionPackage of a service instance is declared in the SubscriptionPackageList of the service list (A177r8 clause 5.1.5). Before A177r3 this is not checked, so nothing is reported -->
 <!-- dvb-i-tools.expect  "no errors" -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2021" xmlns:tva="urn:tva:metadata:2019" version="1">
 	<Name>Issue 109 service list</Name>

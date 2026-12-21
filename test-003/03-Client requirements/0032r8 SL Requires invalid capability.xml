@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: Requires@extraCapabilities values that are not terms of the video and audio codec schemes, or DRM system identifiers (A177r8 clause 5.5.31, table 37j) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:types="urn:dvb:metadata:servicediscovery-types:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>Service List Requirements</Name>

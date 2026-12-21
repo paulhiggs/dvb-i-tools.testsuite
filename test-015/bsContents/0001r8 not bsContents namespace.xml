@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a TVAMain in the namespace of TV-Anytime 1999, which is not a namespace of A177 (A177r8 clause 4.6.1.1, table 1c) -->
 <!-- dvb-i-tools.expect  errors: [{"code":"CG004"}] -->
 <TVAMain xmlns="urn:tva:metadata:1999" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
 	<ProgramDescription>

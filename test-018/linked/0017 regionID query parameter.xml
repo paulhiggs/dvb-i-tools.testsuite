@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- the launch location uses the regionID[] contextual parameter -->
+<!-- dvb-i-tools.description: the launch location uses the regionID[] contextual parameter -->
 <!-- dvb-i-tools.expect warnings: [{"code":"AIT019"}] -->
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2009">
 	<mhp:ApplicationDiscovery DomainName="example.com">

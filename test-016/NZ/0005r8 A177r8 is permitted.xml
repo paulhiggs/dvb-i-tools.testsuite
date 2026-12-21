@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- the market NZ (markets.json, dvb-i-tools #263) permits every revision of A177 until its DVB-I addendum says which, and its settings apply to A177r8 too -->
+<!-- dvb-i-tools.description: the market NZ (markets.json, dvb-i-tools #263) permits every revision of A177 until its DVB-I addendum says which, and its settings apply to A177r8 too -->
 <ServiceList id="tag:dvb.org,2026:market-nz-0005" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026"
 	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>

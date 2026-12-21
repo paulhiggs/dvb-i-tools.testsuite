@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): the service URL in the identifier of an Icecast stream is not an HTTP URL (ftp) (A177r8 annex K.2.1) -->
 <!-- DRAFT (dvb-i-tools #109): the <service_url> of an Icecast identifier is an HTTP(S) URL (A177r8 annex K.2.1) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>

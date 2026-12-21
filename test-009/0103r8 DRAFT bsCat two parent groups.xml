@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): a Box Set Categories response has one parent group, the only GroupInformation without a MemberOf (A177r8 clause 6.8.2.3). A category without a MemberOf is a second parent group (GI111), and is not a member of the parent group (GIB046) -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): a Box Set Categories response has one parent group, the only GroupInformation without a MemberOf (A177r8 clause 6.8.2.3). A category without a MemberOf is a second parent group (GI111), and is not a member of the parent group (GIB046) -->
 <!-- dvb-i-tools.expect  "no errors" -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
 	<ProgramDescription>

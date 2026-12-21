@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): ServiceInstance@priority is not negative (A177r8 clause 5.5.4, table 16). Before A177r5 the schema allows any integer. A priority of 0 is legitimate -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): ServiceInstance@priority is not negative (A177r8 clause 5.5.4, table 16). Before A177r5 the schema allows any integer. A priority of 0 is legitimate -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2022b" xmlns:tva="urn:tva:metadata:2019" version="1" xml:lang="en">
 	<Name>Issue 109 service list</Name>
 	<ProviderName>Regression Test</ProviderName>

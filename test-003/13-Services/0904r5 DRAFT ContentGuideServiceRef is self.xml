@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): ContentGuideServiceRef is not the service's own unique ID (A177r8 clause 5.5.2, table 15). TestService is in A177 from A177r5 -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): ContentGuideServiceRef is not the service's own unique ID (A177r8 clause 5.5.2, table 15). TestService is in A177 from A177r5 -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2023" xmlns:tva="urn:tva:metadata:2023" version="1" xml:lang="en">
 	<Name>Issue 109 service list</Name>
 	<ProviderName>Regression Test</ProviderName>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- dvb-i-tools.expect "no errors" -->
-<!-- legitimate: before A177r8, at most one application of type 1.1 or 1.2 for each MediaUri@contentType (A177r2 clause 5.2.3) -->
+<!-- dvb-i-tools.description: legitimate: before A177r8, at most one application of type 1.1 or 1.2 for each MediaUri@contentType (A177r2 clause 5.2.3) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2025" xmlns:tva="urn:tva:metadata:2024" id="tag:dvb.org,2026:A177r7" version="1" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:7</StandardVersion>
 	<Name>Two applications of type 1.1 with different content types in a service instance before A177r8</Name>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): ServiceList@xml:lang gives the default language of the text in the service list, and is required (A177r8 clause 5.3.1, table 11). From A177r3 this is reported -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): ServiceList@xml:lang gives the default language of the text in the service list, and is required (A177r8 clause 5.3.1, table 11). From A177r3 this is reported -->
 <!-- dvb-i-tools.expect errors:[{"code":"SL005:3"},{"code":"SL011-1"}] -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2022" xmlns:tva="urn:tva:metadata:2019" version="1">
 	<Name>Issue 109 service list</Name>

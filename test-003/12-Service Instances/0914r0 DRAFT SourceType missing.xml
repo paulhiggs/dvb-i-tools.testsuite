@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): in A177r0 the SourceType of a service instance is mandatory (A177r8 clause 5.5.4, table 16) -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): in A177r0 the SourceType of a service instance is mandatory (A177r8 clause 5.5.4, table 16) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2019" xmlns:tva="urn:tva:metadata:2019" version="1">
 	<Name>Issue 109 service list</Name>
 	<ProviderName>Regression Test</ProviderName>

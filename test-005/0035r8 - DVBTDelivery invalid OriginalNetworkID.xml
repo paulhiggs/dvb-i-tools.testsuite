@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: an OriginalNetworkID of 65536, which is not a 16-bit network id and is refused by the schema -->
 <slr:ServiceListEntryPoints xml:lang="en"
 		xmlns:slr="urn:dvb:metadata:servicelistdiscovery:2026"
 		xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026"

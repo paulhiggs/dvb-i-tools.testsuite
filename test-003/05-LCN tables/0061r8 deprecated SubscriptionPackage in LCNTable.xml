@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: SubscriptionPackage in an LCNTable is deprecated since A177r5 (A177r8 clause 5.5.12, table 25). Its service has no ServiceInstance, which is also reported (SL165) -->
 <ServiceList id="tag:dvb.org,2026:A177r8" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>LCN without selectable region</Name>

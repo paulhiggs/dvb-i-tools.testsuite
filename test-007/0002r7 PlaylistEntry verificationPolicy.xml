@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- PlaylistEntry@verificationPolicy is not in the A177r7 schema (dvb-i-tools #229) -->
+<!-- dvb-i-tools.description: PlaylistEntry@verificationPolicy is refused by the A177r7 schema, which does not have it (dvb-i-tools #229) -->
 <Playlist xmlns="urn:dvb:metadata:servicediscovery:2025">
 	<PlaylistEntry>https://example.com/stream1.mpd</PlaylistEntry>
 	<!-- dvb-i-tools.expect errors:[{"code":"PL005:7"}], informationals:[{"code":"PL014-1"}] -->

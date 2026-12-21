@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- invalid: a @type of OtherIdentifier that a ScheduleEvent, and so a BroadcastEvent, does not permit (dvb-i-tools #187) -->
+<!-- dvb-i-tools.description: invalid: a @type of OtherIdentifier that a ScheduleEvent, and so a BroadcastEvent, does not permit (dvb-i-tools #187) -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">

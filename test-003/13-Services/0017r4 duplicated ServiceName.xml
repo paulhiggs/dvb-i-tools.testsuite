@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: A177r4: two ServiceNames in the same language (A177r8 clause 5.2.10). Its service has no ServiceInstance, which is also reported (SL165) -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2022b" version="1" xml:lang="en">
 	<Name>Duplicated ServiceName</Name>
 	<ProviderName>Regression Test</ProviderName>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- all the applications of a deep-linked AIT shall have the same orgId and appId -->
+<!-- dvb-i-tools.description: all the applications of a deep-linked AIT shall have the same orgId and appId -->
 <!-- dvb-i-tools.expect errors: [{"code":"AIT015"}] -->
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2009">
 	<mhp:ApplicationDiscovery DomainName="example.com">

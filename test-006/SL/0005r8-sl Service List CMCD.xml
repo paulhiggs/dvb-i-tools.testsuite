@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: CMCD reporting (A177r8 clause 5.5.30): a Report that uses a custom key, which is a warning, and one with @obfuscateURL without the url key, which has no effect -->
 <ServiceList version="1" xml:lang="en" id="tag:dvb.org,2026:example-cmcd" 
 		xmlns="urn:dvb:metadata:servicediscovery:2026" 
 		xmlns:dvbi-types="urn:dvb:metadata:servicediscovery-types:2026" 

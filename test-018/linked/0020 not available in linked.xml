@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- application/vnd.dvbi.non is only defined for a content deep-linked AIT -->
+<!-- dvb-i-tools.description: application/vnd.dvbi.non is only defined for a content deep-linked AIT -->
 <!-- dvb-i-tools.expect warnings: [{"code":"AIT012"}] -->
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2009">
 	<mhp:ApplicationDiscovery DomainName="example.com">

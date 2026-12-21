@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- URLBase and applicationLocation are each valid, but together (https://www.example.com%3A70000/app.html) do not give a valid host -->
+<!-- dvb-i-tools.description: URLBase and applicationLocation are each valid, but together (https://www.example.com%3A70000/app.html) do not give a valid host -->
 <!-- dvb-i-tools.expect errors: [{"code":"AIT017"}] -->
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2009">
 	<mhp:ApplicationDiscovery DomainName="example.com">

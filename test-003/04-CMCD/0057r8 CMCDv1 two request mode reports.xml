@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- only a single Report element can be specified when CMCDversion is 1 (A177r8 table 37h) -->
+<!-- dvb-i-tools.description: only a single Report element can be specified when CMCDversion is 1 (A177r8 table 37h) -->
 <ServiceList id="tag:dvb.org,2026:A177r8" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026"
 	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xml:lang="en">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: the description of a DVB-HB Local Server (A179r2 clause 9): a DeviceType that is not the Profile B Local Server, two FriendlyName elements in English, and a ModelName of 32 characters -->
 <ServiceListEntryPoints xml:lang="en" 
 		xmlns="urn:dvb:metadata:servicelistdiscovery:2026" 
 		xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" 

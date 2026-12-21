@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): AudioConformancePoint is a leaf term of the AudioConformancePointsCS (SI061, at every revision), and is deprecated after A177r4 in favour of AudioAttributes (A177r8 clause 5.5.5, table 18). Before A177r5 this is not checked, so nothing is reported -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): AudioConformancePoint is a leaf term of the AudioConformancePointsCS (SI061, at every revision), and is deprecated after A177r4 in favour of AudioAttributes (A177r8 clause 5.5.5, table 18). Before A177r5 this is not checked, so nothing is reported -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2022b" xmlns:tva="urn:tva:metadata:2019" version="1" xml:lang="en">
 	<Name>Issue 109 service list</Name>
 	<ProviderName>Regression Test</ProviderName>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109): an application that controls the media presentation makes the delivery parameters of its service instance unused, so they should not be given (A177r8 clause 5.2.3.2.2). From A177r5 this is reported -->
+<!-- dvb-i-tools.description: DRAFT (dvb-i-tools #109): an application that controls the media presentation makes the delivery parameters of its service instance unused, so they should not be given (A177r8 clause 5.2.3.2.2). From A177r5 this is reported -->
 <ServiceList xmlns="urn:dvb:metadata:servicediscovery:2023" xmlns:tva="urn:tva:metadata:2023" version="1" xml:lang="en">
 	<Name>Issue 109 service list</Name>
 	<ProviderName>Regression Test</ProviderName>

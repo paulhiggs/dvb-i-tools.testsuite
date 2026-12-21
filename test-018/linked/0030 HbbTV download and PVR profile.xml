@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- the application profile 0x0003: the A/V content download and PVR features combined -->
+<!-- dvb-i-tools.description: the application profile 0x0003: the A/V content download and PVR features combined -->
 <!-- dvb-i-tools.expect "no errors" -->
 <mhp:ServiceDiscovery xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mhp="urn:dvb:mhp:2009">
 	<mhp:ApplicationDiscovery DomainName="example.com">
