@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: an ExplanatoryText has at most 160 characters, and is not empty (A177r8 clause 6.10.15, table 61). The first is legitimate, with exactly 160 -->
+<TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
+	<ProgramDescription>
+		<ProgramInformationTable xml:lang="en">
+			<ProgramInformation programId="crid://dvb.org/metadata/programmes/issue109">
+				<BasicDescription>
+					<Title type="main">Issue 109</Title>
+					<Synopsis length="medium">A medium synopsis.</Synopsis>
+					<ParentalGuidance>
+						<mpeg7:MinimumAge>12</mpeg7:MinimumAge>
+						<ExplanatoryText length="long">The ExplanatoryText of a programme, written to test the length limits of A177 clause 6.10.5. The ExplanatoryText of a programme, written to test the length limi</ExplanatoryText>
+					</ParentalGuidance>
+					<ParentalGuidance>
+						<mpeg7:MinimumAge>15</mpeg7:MinimumAge>
+						<!-- dvb-i-tools.expect errors:[{"code":"BD025-32"}] -->
+						<ExplanatoryText length="long">The ExplanatoryText of a programme, written to test the length limits of A177 clause 6.10.5. The ExplanatoryText of a programme, written to test the length limit</ExplanatoryText>
+						<CountryCodes>GBR</CountryCodes>
+					</ParentalGuidance>
+					<ParentalGuidance>
+						<mpeg7:MinimumAge>16</mpeg7:MinimumAge>
+						<!-- dvb-i-tools.expect errors:[{"code":"BD025-50-3"}] -->
+						<ExplanatoryText length="long"></ExplanatoryText>
+						<CountryCodes>FRA</CountryCodes>
+					</ParentalGuidance>
+				</BasicDescription>
+			</ProgramInformation>
+		</ProgramInformationTable>
+		<ProgramLocationTable xml:lang="en">
+			<OnDemandProgram serviceIDRef="tag:dvb.org,2026:issue109">
+				<Program crid="crid://dvb.org/metadata/programmes/issue109"/>
+				<ProgramURL contentType="application/vnd.dvb.ait+xml">https://dvb.org/issue109/ait.aitx</ProgramURL>
+				<InstanceDescription>
+					<Genre href="urn:fvc:metadata:cs:MediaAvailabilityCS:2014-07:media_available" type="other"/>
+					<Genre href="urn:fvc:metadata:cs:FEPGAvailabilityCS:2014-10:fepg_unavailable" type="other"/>
+				</InstanceDescription>
+				<PublishedDuration>PT1H</PublishedDuration>
+				<StartOfAvailability>2026-01-01T00:00:00Z</StartOfAvailability>
+				<EndOfAvailability>2027-01-01T00:00:00Z</EndOfAvailability>
+				<DeliveryMode>streaming</DeliveryMode>
+				<Free value="true"/>
+			</OnDemandProgram>
+		</ProgramLocationTable>
+	</ProgramDescription>
+</TVAMain>

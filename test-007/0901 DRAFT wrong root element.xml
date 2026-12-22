@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109) -->
-<!-- dvb-i-tools.description: a playlist whose root element is not Playlist (A177r8 clause 5.7.1) -->
-<!-- dvb-i-tools.expect errors: [{"code":"PL004"}] -->
-<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026"/>

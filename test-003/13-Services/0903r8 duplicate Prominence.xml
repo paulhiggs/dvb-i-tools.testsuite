@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: each prominence entry gives the prominence of the service within a country or region, so the same entry is given once (A177r8 clause 5.5.27, table 37e). The first two are legitimate -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://www.broadcaster.com/mpd/linear.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+		<ProminenceList>
+			<Prominence country="DEU" ranking="1"/>
+			<Prominence country="AUT" ranking="1"/>
+			<!-- dvb-i-tools.expect errors:[{"code":"SL233"},{"code":"SL234"}] -->
+			<Prominence country="DEU" ranking="1"/>
+		</ProminenceList>
+	</Service>
+</ServiceList>

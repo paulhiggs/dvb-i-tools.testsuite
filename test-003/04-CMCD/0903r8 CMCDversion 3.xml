@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a CMCDversion of 3, where only 1 and 2 are defined (A177r8 clause 5.5.30, table 37h). The schema refuses it too -->
+<!-- dvb-i-tools.expect errors: [{"code":"CD002"},{"code":"SL005:8"}] -->
+<ServiceList id="tag:dvb.org,2026:issue109" version="1" xmlns="urn:dvb:metadata:servicediscovery:2026"
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>CMCD</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109-svc1</UniqueIdentifier>
+		<ServiceInstance>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>http://123.123.123.123/manifest.mpd</dt:URI>
+				</UriBasedLocation>
+				<CMCD CMCDversion="3">
+					<Report reportingMode="urn:dvb:metadata:cmcd:delivery:request" transmissionMode="urn:dvb:metadata:cmcd:delivery:customHTTPHeader" enabledKeys="sid br v"/>
+				</CMCD>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Issue 109</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a ServiceListEntryPoints in a namespace that is not one of A177 (A177r8 clause 4.6.1.1, table 1c, and annex A.2) -->
+<!-- dvb-i-tools.expect errors: [{"code":"SR010"}] -->
+<ServiceListEntryPoints xmlns="urn:dvb:metadata:servicelistdiscovery:1999"/>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: the service URL in the identifier of an Icecast stream is not an HTTP URL (ftp) (A177r8 annex K.2.1) -->
+<!-- the <service_url> of an Icecast identifier is an HTTP(S) URL (A177r8 annex K.2.1) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<!-- dvb-i-tools.expect errors:[{"code":"SI239a"}] -->
+			<IdentifierBasedDeliveryParameters contentType="audio/mpeg">urn:dvb:icecast:v1:ftp://radio.broadcaster.com/stream</IdentifierBasedDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

@@ -25,3 +25,13 @@ A document says what it tests, and what it should give:
 - A document that cannot hold a comment has a `<name>.expect.json` file beside it instead, with these lists and its `description`.
 
 After adding or changing documents, regenerate the index with `npm run tests-index` in dvb-i-tools, and commit `TESTS.md` with them: a test fails when it is not up to date. `npm run tests-index -- --missing` also lists the documents that have no description ([dvb-i-tools #277](https://github.com/paulhiggs/dvb-i-tools/issues/277)).
+
+## The other tests
+
+[test-runner.ts](test-runner.ts) runs every test file (`npm test` in dvb-i-tools). Besides the documents, these test what a document cannot:
+
+- [test-app.ts](test-app.ts): the web server, its endpoints, options and pages, with local servers for the documents and images it retrieves
+- [test-expressions.ts](test-expressions.ts), [test-lookups.ts](test-lookups.ts) and [test-languages.ts](test-languages.ts): the patterns, classification schemes and language tags the rules use
+- [test-revisions.ts](test-revisions.ts): the comparison of the A177 and TV-Anytime revisions
+- [test-traversal.ts](test-traversal.ts): the documents a validation traverses into (a service list from a registry response, and a playlist, an XML AIT and the content guide requests from a service list), served by a local server: the limits of depth and number (`TRAV002`, `TRAV003`), a document referenced more than once, an HTTP error and a server that does not answer
+- [test-images DRAFT.ts](test-images%20DRAFT.ts): the properties of an image that A177 restricts (`IMG003`, `IMG005`-`IMG009`), with images made by sharp and served by a local server. It is a draft for review ([dvb-i-tools #109](https://github.com/paulhiggs/dvb-i-tools/issues/109))
