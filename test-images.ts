@@ -1,11 +1,11 @@
 /**
- * test-images DRAFT.ts
+ * test-images.ts
  *
  *  DVB-I-tools
  *  Copyright (c) 2026, Paul Higgs
  *  BSD-2-Clause license, see LICENSE.txt file
  *
- * DRAFT (dvb-i-tools #109, item 7): the properties of an image that A177 restricts (A177r8 clause 5.2.8.2.1 and 5.2.8.3),
+ * The properties of an image that A177 restricts (A177r8 clause 5.2.8.2.1 and 5.2.8.3),
  * read from the image a server answers with. Each image is made by sharp, or by changing the header of one, and validated
  * by ImageValidator.doValidateImage() from a local server:
  *   - legitimate: a PNG, JPEG and WebP image in sRGB with 8 bits per component, a palette PNG of 4 bits per index (whose
@@ -74,7 +74,7 @@ function withJFIFDensity(jpeg: Buffer, x: number, y: number): Buffer {
 
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}"><rect width="100%" height="100%" fill="#1478c8"/></svg>`
 
-describe("DRAFT: the properties of an image (dvb-i-tools #109)", () => {
+describe("the properties of an image", () => {
 	const images: Record<string, { content: Buffer; type: string }> = {}
 	let server: Server,
 		base = ""

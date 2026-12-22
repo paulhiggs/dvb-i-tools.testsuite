@@ -1,11 +1,11 @@
 /**
- * test-signatures DRAFT.ts
+ * test-signatures.ts
  *
  *  DVB-I-tools
  *  Copyright (c) 2026, Paul Higgs
  *  BSD-2-Clause license, see LICENSE.txt file
  *
- * DRAFT (dvb-i-tools #109, item 7): the checks of a resource against the signature policy that its element refers to
+ * The checks of a resource against the signature policy that its element refers to
  * (A177r8 clause 7.6 and 7.7), with the test keys and certificates of res/jws/ and res/tls/:
  *   - the X-JWS-Signature of a response (jws_checks.mts): evaluateSignature() and reportSignature() are called with each
  *     header, so the codes test-app.ts does not reach through a service list are tested: JWS002, JWS004, JWS006, JWS008,
@@ -79,7 +79,7 @@ const found = (errs: ErrorList): { codes: string[]; messages: string[] } => {
 	return { codes: all.map((e) => e.code).sort(), messages: all.map((e) => e.message) }
 }
 
-describe("DRAFT: signature policies (dvb-i-tools #109)", () => {
+describe("signature policies", () => {
 	describe("the X-JWS-Signature of a response (A177r8 clause 7.6.2 and 7.7)", () => {
 		const report = (header: string | null, options: { policy?: SignaturePolicy; finalURL?: string; reporting?: string | null; body?: Buffer } = {}) => {
 			const errs = new ErrorList()
