@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: ServiceInstance@id identifies the service instance, so it is not empty when it is given (A177r8 clause 5.5.4, table 16). The first service instance has a legitimate @id -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance id="hd">
+			<DisplayName>Linear Service</DisplayName>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://www.broadcaster.com/mpd/linear.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<!-- dvb-i-tools.expect errors:[{"code":"SI012"}] -->
+		<ServiceInstance id="">
+			<DisplayName>Linear Service</DisplayName>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://www.broadcaster.com/mpd/linear-sd.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

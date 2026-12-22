@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a Playlist without a namespace (A177r8 clause 5.4.1) -->
+<!-- dvb-i-tools.expect errors: [{"code":"PL003"}] -->
+<Playlist>
+	<PlaylistEntry>http://example.com/stream1.mpd</PlaylistEntry>
+</Playlist>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: from A177r1 to A177r5, a user-defined SourceType comes with OtherDeliveryParameters (A177r8 clause 5.5.4, table 17) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2023" xmlns:tva="urn:tva:metadata:2023" version="1" xml:lang="en">
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<!-- dvb-i-tools.expect errors:[{"code":"SI159"}] -->
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<SourceType>urn:example:source:private</SourceType>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

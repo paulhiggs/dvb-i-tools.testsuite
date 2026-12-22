@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a box set of a Box Set List has one RelatedMaterial for its Template AIT, whose AuxiliaryURI is an XML AIT, and at most one promotional still image (A177r8 clause 6.10.5.6, table 46). The first box set is legitimate -->
+<TVAMain xmlns="urn:tva:metadata:2027" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
+	<ProgramDescription>
+		<GroupInformationTable>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/categories/issue109" ordered="true" numOfItems="5">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<BasicDescription>
+					<Title>Issue 109</Title>
+				</BasicDescription>
+			</GroupInformation>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/issue109_1" serviceIDRef="tag:dvb.org,2026:issue109">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<BasicDescription>
+					<Title>Box set 1</Title>
+					<Synopsis length="medium">Box set 1 of the tests of issue 109.</Synopsis>
+					<RelatedMaterial>
+						<HowRelated href="urn:fvc:metadata:cs:HowRelatedCS:2018:templateAIT"/>
+						<MediaLocator>
+							<MediaUri/>
+							<AuxiliaryURI contentType="application/vnd.dvb.ait+xml">https://dvb.org/issue109/template.aitx</AuxiliaryURI>
+						</MediaLocator>
+					</RelatedMaterial>
+					<RelatedMaterial>
+						<HowRelated href="urn:tva:metadata:cs:HowRelatedCS:2012:19"/>
+						<MediaLocator>
+							<MediaUri contentType="image/png">https://dvb.org/issue109/boxset1.png</MediaUri>
+						</MediaLocator>
+					</RelatedMaterial>
+				</BasicDescription>
+				<MemberOf xsi:type="MemberOfType" index="1" crid="crid://dvb.org/metadata/collections/boxsets/categories/issue109"/>
+			</GroupInformation>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/issue109_2" serviceIDRef="tag:dvb.org,2026:issue109">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<BasicDescription>
+					<Title>Box set 2</Title>
+					<Synopsis length="medium">Box set 2 of the tests of issue 109.</Synopsis>
+					<RelatedMaterial>
+						<HowRelated href="urn:fvc:metadata:cs:HowRelatedCS:2018:templateAIT"/>
+						<MediaLocator>
+							<MediaUri/>
+								<!-- dvb-i-tools.expect errors:[{"code":"TA011"}] -->
+							<AuxiliaryURI contentType="text/html">https://dvb.org/issue109/template.aitx</AuxiliaryURI>
+						</MediaLocator>
+					</RelatedMaterial>
+					<RelatedMaterial>
+						<HowRelated href="urn:tva:metadata:cs:HowRelatedCS:2012:19"/>
+						<MediaLocator>
+							<MediaUri contentType="image/png">https://dvb.org/issue109/boxset2.png</MediaUri>
+						</MediaLocator>
+					</RelatedMaterial>
+				</BasicDescription>
+				<MemberOf xsi:type="MemberOfType" index="2" crid="crid://dvb.org/metadata/collections/boxsets/categories/issue109"/>
+			</GroupInformation>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/issue109_3" serviceIDRef="tag:dvb.org,2026:issue109">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<!-- dvb-i-tools.expect errors:[{"code":"MB021"}] -->
+				<BasicDescription>
+					<Title>Box set 3</Title>
+					<Synopsis length="medium">Box set 3 of the tests of issue 109.</Synopsis>
+					<RelatedMaterial>
+						<HowRelated href="urn:tva:metadata:cs:HowRelatedCS:2012:19"/>
+						<MediaLocator>
+							<MediaUri contentType="image/png">https://dvb.org/issue109/boxset3.png</MediaUri>
+						</MediaLocator>
+					</RelatedMaterial>
+				</BasicDescription>
+				<MemberOf xsi:type="MemberOfType" index="3" crid="crid://dvb.org/metadata/collections/boxsets/categories/issue109"/>
+			</GroupInformation>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/issue109_4" serviceIDRef="tag:dvb.org,2026:issue109">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<!-- dvb-i-tools.expect errors:[{"code":"MB022"}] -->
+				<BasicDescription>
+					<Title>Box set 4</Title>
+					<Synopsis length="medium">Box set 4 of the tests of issue 109.</Synopsis>
+					<RelatedMaterial>
+						<HowRelated href="urn:fvc:metadata:cs:HowRelatedCS:2018:templateAIT"/>
+						<MediaLocator>
+							<MediaUri/>
+							<AuxiliaryURI contentType="application/vnd.dvb.ait+xml">https://dvb.org/issue109/template.aitx</AuxiliaryURI>
+						</MediaLocator>
+					</RelatedMaterial>
+					<RelatedMaterial>
+						<HowRelated href="urn:fvc:metadata:cs:HowRelatedCS:2018:templateAIT"/>
+						<MediaLocator>
+							<MediaUri/>
+							<AuxiliaryURI contentType="application/vnd.dvb.ait+xml">https://dvb.org/issue109/template.aitx</AuxiliaryURI>
+						</MediaLocator>
+					</RelatedMaterial>
+					<RelatedMaterial>
+						<HowRelated href="urn:tva:metadata:cs:HowRelatedCS:2012:19"/>
+						<MediaLocator>
+							<MediaUri contentType="image/png">https://dvb.org/issue109/boxset4.png</MediaUri>
+						</MediaLocator>
+					</RelatedMaterial>
+				</BasicDescription>
+				<MemberOf xsi:type="MemberOfType" index="4" crid="crid://dvb.org/metadata/collections/boxsets/categories/issue109"/>
+			</GroupInformation>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/issue109_5" serviceIDRef="tag:dvb.org,2026:issue109">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<!-- dvb-i-tools.expect errors:[{"code":"MB023"}] -->
+				<BasicDescription>
+					<Title>Box set 5</Title>
+					<Synopsis length="medium">Box set 5 of the tests of issue 109.</Synopsis>
+					<RelatedMaterial>
+						<HowRelated href="urn:fvc:metadata:cs:HowRelatedCS:2018:templateAIT"/>
+						<MediaLocator>
+							<MediaUri/>
+							<AuxiliaryURI contentType="application/vnd.dvb.ait+xml">https://dvb.org/issue109/template.aitx</AuxiliaryURI>
+						</MediaLocator>
+					</RelatedMaterial>
+					<RelatedMaterial>
+						<HowRelated href="urn:tva:metadata:cs:HowRelatedCS:2012:19"/>
+						<MediaLocator>
+							<MediaUri contentType="image/png">https://dvb.org/issue109/boxset5.png</MediaUri>
+						</MediaLocator>
+					</RelatedMaterial>
+					<RelatedMaterial>
+						<HowRelated href="urn:tva:metadata:cs:HowRelatedCS:2012:19"/>
+						<MediaLocator>
+							<MediaUri contentType="image/png">https://dvb.org/issue109/boxset6.png</MediaUri>
+						</MediaLocator>
+					</RelatedMaterial>
+				</BasicDescription>
+				<MemberOf xsi:type="MemberOfType" index="5" crid="crid://dvb.org/metadata/collections/boxsets/categories/issue109"/>
+			</GroupInformation>
+		</GroupInformationTable>
+	</ProgramDescription>
+</TVAMain>

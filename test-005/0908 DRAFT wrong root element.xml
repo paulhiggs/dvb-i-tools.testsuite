@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- DRAFT (dvb-i-tools #109) -->
-<!-- dvb-i-tools.description: a registry response whose root element is not ServiceListEntryPoints (A177r8 clause 5.3.1) -->
-<!-- dvb-i-tools.expect errors: [{"code":"SR003"}] -->
-<ServiceList xmlns="urn:dvb:metadata:servicelistdiscovery:2026"/>

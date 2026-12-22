@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: the Coding of AudioAttributes is a leaf term of an audio codec CS, the MixType is from the AudioPresentationCS, the AudioLanguage is declared in the LanguageList and its @purpose is main (A177r8 clause 6.10.10, table 56; clause 5.5.1, table 14; clause 6.11.3, table 67). The first AudioAttributes is legitimate -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<LanguageList>
+		<Language>en</Language>
+	</LanguageList>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<ContentAttributes>
+				<AudioAttributes>
+					<tva:Coding href="urn:dvb:metadata:cs:AudioCodecCS:2020:3.1"/>
+					<tva:MixType href="urn:mpeg:mpeg7:cs:AudioPresentationCS:2001:3"/>
+					<tva:AudioLanguage purpose="urn:tva:metadata:cs:AudioPurposeCS:2007:6">en</tva:AudioLanguage>
+				</AudioAttributes>
+				<AudioAttributes>
+					<!-- dvb-i-tools.expect errors:[{"code":"SI052"}] -->
+					<tva:Coding href="urn:dvb:metadata:cs:AudioCodecCS:2020:99"/>
+					<!-- dvb-i-tools.expect errors:[{"code":"SI055"}] -->
+					<tva:MixType href="urn:mpeg:mpeg7:cs:AudioPresentationCS:2001:9"/>
+					<!-- dvb-i-tools.expect warnings:[{"code":"SI053"}] -->
+					<!-- dvb-i-tools.expect errors:[{"code":"SI054"}] -->
+					<tva:AudioLanguage purpose="urn:tva:metadata:cs:AudioPurposeCS:2007:1">fr</tva:AudioLanguage>
+				</AudioAttributes>
+			</ContentAttributes>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>https://www.broadcaster.com/mpd/linear.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

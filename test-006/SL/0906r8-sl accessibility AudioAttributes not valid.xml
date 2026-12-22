@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: audio description whose Coding is not a leaf term of the AudioCodecCS, dialogue enhancement whose MixType is not in the AudioPresentationCS, and spoken subtitles with an AudioLanguage@purpose, which is not used for an accessibility feature and gives information (A177r8 clauses 4.5.2.4 to 4.5.2.6) -->
+<!-- dvb-i-tools.expect errors: [{"code":"SI112-63d"},{"code":"SI112-83e"}], informationals: [{"code":"SI112-93c-3"}] -->
+<ServiceList version="1" xml:lang="en" id="tag:dvb.org,2026:issue109" xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Issue 109</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109-svc1</UniqueIdentifier>
+		<ServiceInstance>
+			<ContentAttributes>
+				<AccessibilityAttributes>
+					<tva:AudioDescriptionAttributes>
+						<tva:AudioAttributes>
+							<tva:Coding href="urn:dvb:metadata:cs:AudioCodecCS:2020:1.1"/>
+							<tva:AudioLanguage>en</tva:AudioLanguage>
+						</tva:AudioAttributes>
+					</tva:AudioDescriptionAttributes>
+					<tva:DialogueEnhancementAttributes>
+						<tva:AudioAttributes>
+							<tva:Coding href="urn:dvb:metadata:cs:AudioCodecCS:2020:4.1.4"/>
+							<tva:MixType href="urn:mpeg:mpeg7:cs:AudioPresentationCS:2001:99"/>
+							<tva:AudioLanguage>en</tva:AudioLanguage>
+						</tva:AudioAttributes>
+					</tva:DialogueEnhancementAttributes>
+					<tva:SpokenSubtitlesAttributes>
+						<tva:AudioAttributes>
+							<tva:Coding href="urn:dvb:metadata:cs:AudioCodecCS:2020:4.1.4"/>
+							<tva:AudioLanguage purpose="urn:tva:metadata:cs:AudioPurposeCS:2007:1">en</tva:AudioLanguage>
+						</tva:AudioAttributes>
+					</tva:SpokenSubtitlesAttributes>
+				</AccessibilityAttributes>
+			</ContentAttributes>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<dt:URI>http://123.123.123.123/manifest.mpd</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Issue 109</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

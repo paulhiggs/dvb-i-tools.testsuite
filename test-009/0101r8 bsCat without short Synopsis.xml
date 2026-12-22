@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a category of a Box Set Categories response needs a short Synopsis (A177r8 clause 6.10.5.8). The first category is legitimate -->
+<TVAMain xmlns="urn:tva:metadata:2027" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
+	<ProgramDescription>
+		<GroupInformationTable>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/categories" ordered="true" numOfItems="2">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<BasicDescription>
+					<Title>Category Group</Title>
+				</BasicDescription>
+			</GroupInformation>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/categories/with_synopsis">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<BasicDescription>
+					<Title>With a short synopsis</Title>
+					<Synopsis length="short">A category with its short synopsis</Synopsis>
+				</BasicDescription>
+				<MemberOf xsi:type="MemberOfType" index="1" crid="crid://dvb.org/metadata/collections/boxsets/categories"/>
+			</GroupInformation>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/categories/without_synopsis">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<!-- dvb-i-tools.expect errors:[{"code":"BD083-19"}] -->
+				<BasicDescription>
+					<Title>Without a short synopsis</Title>
+					<!-- the only Synopsis is medium, which a category cannot have -->
+					<!-- dvb-i-tools.expect errors:[{"code":"BD083-14"}] -->
+					<Synopsis length="medium">A category whose synopsis is medium</Synopsis>
+				</BasicDescription>
+				<MemberOf xsi:type="MemberOfType" index="2" crid="crid://dvb.org/metadata/collections/boxsets/categories"/>
+			</GroupInformation>
+		</GroupInformationTable>
+	</ProgramDescription>
+</TVAMain>

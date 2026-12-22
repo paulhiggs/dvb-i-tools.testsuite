@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a SubscriptionPackage is given once in an LCNTable, as there is only one LCNTable for each SubscriptionPackage (A177r8 clause 5.5.12, table 25). Before A177r5, SubscriptionPackage in an LCNTable is not deprecated -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2022b" xmlns:tva="urn:tva:metadata:2019" version="1" xml:lang="en">
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<SubscriptionPackageList>
+		<SubscriptionPackage>Gold</SubscriptionPackage>
+	</SubscriptionPackageList>
+	<LCNTableList>
+		<LCNTable>
+			<SubscriptionPackage>Gold</SubscriptionPackage>
+			<!-- dvb-i-tools.expect errors:[{"code":"SL247"}] -->
+			<SubscriptionPackage>Gold</SubscriptionPackage>
+			<LCN channelNumber="1" serviceRef="tag:dvb.org,2026:issue109:1"/>
+		</LCNTable>
+	</LCNTableList>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<URI>https://www.broadcaster.com/mpd/linear.mpd</URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

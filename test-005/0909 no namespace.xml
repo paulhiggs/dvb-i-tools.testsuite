@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a ServiceListEntryPoints without a namespace (A177r8 clause 5.3.1) -->
+<!-- dvb-i-tools.expect errors: [{"code":"SR005"}] -->
+<ServiceListEntryPoints/>

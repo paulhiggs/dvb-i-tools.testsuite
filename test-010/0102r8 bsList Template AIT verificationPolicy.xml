@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: the @verificationPolicy of the AuxiliaryURI of a Template AIT names a signature policy of the service list that refers to the document (A177r8 clause 6.10.5.6, table 46; ETSI TS 102 822-3-1 clause 6.3.4). Validated on its own, the document has no signature policies, so this is noted and not checked. @verificationPolicy is in TV-Anytime from TV-Anytime 2027 (A177r8): before, the schema refuses it -->
+<TVAMain xmlns="urn:tva:metadata:2027" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
+	<ProgramDescription>
+		<GroupInformationTable>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/categories/issue109" ordered="true" numOfItems="1">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<BasicDescription>
+					<Title>Issue 109</Title>
+				</BasicDescription>
+			</GroupInformation>
+			<GroupInformation groupId="crid://dvb.org/metadata/collections/boxsets/issue109_1" serviceIDRef="tag:dvb.org,2026:issue109">
+				<GroupType xsi:type="ProgramGroupTypeType" value="otherCollection"/>
+				<BasicDescription>
+					<Title>Box set 1</Title>
+					<Synopsis length="medium">Box set 1 of the tests of issue 109.</Synopsis>
+					<RelatedMaterial>
+						<HowRelated href="urn:fvc:metadata:cs:HowRelatedCS:2018:templateAIT"/>
+						<MediaLocator>
+							<MediaUri/>
+							<!-- dvb-i-tools.expect informationals:[{"code":"TA022-1"}] -->
+							<AuxiliaryURI verificationPolicy="urn:example:policy:unknown" contentType="application/vnd.dvb.ait+xml">https://dvb.org/issue109/template.aitx</AuxiliaryURI>
+						</MediaLocator>
+					</RelatedMaterial>
+					<RelatedMaterial>
+						<HowRelated href="urn:tva:metadata:cs:HowRelatedCS:2012:19"/>
+						<MediaLocator>
+							<MediaUri contentType="image/png">https://dvb.org/issue109/boxset1.png</MediaUri>
+						</MediaLocator>
+					</RelatedMaterial>
+				</BasicDescription>
+				<MemberOf xsi:type="MemberOfType" index="1" crid="crid://dvb.org/metadata/collections/boxsets/categories/issue109"/>
+			</GroupInformation>
+		</GroupInformationTable>
+	</ProgramDescription>
+</TVAMain>
