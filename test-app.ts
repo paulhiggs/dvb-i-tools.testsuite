@@ -586,6 +586,30 @@ describe("Web application", () => {
 			const starting = createApp(config, { ...services, csr: { loaded: false } as unknown as typeof services.csr })
 			assert.deepEqual(await health(starting), [503, "starting", "no-store"])
 		})
+		// the bytes of a document reach the validator unchanged, which reads them in the encoding XML gives them (dvb-i-tools #294)
+		test("a document sent or uploaded is read in the encoding that XML gives it", async () => {
+			const basics = (name: string) => readFileSync(join(import.meta.dirname, "test-003", "00-Schema basics", name))
+			const latin1 = basics("0007 ISO-8859-1 encoding.xml"),
+				notUtf8 = basics("0008 Latin-1 bytes declared UTF-8.xml"),
+				utf16 = basics("0018 UTF-16 with a byte order mark.xml")
+			const posted = async (body: Buffer) =>
+				(await fetch(`${base}/validate_sl_json?results=all`, { method: "POST", body: new Uint8Array(body), headers: { "Content-Type": "application/xml" } })).text()
+			assert.ok((await posted(notUtf8)).includes('"SL001-3"'), "bytes that are not UTF-8")
+			for (const [name, body] of [
+				["ISO-8859-1", latin1],
+				["UTF-16", utf16],
+			] as const)
+				assert.ok(!(await posted(body)).includes('"SL001-'), name)
+			const uploaded = async (content: Buffer) => {
+				const body = new FormData()
+				body.set("testtype", "sl")
+				body.set("doclocation", "file")
+				body.set("XMLfile", new Blob([new Uint8Array(content)], { type: "application/xml" }), "sl.xml")
+				return (await fetch(base + "/check", { method: "POST", body })).text()
+			}
+			assert.ok((await uploaded(notUtf8)).includes("SL001&#8209;3"), "an uploaded file that is not UTF-8")
+			assert.ok(!(await uploaded(latin1)).includes("SL001&#8209;"), "an uploaded file in ISO-8859-1")
+		})
 		test("the form fields are only read by /check", async () => {
 			// a form posted to a validation endpoint is not parsed, so it is answered as a POST without a document
 			const result = async (body?: URLSearchParams) => (await fetch(base + "/validate_sl_json", { method: "POST", body })).text()
