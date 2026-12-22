@@ -5,12 +5,15 @@
  *  Copyright (c) 2026, Paul Higgs
  *  BSD-2-Clause license, see LICENSE.txt file
  *
- * DRAFT (dvb-i-tools #109, item 7): the documents that a validation traverses into, when they cannot be validated. A
- * service list traversed from a registry response, a playlist traversed from a service list and an XML AIT referenced by
- * a service list are each tested:
+ * DRAFT (dvb-i-tools #109, item 7): the documents that a validation traverses into, and what is reported when they
+ * cannot be validated. A service list traversed from a registry response, and a playlist, an XML AIT and the content
+ * guide requests (Now/Next and the timestamp filtered schedule) traversed from a service list, are each tested:
  *   - beyond the depth of traversal (TRAV002), so not requested
  *   - beyond the number of documents of the validation (TRAV003), so not requested
- *   - on a server that does not answer (VSL001, VPL001, AIT030)
+ *   - on a server that answers with an HTTP error (VSL002, VPL002, AIT031, VCG002)
+ *   - on a server that does not answer (VSL001, VPL001, AIT030, VCG001)
+ * and a document referenced more than once is requested and counted once. TRAV001 (a URL traversed again) is not tested:
+ * a repeated reference is caught before it is claimed, by repeatedTraversal() in safe_fetch.mts.
  * The documents are served by a local server, and the server that does not answer is a port that is not listening.
  */
 import { test, describe, before, after } from "node:test"
@@ -28,7 +31,7 @@ const services = createServices(
 	loadConfig({
 		nosl: false,
 		nopl: false,
-		nocg: true,
+		nocg: false,
 		noslr: false,
 		noait: false,
 		noimage: true,
@@ -100,13 +103,21 @@ const service = (n: number, playlistUrl: string, aitUrl: string) => `
 		</RelatedMaterial>
 	</Service>`
 
-// a service list of services, each with its playlist and AIT. The service list of the nth offering of a registry response
-// has the identifier and name of the offering
-const serviceList = (references: [string, string][], n = 0) => `<?xml version="1.0" encoding="UTF-8"?>
+// a service list of services, each with its playlist and AIT, and with the schedule endpoint of a content guide source when
+// it is given. The service list of the nth offering of a registry response has the identifier and name of the offering
+const serviceList = (references: [string, string][], n = 0, schedule = "") => `<?xml version="1.0" encoding="UTF-8"?>
 <ServiceList id="tag:dvb.org,2026:traversal-${n}" version="1" xml:lang="en" xmlns="urn:dvb:metadata:servicediscovery:2026" xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026" xmlns:tva="urn:tva:metadata:2027">
 	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
 	<Name>Traversal ${n}</Name>
-	<ProviderName>Regression Test</ProviderName>${references.map(([pl, a], i) => service(i + 1, pl, a)).join("")}
+	<ProviderName>Regression Test</ProviderName>${
+		schedule
+			? `
+	<ContentGuideSource CGSID="cgs1">
+		<ProviderName>Regression Test</ProviderName>
+		<ScheduleInfoEndpoint contentType="application/xml"><dt:URI>${schedule}</dt:URI></ScheduleInfoEndpoint>
+	</ContentGuideSource>`
+			: ""
+	}${references.map(([pl, a], i) => service(i + 1, pl, a)).join("")}
 </ServiceList>`
 
 // a registry response that offers service lists
@@ -171,7 +182,9 @@ describe("DRAFT: traversed documents that are not validated (dvb-i-tools #109)",
 			.map((e) => (["errors", "warnings", "informationals"] as const).flatMap((list) => e.codesReported(list).map(([code]) => code)).sort())
 	const isList = (t: string) => t == "SL",
 		isPlaylist = (t: string) => t == "PL",
-		isAit = (t: string) => t.startsWith("XML AIT")
+		isAit = (t: string) => t.startsWith("XML AIT"),
+		isNowNext = (t: string) => t == "NowNext",
+		isSchedule = (t: string) => t == "Time"
 
 	const validateSL = async (text: string, options: { maxTraversal?: number; maxTraversalDepth?: number } = {}) => {
 		requested.length = 0
@@ -210,6 +223,24 @@ describe("DRAFT: traversed documents that are not validated (dvb-i-tools #109)",
 		})
 	})
 
+	describe("TRAV002 and TRAV003: the content guide requests of a service", () => {
+		// a service with a content guide source is requested its Now/Next and 4 windows of the schedule for each day, 28 days
+		// either side of today (A177r8 clause 6.5.2.2). The playlist and the AIT are claimed first
+		test("at a depth of 0, none is requested", async () => {
+			const errs = await validateSL(serviceList([[`${base}/pl1.xml`, `${base}/ait1.aitx`]], 0, `${base}/cg/schedule`), { maxTraversalDepth: 0 })
+			assert.deepEqual(codesOf(errs, isNowNext), [["TRAV002"]])
+			assert.deepEqual(new Set(codesOf(errs, isSchedule).flat()), new Set(["TRAV002"]))
+			assert.equal(codesOf(errs, isSchedule).length, 57 * 4)
+			assert.deepEqual(requested, [])
+		})
+		test("with 1 document, only the playlist is requested", async () => {
+			const errs = await validateSL(serviceList([[`${base}/pl1.xml`, `${base}/ait1.aitx`]], 0, `${base}/cg/schedule`), { maxTraversal: 1 })
+			assert.deepEqual([codesOf(errs, isPlaylist), codesOf(errs, isAit), codesOf(errs, isNowNext)], [[[]], [["TRAV003"]], [["TRAV003"]]])
+			assert.deepEqual(new Set(codesOf(errs, isSchedule).flat()), new Set(["TRAV003"]))
+			assert.deepEqual(requested, ["/pl1.xml"])
+		})
+	})
+
 	describe("TRAV003: beyond the number of documents, the document is not requested", () => {
 		test("the second playlist and XML AIT of a service list, with 2 documents", async () => {
 			// the playlists and AITs are claimed in the order of their references: the first playlist, the first AIT, then the second ones
@@ -236,6 +267,48 @@ describe("DRAFT: traversed documents that are not validated (dvb-i-tools #109)",
 		})
 	})
 
+	describe("a document referenced more than once is requested and counted once", () => {
+		test("the playlist and the XML AIT of two services", async () => {
+			// the repeated playlist and AIT are not counted, so the third service's playlist is the third document
+			const errs = await validateSL(
+				serviceList([
+					[`${base}/pl1.xml`, `${base}/ait1.aitx`],
+					[`${base}/pl1.xml`, `${base}/ait1.aitx`],
+					[`${base}/pl2.xml`, `${base}/ait2.aitx`],
+				]),
+				{ maxTraversal: 3 }
+			)
+			assert.deepEqual(
+				[codesOf(errs, isPlaylist), codesOf(errs, isAit)],
+				[
+					[[], []],
+					[[], ["TRAV003"]],
+				]
+			)
+			assert.deepEqual(requested.sort(), ["/ait1.aitx", "/pl1.xml", "/pl2.xml"])
+		})
+		test("the service list of two offerings of a registry response", async () => {
+			const errs = await validateSLR(registry([`${base}/v8/sl1.xml`, `${base}/v8/sl1.xml`]))
+			assert.deepEqual(codesOf(errs, isList), [[]])
+			assert.deepEqual(requested, ["/v8/sl1.xml"])
+		})
+	})
+
+	describe("a server that answers with an HTTP error (404)", () => {
+		test("VPL002 and AIT031: the playlist and the XML AIT of a service list", async () => {
+			const errs = await validateSL(serviceList([[`${base}/missing/pl1.xml`, `${base}/missing/ait1.aitx`]]))
+			assert.deepEqual([codesOf(errs, isPlaylist), codesOf(errs, isAit)], [[["VPL002"]], [["AIT031"]]])
+		})
+		test("VSL002: the service list of a registry response", async () => {
+			const errs = await validateSLR(registry([`${base}/missing/sl1.xml`]))
+			assert.deepEqual(codesOf(errs, isList), [["VSL002"]])
+		})
+		test("VCG002: the Now/Next request of a service", async () => {
+			const errs = await validateSL(serviceList([[`${base}/pl1.xml`, `${base}/ait1.aitx`]], 0, `${base}/missing/schedule`), { maxTraversal: 3 })
+			assert.deepEqual(codesOf(errs, isNowNext), [["VCG002"]])
+		})
+	})
+
 	describe("a server that does not answer", () => {
 		test("VPL001 and AIT030: the playlist and the XML AIT of a service list", async () => {
 			const errs = await validateSL(serviceList([[`${closed}/pl1.xml`, `${closed}/ait1.aitx`]]))
@@ -244,6 +317,10 @@ describe("DRAFT: traversed documents that are not validated (dvb-i-tools #109)",
 		test("VSL001: the service list of a registry response", async () => {
 			const errs = await validateSLR(registry([`${closed}/v8/sl1.xml`]))
 			assert.deepEqual(codesOf(errs, isList), [["VSL001"]])
+		})
+		test("VCG001: the Now/Next request of a service", async () => {
+			const errs = await validateSL(serviceList([[`${base}/pl1.xml`, `${base}/ait1.aitx`]], 0, `${closed}/cg/schedule`), { maxTraversal: 3 })
+			assert.deepEqual(codesOf(errs, isNowNext), [["VCG001"]])
 		})
 	})
 })
