@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- dvb-i-tools.description: a service list of A177r8 with the byte order mark of UTF-8 (EF BB BF) and an encoding declaration of ISO-8859-1, which XML 1.0 (clause 4.3.3) makes a fatal error: SL001-5 -->
+<!-- dvb-i-tools.expect fatals:[{"code":"SL001-5"}] -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="fr">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Chaînes françaises</Name>
+	<ProviderName>Régression Test</ProviderName>
+</ServiceList>

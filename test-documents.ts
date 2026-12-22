@@ -97,7 +97,8 @@ type test_result = {
  */
 async function validate(group: TestGroup, testFilename: string): Promise<test_result> {
 	const errs = new ErrorList()
-	const text = readFileSync(testFilename, { encoding: "utf8", flag: "r" })
+	// the bytes of the document, which the validator reads in the encoding XML gives them (issue #294)
+	const text = readFileSync(testFilename)
 	// the market's options are only given to a market's documents
 	const options = { report_schema_version: false, ...(group.market ? { market: group.market } : {}) }
 	// with checkImages, the images are checked too, as the server does: the documents of the market have only inline images

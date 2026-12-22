@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- dvb-i-tools.description: the smallest service list of A177r8, declared ISO-8859-1 and encoded in it, with accented letters in its names, which XML 1.0 (clause 4.3.3) permits as the encoding declaration names the encoding: valid -->
+<!-- dvb-i-tools.expect "no errors" -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="fr">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Chaînes françaises</Name>
+	<ProviderName>Régression Test</ProviderName>
+</ServiceList>

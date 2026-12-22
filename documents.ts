@@ -159,6 +159,19 @@ function collectCodes(type: string, source: string, result: ErrorCardinality[]) 
 }
 
 /**
+ * the comments of a document, as text: a document in UTF-16 has its byte order mark (dvb-i-tools #294), and any other is read in
+ * UTF-8, which gives its ASCII comments in any encoding the testsuite uses
+ *
+ * @param {string} file  the path of the document
+ * @returns {string} its text
+ */
+function documentText(file: string): string {
+	const bytes = readFileSync(file)
+	const utf16 = bytes[0] == 0xff && bytes[1] == 0xfe ? "utf-16le" : bytes[0] == 0xfe && bytes[1] == 0xff ? "utf-16be" : undefined
+	return new TextDecoder(utf16 ?? "utf-8").decode(bytes)
+}
+
+/**
  * the findings expected of a document: from its .expect.json file, or else from its comments such as
  * <!-- dvb-i-tools.expect warnings:[{"code":"BD014-50-4-100b"}], errors:[] -->
  *
@@ -169,7 +182,7 @@ export function readExpectations(file: string): Expectations | null {
 	const fromFile = readExpectFile(file)
 	if (fromFile) return fromFile
 
-	const testData = readFileSync(file, { encoding: "utf8", flag: "r" }).replace(/(\r\n|\n|\r)/gm, "")
+	const testData = documentText(file).replace(/(\r\n|\n|\r)/gm, "")
 	const found = testData.match(/<!-- dvb-i-tools\.expect(.*?)-->/g)
 	if (!found) return null
 	const expected: Expectations = { fatals: [], errors: [], warnings: [], debugs: [], informationals: [], suppressed: [] }
@@ -185,7 +198,7 @@ export function readExpectations(file: string): Expectations | null {
  * @returns {string|undefined} the problem, or undefined when there is none
  */
 export function checkExpectationComments(file: string): string | undefined {
-	const comments = readFileSync(file, { encoding: "utf8", flag: "r" }).match(/<!--\s*dvb-i-tools\.expect[\s\S]*?-->/g) ?? []
+	const comments = documentText(file).match(/<!--\s*dvb-i-tools\.expect[\s\S]*?-->/g) ?? []
 	const noErrors = comments.filter((comment) => /"no\s+errors"/.test(comment))
 	if (noErrors.length < comments.length && comments.some((comment) => !noErrors.includes(comment) && !comment.includes('"code"')))
 		return 'has an expectation comment that is neither "no errors" nor a list of codes'
@@ -204,7 +217,7 @@ const DESCRIPTION = /<!--\s*dvb-i-tools\.description:\s*([\s\S]*?)\s*-->/
  * @returns {string|undefined} the description, on one line, or undefined when it has none
  */
 export function readDescription(file: string): string | undefined {
-	const found = readFileSync(file, { encoding: "utf8", flag: "r" }).match(DESCRIPTION)
+	const found = documentText(file).match(DESCRIPTION)
 	const description = found ? found[1] : readExpectFile(file)?.description
 	return description ? description.replace(/\s+/g, " ").trim() : undefined
 }
