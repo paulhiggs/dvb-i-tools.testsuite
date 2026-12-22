@@ -20,5 +20,6 @@ import {} from "./test-app.ts"
 import {} from "./test-revisions.ts"
 
 import {} from "./test-traversal.ts"
-import {} from "./test-images DRAFT.ts"
-import {} from "./test-signatures DRAFT.ts"
+import {} from "./test-images.ts"
+import {} from "./test-signatures.ts"
+import {} from "./test-query.ts"
