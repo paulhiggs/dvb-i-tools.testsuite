@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a minimal Detailed Programme Information response of TV-Anytime 2019, the revision that A177r0 uses (A177r8 clause 6.6.3): valid. There is no other content guide document of urn:tva:metadata:2019 -->
+<!-- dvb-i-tools.expect "no errors" -->
+<TVAMain xmlns="urn:tva:metadata:2019" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
+	<ProgramDescription>
+		<ProgramInformationTable xml:lang="en">
+			<ProgramInformation programId="crid://channel7.co.uk/b01myjsy">
+				<BasicDescription>
+					<Title type="main">Bargain Hunt</Title>
+					<Synopsis length="medium">The Bargain Hunt teams head to Staffordshire's County Showground, where both experts face double trouble.</Synopsis>
+					<Genre href="urn:dvb:metadata:cs:ContentSubject:2019:3" type="main"/>
+					<ParentalGuidance>
+						<mpeg7:MinimumAge>15</mpeg7:MinimumAge>
+					</ParentalGuidance>
+				</BasicDescription>
+			</ProgramInformation>
+		</ProgramInformationTable>
+		<ProgramLocationTable xml:lang="en">
+			<OnDemandProgram serviceIDRef="tag:channel7.co.uk,2025:service_a">
+				<Program crid="crid://channel7.co.uk/b01myjsy"/>
+				<ProgramURL contentType="application/vnd.dvb.ait+xml">https://channel7.co.uk/ait.aitx?pid=b01myjsy</ProgramURL>
+				<InstanceDescription>
+					<Genre href="urn:fvc:metadata:cs:MediaAvailabilityCS:2014-07:media_available" type="other"/>
+					<Genre href="urn:fvc:metadata:cs:FEPGAvailabilityCS:2014-10:fepg_unavailable" type="other"/>
+				</InstanceDescription>
+				<PublishedDuration>PT1H</PublishedDuration>
+				<StartOfAvailability>2013-09-25T12:03:09Z</StartOfAvailability>
+				<EndOfAvailability>2013-10-02T09:59:00Z</EndOfAvailability>
+				<DeliveryMode>streaming</DeliveryMode>
+				<Free value="true"/>
+			</OnDemandProgram>
+		</ProgramLocationTable>
+	</ProgramDescription>
+</TVAMain>

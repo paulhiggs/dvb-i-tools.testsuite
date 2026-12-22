@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a minimal service list of A177r3, with one service of one DASH service instance: valid.  From A177r3 ServiceList@xml:lang is required (A177r8 clause 5.3.1, table 11) -->
+<!-- dvb-i-tools.expect  "no errors" -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2022" xmlns:tva="urn:tva:metadata:2019" version="1" xml:lang="en">
+	<Name>Minimal A177r3 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<URI>https://www.broadcaster.com/mpd/linear.mpd</URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

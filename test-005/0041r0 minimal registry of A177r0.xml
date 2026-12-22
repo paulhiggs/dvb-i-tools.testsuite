@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a minimal registry response of A177r0, with one provider offering of one service list offering, which has no Delivery before A177r2: valid. -->
+<!-- dvb-i-tools.expect "no errors" -->
+<ServiceListEntryPoints xmlns="urn:dvb:metadata:servicelistdiscovery:2019" xmlns:dvbisd="urn:dvb:metadata:servicediscovery:2019" xmlns:mpeg7="urn:tva:mpeg7:2008">
+	<ServiceListRegistryEntity regulatorFlag="false">
+		<Name>Regression Test</Name>
+	</ServiceListRegistryEntity>
+	<ProviderOffering>
+		<Provider regulatorFlag="false">
+			<Name>Regression Test</Name>
+		</Provider>
+		<ServiceListOffering regulatorListFlag="false">
+			<ServiceListName>Minimal A177r0 service list</ServiceListName>
+			<ServiceListURI contentType="application/vnd.dvb.dvbisl+xml">
+				<dvbisd:URI>https://www.broadcaster.com/servicelist.xml</dvbisd:URI>
+			</ServiceListURI>
+		</ServiceListOffering>
+	</ProviderOffering>
+</ServiceListEntryPoints>

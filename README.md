@@ -9,6 +9,8 @@ Each `test-NNN/` directory holds the documents of one kind, and `TEST_GROUPS` in
 
 ### Writing a test document
 
+Every new or changed rule or code of the validator comes with at least one invalid document, which expects the code, and one legitimate document, which shows the value accepted. A rule with a limit has a document on each side of it, and a rule that depends on the A177 revision has one at the last revision of the old behaviour and one at the first of the new ([dvb-i-tools #109](https://github.com/paulhiggs/dvb-i-tools/issues/109)).
+
 A document says what it tests, and what it should give:
 
 ```xml
@@ -37,3 +39,4 @@ After adding or changing documents, regenerate the index with `npm run tests-ind
 - [test-images.ts](test-images.ts): the properties of an image that A177 restricts (`IMG003`, `IMG005`-`IMG009`), with images made by sharp and served by a local server
 - [test-signatures.ts](test-signatures.ts): the checks of a resource against its signature policy, with the test keys and certificates of [res/jws](res/jws) and [res/tls](res/tls): each form of X-JWS-Signature (`JWS001`-`JWS010`), the certificate chains of local HTTPS servers (`TLS001`, `TLS003`), the severity that the policy's Enforcement gives, and the hosts a SubjectConstraint permits
 - [test-query.ts](test-query.ts): the query parameters of the validator's own Service List Registry, requested from `/query` over HTTP: the offerings that each parameter, and the A177 revision in the User-Agent, selects, inline images, and the queries answered with 400. Each answer is also validated against its query
+- [test-limits.ts](test-limits.ts): valid service lists just under and just over the 10 MB limits of a document sent to be validated (413) and of one retrieved
