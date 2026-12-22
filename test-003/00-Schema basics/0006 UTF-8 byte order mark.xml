@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: the smallest service list of A177r8, encoded in UTF-8 with a byte order mark (EF BB BF) before the XML declaration, which XML 1.0 (clause 4.3.3) permits: valid -->
+<!-- dvb-i-tools.expect  "no errors" -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Empty A177r8 Service List</Name>
+	<ProviderName>Regression Test</ProviderName>
+</ServiceList>
