@@ -20,3 +20,5 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyou
 	-not_before 20200101000000Z -not_after 20210101000000Z -subj "/CN=127.0.0.1/O=dvb-i-tools testsuite (expired)" \
 	-addext "subjectAltName=IP:127.0.0.1"
 ```
+
+`test-signatures DRAFT.ts` also uses them, to sign X-JWS-Signature headers with an EC P-256 key (ES256 and ES512) and an expired certificate, and to run the HTTPS servers of its connection checks (dvb-i-tools #109).

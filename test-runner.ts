@@ -21,3 +21,4 @@ import {} from "./test-revisions.ts"
 
 import {} from "./test-traversal.ts"
 import {} from "./test-images DRAFT.ts"
+import {} from "./test-signatures DRAFT.ts"

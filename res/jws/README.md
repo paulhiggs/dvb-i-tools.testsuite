@@ -16,3 +16,5 @@ openssl req -x509 -newkey ed25519 -nodes -keyout test-signing.key -out test-sign
 
 It is valid until November 2126. Its SHA-256 fingerprint is
 `EE:5E:00:E9:2E:F8:25:FB:CB:6B:AD:10:4D:66:AE:F8:CD:CC:8B:D4:E6:3A:EA:11:9A:E3:B3:E5:77:86:C5:71`. The tests read the fingerprint from the certificate, so it does not need to be kept in step.
+
+`test-signatures DRAFT.ts` also uses them, with the certificates of [../tls](../tls), to test each form of X-JWS-Signature (dvb-i-tools #109).
