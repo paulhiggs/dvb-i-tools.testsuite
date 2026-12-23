@@ -19,8 +19,8 @@ import { deflateSync } from "node:zlib"
 import { join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import { applyFetchPolicy, checkMarkets, loadConfig, ConfigError } from "../lib/config.mts"
-import type { ValidatorConfig } from "../lib/config.mts"
+import { applyFetchPolicy, checkMarkets, loadConfig, ConfigError } from "../lib/config.ts"
+import type { ValidatorConfig } from "../lib/config.ts"
 import {
 	ALL_IN_ONE_CONFIG,
 	ALL_IN_ONE_LOCAL_CONFIG,
@@ -32,36 +32,36 @@ import {
 	readConfigFile,
 	runningConfiguration,
 	serverOptions,
-} from "../lib/config_file.mts"
-import { ALL_IN_ONE_OPTIONS, CSR_OPTIONS, commandLineOptions } from "../lib/command_line.mts"
-import { DEFAULT_USER_AGENT, NODE_PRODUCT, fetch_options, setSystemSettings } from "../lib/globals.mts"
-import { DEFAULT_USER_AGENT_SETTINGS, defaultUserAgentRevision } from "../lib/user_agent.mts"
-import { parse_UAS_loose } from "../lib/slepr.mts"
-import { SLR_Processing_Modes } from "../lib/slepr.mts"
-import { HasProperty } from "../lib/utils.mts"
-import { createServices } from "../lib/services.mts"
-import { checkImageProperties, reportImage } from "../lib/image_checks.mts"
-import { createApp } from "../lib/app.mts"
-import { dvbRatingAge, manifestRatings } from "../lib/manifest_ratings.mts"
-import { Default_SLEPR } from "../lib/data_locations.mts"
-import { currentFetchPolicy, configureFetchPolicy, safeFetch, setDocumentRevision, stopAllValidations, ValidationScope } from "../lib/safe_fetch.mts"
-import { html, join as joinHTML, raw, text } from "../lib/HTML.mts"
-import { PAGE_ASSETS } from "../lib/ui.mts"
-import { NO_MARKET_LOGO, flagAsset } from "../lib/market_images.mts"
+} from "../lib/config_file.ts"
+import { ALL_IN_ONE_OPTIONS, CSR_OPTIONS, commandLineOptions } from "../lib/command_line.ts"
+import { DEFAULT_USER_AGENT, NODE_PRODUCT, fetch_options, setSystemSettings } from "../lib/globals.ts"
+import { DEFAULT_USER_AGENT_SETTINGS, defaultUserAgentRevision } from "../lib/user_agent.ts"
+import { parse_UAS_loose } from "../lib/slepr.ts"
+import { SLR_Processing_Modes } from "../lib/slepr.ts"
+import { HasProperty } from "../lib/utils.ts"
+import { createServices } from "../lib/services.ts"
+import { checkImageProperties, reportImage } from "../lib/image_checks.ts"
+import { createApp } from "../lib/app.ts"
+import { dvbRatingAge, manifestRatings } from "../lib/manifest_ratings.ts"
+import { Default_SLEPR } from "../lib/data_locations.ts"
+import { currentFetchPolicy, configureFetchPolicy, safeFetch, setDocumentRevision, stopAllValidations, ValidationScope } from "../lib/safe_fetch.ts"
+import { html, join as joinHTML, raw, text } from "../lib/HTML.ts"
+import { PAGE_ASSETS } from "../lib/ui.ts"
+import { NO_MARKET_LOGO, flagAsset } from "../lib/market_images.ts"
 import { Script, runInNewContext } from "node:vm"
 import { setFlagsFromString } from "node:v8"
 import { createHash, createPrivateKey, randomBytes, sign, X509Certificate } from "node:crypto"
 import { createServer as createHTTPSServer } from "node:https"
-import ErrorList, { DEBUG, INFORMATION, WARNING } from "../lib/error_list.mts"
-import { ScheduleCoverage } from "../lib/schedule_coverage.mts"
-import { boxSetFormat, boxSetRequest, withBoxSetFormat } from "../lib/box_set_format.mts"
-import { IMAGE_VARIANTS, isImageVariant, urlImageVariant, withImageVariant, withoutImageVariant } from "../lib/image_variants.mts"
-import { imageChecking, imageVariantOf } from "../lib/routes/request_handling.mts"
-import { measurePixels } from "../lib/image_format.mts"
-import { requestedWidth } from "../lib/image_validator.mts"
-import { imageCharacteristics, type ImageDetails } from "../lib/image_details.mts"
-import { jsonResult } from "../lib/JSON_results.mts"
-import { SchemaLoad } from "../lib/schema_checks.mts"
+import ErrorList, { DEBUG, INFORMATION, WARNING } from "../lib/error_list.ts"
+import { ScheduleCoverage } from "../lib/schedule_coverage.ts"
+import { boxSetFormat, boxSetRequest, withBoxSetFormat } from "../lib/box_set_format.ts"
+import { IMAGE_VARIANTS, isImageVariant, urlImageVariant, withImageVariant, withoutImageVariant } from "../lib/image_variants.ts"
+import { imageChecking, imageVariantOf } from "../lib/routes/request_handling.ts"
+import { measurePixels } from "../lib/image_format.ts"
+import { requestedWidth } from "../lib/image_validator.ts"
+import { imageCharacteristics, type ImageDetails } from "../lib/image_details.ts"
+import { jsonResult } from "../lib/JSON_results.ts"
+import { SchemaLoad } from "../lib/schema_checks.ts"
 import {
 	MARKET_DEFAULTS,
 	MarketsError,
@@ -74,12 +74,12 @@ import {
 	marketSettings,
 	marketSeverity,
 	parseMarkets,
-} from "../lib/markets.mts"
-import { describeMarket } from "../lib/market_description.mts"
-import { BAN_FILE, DEFAULT_SPAM_ENDPOINTS, LOG_FILE, SpamBlocker, endpointMatches, endpointProblem } from "../lib/spam_disruptions.mts"
-import { A177Revision, TVARevision } from "../lib/revisions.mts"
-import { newestPermitted } from "../lib/market_checks.mts"
-import { offeringMismatch, registryQueryOfURL } from "../lib/slr_query.mts"
+} from "../lib/markets.ts"
+import { describeMarket } from "../lib/market_description.ts"
+import { BAN_FILE, DEFAULT_SPAM_ENDPOINTS, LOG_FILE, SpamBlocker, endpointMatches, endpointProblem } from "../lib/spam_disruptions.ts"
+import { A177Revision, TVARevision } from "../lib/revisions.ts"
+import { newestPermitted } from "../lib/market_checks.ts"
+import { offeringMismatch, registryQueryOfURL } from "../lib/slr_query.ts"
 import { XmlDocument, type XmlElement } from "libxml2-wasm"
 import express from "express"
 
@@ -220,7 +220,7 @@ describe("Web application", () => {
 				// except the markets allowed, which the repository's file lists so that a deployment can hide them in its local file, while the
 				// validator offers every market when the setting is not given (#213): the file lists every market of markets.json
 				for (const setting of settings.filter((s) => HasProperty(options, s.option) && s.path != "markets.allowed"))
-					assert.deepEqual(options[setting.option], coded[setting.option], `${setting.path} of ${config} is not the value coded in the validator (config_file.mts): change both`)
+					assert.deepEqual(options[setting.option], coded[setting.option], `${setting.path} of ${config} is not the value coded in the validator (config_file.ts): change both`)
 				if (settings == ALL_IN_ONE_SETTINGS)
 					assert.deepEqual(options.allowed_markets, repositoryMarkets(), `markets.allowed of ${config} lists every market of markets.json: add a new market to it`)
 				assert.equal(options.user_agent, "DVB-I validator", config)
@@ -1483,7 +1483,7 @@ describe("Web application", () => {
 		})
 		test("the German market says what every MKT code and its image sizes mean, with its page of the DTVP profile (dvb-i-tools #139)", () => {
 			const lib = join(import.meta.dirname, "..", "lib")
-			const codes = new Set(["market_checks.mts", "sl_check.mts"].flatMap((f) => [...readFileSync(join(lib, f), "utf8").matchAll(/"(MKT[0-9]{3})"/g)].map((found) => found[1])))
+			const codes = new Set(["market_checks.ts", "sl_check.ts"].flatMap((f) => [...readFileSync(join(lib, f), "utf8").matchAll(/"(MKT[0-9]{3})"/g)].map((found) => found[1])))
 			const { findings } = findMarket("DE")!
 			// the codes of the settings that only the Italian market has (dvb-i-tools #143)
 			const ITALIAN = ["MKT017", "MKT018"]
@@ -5159,7 +5159,7 @@ describe("The response of a document", () => {
 })
 
 // a service list registry response against the query it was requested with (dvb-i-tools #173): REQ010-REQ012, with the
-// matching shared with the validator's own registry (slr_query.mts)
+// matching shared with the validator's own registry (slr_query.ts)
 describe("The query of a service list registry response", () => {
 	const services = createServices(loadConfig({ ...defaults, nopl: true, nocg: true, nocsr: true }))
 	// the response to TargetCountry[]=AUT&TargetCountry[]=DEU&Language=en: TVfromTheWorld has an offering in English for
@@ -5254,7 +5254,7 @@ describe("The query of a service list registry response", () => {
 	})
 
 	// the matching itself, which the validator's own registry uses to answer a query
-	describe("the shared matching (slr_query.mts)", () => {
+	describe("the shared matching (slr_query.ts)", () => {
 		const offering = (children: string, attributes = "") =>
 			XmlDocument.fromString(
 				`<ServiceListOffering xmlns="urn:dvb:metadata:servicelistdiscovery:2026" xmlns:tva="urn:tva:metadata:2027"${attributes}><Delivery><DASHDelivery/></Delivery>${children}</ServiceListOffering>`
@@ -7312,7 +7312,7 @@ describe("The reference of a finding (dvb-i-tools #242)", () => {
 		only.addError({ code: "T001", message: "a finding", clause: "A177r8 clause 5.2.2" })
 		assert.deepEqual(only.errorDescriptions, [])
 	})
-	// the findings of the shared builders (common_errors.mts and others) cite the clause their caller gives
+	// the findings of the shared builders (common_errors.ts and others) cite the clause their caller gives
 	test("a finding of a shared builder cites its caller's clause", async () => {
 		const services = createServices(loadConfig({ ...defaults, nopl: true, noslr: true, nocsr: true }))
 		const errs = new ErrorList()

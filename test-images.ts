@@ -24,9 +24,9 @@ import type { AddressInfo } from "node:net"
 import { crc32 } from "node:zlib"
 import sharp from "sharp"
 
-import ImageValidator from "../lib/image_validator.mts"
-import { configureFetchPolicy } from "../lib/safe_fetch.mts"
-import ErrorList from "../lib/error_list.mts"
+import ImageValidator from "../lib/image_validator.ts"
+import { configureFetchPolicy } from "../lib/safe_fetch.ts"
+import ErrorList from "../lib/error_list.ts"
 
 // the size of every image, which is not what is tested
 const WIDTH = 320,

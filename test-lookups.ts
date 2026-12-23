@@ -8,10 +8,10 @@
  */
 import { test, describe } from "node:test"
 
-import { KnownCASystemID, KnownDRMScheme } from "../lib/identifiers.mts"
-import IANALanguages from "../lib/IANA_languages.mts"
-import ClassificationScheme from "../lib/classification_scheme.mts"
-import ISOcountries from "../lib/ISO_countries.mts"
+import { KnownCASystemID, KnownDRMScheme } from "../lib/identifiers.ts"
+import IANALanguages from "../lib/IANA_languages.ts"
+import ClassificationScheme from "../lib/classification_scheme.ts"
+import ISOcountries from "../lib/ISO_countries.ts"
 
 import {
 	LoadCountries,
@@ -34,8 +34,8 @@ import {
 	LoadRatings,
 	LoadCredits,
 	LoadLinkedApplicationCS,
-} from "../lib/classification_scheme_loaders.mts"
-import { CMCD_custom_stats, LoadKnownCustomKeysRegistry, isKnownCMCDCustomKey, parseCustomKeysRegistry } from "../lib/CMCD_custom_keys.mts"
+} from "../lib/classification_scheme_loaders.ts"
+import { CMCD_custom_stats, LoadKnownCustomKeysRegistry, isKnownCMCDCustomKey, parseCustomKeysRegistry } from "../lib/CMCD_custom_keys.ts"
 
 function function_test_hex(parentTest: test.TestContext, fn: (val: number) => boolean, input: number, expected: boolean, skip: boolean = false) {
 	if (skip) parentTest.skip(`skip "0x${input.toString(16)}"`)

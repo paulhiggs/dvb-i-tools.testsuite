@@ -23,11 +23,11 @@ import { setTimeout as sleep } from "node:timers/promises"
 import { chromium, firefox, webkit, type Browser, type BrowserContext, type BrowserContextOptions, type BrowserType, type Page } from "playwright"
 import { AxeBuilder } from "@axe-core/playwright"
 
-import { loadConfig } from "../lib/config.mts"
-import { createServices } from "../lib/services.mts"
-import { createApp } from "../lib/app.mts"
-import { Default_SLEPR } from "../lib/data_locations.mts"
-import { configureFetchPolicy } from "../lib/safe_fetch.mts"
+import { loadConfig } from "../lib/config.ts"
+import { createServices } from "../lib/services.ts"
+import { createApp } from "../lib/app.ts"
+import { Default_SLEPR } from "../lib/data_locations.ts"
+import { configureFetchPolicy } from "../lib/safe_fetch.ts"
 
 // the command line options as all-in-one.ts gives them by default, with traversal, so that the form has the live view
 const options = {

@@ -28,11 +28,11 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import { loadConfig } from "../lib/config.mts"
-import { createServices } from "../lib/services.mts"
-import { createApp } from "../lib/app.mts"
-import { Default_SLEPR } from "../lib/data_locations.mts"
-import ErrorList from "../lib/error_list.mts"
+import { loadConfig } from "../lib/config.ts"
+import { createServices } from "../lib/services.ts"
+import { createApp } from "../lib/app.ts"
+import { Default_SLEPR } from "../lib/data_locations.ts"
+import ErrorList from "../lib/error_list.ts"
 
 // a service list of A177r6 or earlier has its own Content-Type (A177r8 clause 5.3.5, table 12)
 const URI = (version?: number) =>
