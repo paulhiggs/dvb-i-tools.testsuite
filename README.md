@@ -40,3 +40,14 @@ After adding or changing documents, regenerate the index with `npm run tests-ind
 - [test-signatures.ts](test-signatures.ts): the checks of a resource against its signature policy, with the test keys and certificates of [res/jws](res/jws) and [res/tls](res/tls): each form of X-JWS-Signature (`JWS001`-`JWS010`), the certificate chains of local HTTPS servers (`TLS001`, `TLS003`), the severity that the policy's Enforcement gives, and the hosts a SubjectConstraint permits
 - [test-query.ts](test-query.ts): the query parameters of the validator's own Service List Registry, requested from `/query` over HTTP: the offerings that each parameter, and the A177 revision in the User-Agent, selects, inline images, and the queries answered with 400. Each answer is also validated against its query
 - [test-limits.ts](test-limits.ts): valid service lists just under and just over the 10 MB limits of a document sent to be validated (413) and of one retrieved, and the time taken to refuse a long tag that is not well formed
+
+[test-ui.ts](test-ui.ts) tests the web pages in a browser with Playwright (`npm run test-ui` in dvb-i-tools, #276). It is not run by `npm test`, as it needs the browsers: install them once with `npx playwright install chromium firefox webkit`. It tests behaviour, not pixels:
+- the layout: no page is wider than a phone (375 px) or a desktop (1024 px) window
+- the theme: System follows the browser's colour scheme, a chosen theme overrides it, is kept and is applied to the other open pages, and the choice is only shown with JavaScript
+- the compact form: More options is folded on a narrow screen
+- the form's choices: the field of File or URL, the options of each document type, and the User-Agent revisions of each market
+- the live view of a traversal, served by a local server, and the filter of its results
+- no console errors, exceptions or content security policy violations
+- the accessibility of each page (WCAG 2.2 AA, with axe) in the light and the dark theme
+
+It runs Chromium, Firefox and WebKit, or those of `UI_BROWSERS` (for example `UI_BROWSERS=chromium`, as CI does). A browser that is not installed is skipped.
