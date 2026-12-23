@@ -215,6 +215,32 @@ describe("Web pages in a browser", () => {
 						await close(opened.context, opened.errors)
 					})
 				}
+				test("a table wider than its panel scrolls, and can then be reached by keyboard", async (t) => {
+					const opened = await open(t, { viewport: PHONE })
+					if (!opened) return
+					const { page } = opened
+					await page.goto(base + "/markets")
+					const regions = () =>
+						page.$$eval(".scroll", (all) =>
+							all.map((s) => ({ overflows: s.scrollWidth > s.clientWidth, focusable: s.getAttribute("tabindex") == "0", named: !!s.getAttribute("aria-label") }))
+						)
+					const narrow = await regions()
+					assert.ok(
+						narrow.some((r) => r.overflows),
+						"a table of /markets is wider than a phone"
+					)
+					assert.ok(
+						narrow.every((r) => r.focusable == r.overflows && r.named == r.overflows),
+						"only the tables that overflow are focusable regions, with a name"
+					)
+					await page.setViewportSize({ width: 1600, height: 800 })
+					await page.waitForFunction(() => [...document.querySelectorAll(".scroll")].every((s) => s.scrollWidth > s.clientWidth == s.hasAttribute("tabindex")))
+					assert.ok(
+						(await regions()).some((r) => !r.overflows && !r.focusable),
+						"a table that fits again is no longer a tab stop"
+					)
+					await close(opened.context, opened.errors)
+				})
 			})
 
 			describe("theme (#275)", () => {
@@ -404,22 +430,32 @@ describe("Web pages in a browser", () => {
 								.slice(0, 5)
 								.join(", ")}${v.nodes.length > 5 ? ` and ${v.nodes.length - 5} more` : ""}`
 					)
-				for (const colorScheme of ["light", "dark"] as const) {
-					for (const path of PAGES)
-						test(`${path} in the ${colorScheme} theme`, async (t) => {
-							const opened = await open(t, { colorScheme })
+				// at both widths, as a table that is wider than a phone scrolls within its panel, which must then be reachable by keyboard
+				const noViolations = async (page: Page) => {
+					const found = await violations(page)
+					assert.deepEqual(found, [], found.join("\n"))
+				}
+				for (const [width, viewport] of [
+					["phone", PHONE],
+					["desktop", DESKTOP],
+				] as const) {
+					for (const colorScheme of ["light", "dark"] as const) {
+						for (const path of PAGES)
+							test(`${path} in the ${colorScheme} theme on a ${width}`, async (t) => {
+								const opened = await open(t, { colorScheme, viewport })
+								if (!opened) return
+								await opened.page.goto(base + path)
+								await noViolations(opened.page)
+								await close(opened.context, opened.errors)
+							})
+						test(`the results of a traversal in the ${colorScheme} theme on a ${width}`, async (t) => {
+							const opened = await open(t, { colorScheme, viewport })
 							if (!opened) return
-							await opened.page.goto(base + path)
-							assert.deepEqual(await violations(opened.page), [])
+							await traverse(opened.page)
+							await noViolations(opened.page)
 							await close(opened.context, opened.errors)
 						})
-					test(`the results of a traversal in the ${colorScheme} theme`, async (t) => {
-						const opened = await open(t, { colorScheme })
-						if (!opened) return
-						await traverse(opened.page)
-						assert.deepEqual(await violations(opened.page), [])
-						await close(opened.context, opened.errors)
-					})
+					}
 				}
 			})
 		})
