@@ -1,0 +1,16 @@
+# Store and check out all text files with LF line endings, whatever the local core.autocrlf setting (dvb-i-tools #276), as
+# the validator's repository does. Without it, a Windows working copy has CRLF, and npm run format:check reports files that
+# are formatted correctly in Git
+* text=auto eol=lf
+
+# binary files - never convert
+*.ico binary
+*.jpg binary
+*.png binary
+*.gz binary
+
+# documents whose bytes are what they test, kept exactly as they are: UTF-16 (dvb-i-tools #294), and bare CR line endings
+test-003/00-Schema?basics/0018?UTF-16?with?a?byte?order?mark.xml -text
+test-003/06-Applications/0064r7?Service?apps?for?the?same?content?type.xml -text
+test-006/SL/0007r7-sl?Access?Services?with?non-leaf?subtitle?terms.xml -text
+test-006/SL/0008r7-sl?Access?Services?with?subtitle?terms?not?in?the?schemes.xml -text
