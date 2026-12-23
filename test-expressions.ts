@@ -8,10 +8,10 @@
  */
 import { test, describe } from "node:test"
 
-import { isMIME } from "../lib/MIME_checks.mts"
-import { dvbi } from "../lib/DVB-I_definitions.mts"
+import { isMIME } from "../lib/MIME_checks.ts"
+import { dvbi } from "../lib/DVB-I_definitions.ts"
 
-import { HexOrDecValue } from "../lib/utils.mts"
+import { HexOrDecValue } from "../lib/utils.ts"
 
 import {
 	e_IPv6Address,
@@ -34,7 +34,7 @@ import {
 	isCRIDURI,
 	isASCII,
 	isTVAAudioLanguageType,
-} from "../lib/pattern_checks.mts"
+} from "../lib/pattern_checks.ts"
 
 function expression_test(parentTest: test.TestContext, re: RegExp, input: string, expected: boolean, skip: boolean = false) {
 	if (skip) parentTest.skip(`skip "${input}"`)

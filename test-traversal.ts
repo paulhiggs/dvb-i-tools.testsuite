@@ -13,7 +13,7 @@
  *   - on a server that answers with an HTTP error (VSL002, VPL002, AIT031, VCG002)
  *   - on a server that does not answer (VSL001, VPL001, AIT030, VCG001)
  * and a document referenced more than once is requested and counted once. TRAV001 (a URL traversed again) is not tested:
- * a repeated reference is caught before it is claimed, by repeatedTraversal() in safe_fetch.mts.
+ * a repeated reference is caught before it is claimed, by repeatedTraversal() in safe_fetch.ts.
  * The documents are served by a local server, and the server that does not answer is a port that is not listening.
  */
 import { test, describe, before, after } from "node:test"
@@ -21,11 +21,11 @@ import assert from "node:assert/strict"
 import { createServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 
-import { loadConfig } from "../lib/config.mts"
-import { createServices } from "../lib/services.mts"
-import { Default_SLEPR } from "../lib/data_locations.mts"
-import { configureFetchPolicy } from "../lib/safe_fetch.mts"
-import ErrorList from "../lib/error_list.mts"
+import { loadConfig } from "../lib/config.ts"
+import { createServices } from "../lib/services.ts"
+import { Default_SLEPR } from "../lib/data_locations.ts"
+import { configureFetchPolicy } from "../lib/safe_fetch.ts"
+import ErrorList from "../lib/error_list.ts"
 
 const services = createServices(
 	loadConfig({

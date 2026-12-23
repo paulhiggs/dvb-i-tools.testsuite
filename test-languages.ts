@@ -8,7 +8,7 @@
  */
 import { test, describe } from "node:test"
 
-import { BCP47_Language_Tag } from "../lib/pattern_checks.mts"
+import { BCP47_Language_Tag } from "../lib/pattern_checks.ts"
 
 function expression_test(parentTest: test.TestContext, re: RegExp, input: string, expected: boolean, skip: boolean = false) {
 	if (skip) parentTest.skip(`skip "${input}"`)

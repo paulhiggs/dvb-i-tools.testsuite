@@ -21,13 +21,13 @@ import { test, describe } from "node:test"
 import assert from "node:assert/strict"
 import * as fc from "fast-check"
 
-import { readImageInfo } from "../lib/image_format.mts"
-import { decodeXmlDocument } from "../lib/document_encoding.mts"
-import { parseRegistryQuery, REGISTRY_QUERY_PARAMETERS } from "../lib/slr_query.mts"
-import { checkFetchURL } from "../lib/safe_fetch.mts"
-import { IMAGE_VARIANT_PARAMETER, withImageVariant } from "../lib/image_variants.mts"
-import { forLog } from "../lib/utils.mts"
-import { html } from "../lib/HTML.mts"
+import { readImageInfo } from "../lib/image_format.ts"
+import { decodeXmlDocument } from "../lib/document_encoding.ts"
+import { parseRegistryQuery, REGISTRY_QUERY_PARAMETERS } from "../lib/slr_query.ts"
+import { checkFetchURL } from "../lib/safe_fetch.ts"
+import { IMAGE_VARIANT_PARAMETER, withImageVariant } from "../lib/image_variants.ts"
+import { forLog } from "../lib/utils.ts"
+import { html } from "../lib/HTML.ts"
 
 const RUNS = Number(process.env.FUZZ_RUNS ?? 100)
 const check = (property: Parameters<typeof fc.assert>[0]) => fc.assert(property, { numRuns: RUNS })

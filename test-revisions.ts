@@ -15,12 +15,12 @@ import { inspect } from "node:util"
 import { readdirSync, readFileSync } from "node:fs"
 import { basename, join, relative } from "node:path"
 
-import { A177Revision, TVARevision } from "../lib/revisions.mts"
-import { slVersions, cgVersions, dvbi, dvbisld } from "../lib/DVB-I_definitions.mts"
-import { TVAschema } from "../lib/data_locations.mts"
-import { SL_SchemaVersion } from "../lib/sl_data_versions.mts"
-import { SLR_SchemaVersion } from "../lib/slr_data_versions.mts"
-import { CG_SchemaVersion } from "../lib/cg_check.mts"
+import { A177Revision, TVARevision } from "../lib/revisions.ts"
+import { slVersions, cgVersions, dvbi, dvbisld } from "../lib/DVB-I_definitions.ts"
+import { TVAschema } from "../lib/data_locations.ts"
+import { SL_SchemaVersion } from "../lib/sl_data_versions.ts"
+import { SLR_SchemaVersion } from "../lib/slr_data_versions.ts"
+import { CG_SchemaVersion } from "../lib/cg_check.ts"
 
 // a revision of each specification, typed as its class (as the *_SchemaVersion() functions return them)
 const slVersion: A177Revision = slVersions.r6

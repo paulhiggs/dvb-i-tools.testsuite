@@ -7,13 +7,13 @@
  *
  * The checks of a resource against the signature policy that its element refers to
  * (A177r8 clause 7.6 and 7.7), with the test keys and certificates of res/jws/ and res/tls/:
- *   - the X-JWS-Signature of a response (JWS_checks.mts): evaluateSignature() and reportSignature() are called with each
+ *   - the X-JWS-Signature of a response (JWS_checks.ts): evaluateSignature() and reportSignature() are called with each
  *     header, so the codes test-app.ts does not reach through a service list are tested: JWS002, JWS004, JWS006, JWS008,
  *     JWS009 and JWS010, and the forms of JWS003 and JWS007
- *   - the certificate chain of an HTTPS connection (TLS_checks.mts), from local HTTPS servers: a CAFingerprint that cannot
+ *   - the certificate chain of an HTTPS connection (TLS_checks.ts), from local HTTPS servers: a CAFingerprint that cannot
  *     be checked or is missing (TLS001), a certificate that is not valid for the host (TLS003), and the severity that the
  *     policy's Enforcement gives each finding
- *   - which hosts a SubjectConstraint permits (certificate_utils.mts)
+ *   - which hosts a SubjectConstraint permits (certificate_utils.ts)
  * test-app.ts tests JWS001, JWS003, JWS005, JWS007 and TLS001-TLS004 through the launch locations of a service list.
  */
 import { test, describe, before, after } from "node:test"
@@ -25,11 +25,11 @@ import { join } from "node:path"
 import { createPrivateKey, sign, X509Certificate, type KeyObject } from "node:crypto"
 import { XmlDocument } from "libxml2-wasm"
 
-import { evaluateSignature, reportSignature } from "../lib/JWS_checks.mts"
-import { checkConnection } from "../lib/TLS_checks.mts"
-import { hostMatchesCN, type SignaturePolicy } from "../lib/certificate_utils.mts"
-import { configureFetchPolicy, ValidationScope } from "../lib/safe_fetch.mts"
-import ErrorList from "../lib/error_list.mts"
+import { evaluateSignature, reportSignature } from "../lib/JWS_checks.ts"
+import { checkConnection } from "../lib/TLS_checks.ts"
+import { hostMatchesCN, type SignaturePolicy } from "../lib/certificate_utils.ts"
+import { configureFetchPolicy, ValidationScope } from "../lib/safe_fetch.ts"
+import ErrorList from "../lib/error_list.ts"
 
 const res = (...path: string[]) => readFileSync(join(import.meta.dirname, "res", ...path))
 const certificate = (...path: string[]) => new X509Certificate(res(...path))

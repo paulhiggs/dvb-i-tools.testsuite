@@ -19,11 +19,11 @@ import assert from "node:assert/strict"
 import { createServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 
-import { loadConfig } from "../lib/config.mts"
-import { createServices } from "../lib/services.mts"
-import { createApp } from "../lib/app.mts"
-import { configureFetchPolicy } from "../lib/safe_fetch.mts"
-import { Default_SLEPR } from "../lib/data_locations.mts"
+import { loadConfig } from "../lib/config.ts"
+import { createServices } from "../lib/services.ts"
+import { createApp } from "../lib/app.ts"
+import { configureFetchPolicy } from "../lib/safe_fetch.ts"
+import { Default_SLEPR } from "../lib/data_locations.ts"
 
 const MB = 1024 * 1024
 
