@@ -2780,8 +2780,11 @@ describe("Web application", () => {
 				for (const path of PAGES) assert.match(await page(path), /<header class="masthead">.*<label class="theme" hidden>Theme <select id="theme">.*<\/header>/s, path)
 			})
 			test("the dark colours apply with the system setting and with the dark theme, but not with the light theme", () => {
-				assert.match(STYLESHEET.body, /@media \(prefers-color-scheme: dark\) \{\n:root:not\(\[data-theme="light"\]\) \{\n--bg: #0f141a;/)
-				assert.match(STYLESHEET.body, /\n:root\[data-theme="dark"\] \{\n--bg: #0f141a;/)
+				// each colour has its light and its dark value, chosen by the colour scheme: the system setting, unless a theme is chosen
+				assert.match(STYLESHEET.body, /\n:root \{\n--bg: light-dark\(#f5f7f9, #0f141a\);\n/)
+				assert.match(STYLESHEET.body, /\ncolor-scheme: light dark;\n\}\n/)
+				assert.match(STYLESHEET.body, /\n:root\[data-theme="light"\] \{\ncolor-scheme: light;\n\}/)
+				assert.match(STYLESHEET.body, /\n:root\[data-theme="dark"\] \{\ncolor-scheme: dark;\n\}/)
 			})
 		})
 		// the compact form of a narrow screen (issue #275)
