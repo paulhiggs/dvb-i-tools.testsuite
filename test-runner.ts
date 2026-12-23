@@ -24,4 +24,5 @@ import {} from "./test-images.ts"
 import {} from "./test-signatures.ts"
 import {} from "./test-query.ts"
 import {} from "./test-limits.ts"
-import {} from "./test-fuzz.ts"
+// the property-based tests (fuzzing) are in the validator's repository (#276)
+import {} from "../fuzz/test-fuzz.ts"
