@@ -45,7 +45,7 @@ import { createApp } from "../lib/app.mts"
 import { dvbRatingAge, manifestRatings } from "../lib/manifest_ratings.mts"
 import { Default_SLEPR } from "../lib/data_locations.mts"
 import { currentFetchPolicy, configureFetchPolicy, safeFetch, setDocumentRevision, stopAllValidations, ValidationScope } from "../lib/safe_fetch.mts"
-import { html, join as joinHTML, raw, text } from "../lib/html.mts"
+import { html, join as joinHTML, raw, text } from "../lib/HTML.mts"
 import { PAGE_ASSETS } from "../lib/ui.mts"
 import { NO_MARKET_LOGO, flagAsset } from "../lib/market_images.mts"
 import { Script, runInNewContext } from "node:vm"
@@ -60,7 +60,7 @@ import { imageChecking, imageVariantOf } from "../lib/routes/request_handling.mt
 import { measurePixels } from "../lib/image_pixels.mts"
 import { requestedWidth } from "../lib/image_validator.mts"
 import { imageCharacteristics, type ImageDetails } from "../lib/image_details.mts"
-import { jsonResult } from "../lib/json_results.mts"
+import { jsonResult } from "../lib/JSON_results.mts"
 import { SchemaLoad } from "../lib/schema_checks.mts"
 import {
 	MARKET_DEFAULTS,

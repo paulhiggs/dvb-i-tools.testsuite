@@ -2,7 +2,7 @@
 
 **For testing only. Never use them for a real server.** The private keys are published here on purpose.
 
-`test-app.ts` runs local HTTPS servers with these certificates. That way the connection certificate checks of `lib/tls_checks.mts` can be tested without the network (dvb-i-tools #134). Both are self-signed EC P-256 certificates for `127.0.0.1`:
+`test-app.ts` runs local HTTPS servers with these certificates. That way the connection certificate checks of `lib/TLS_checks.mts` can be tested without the network (dvb-i-tools #134). Both are self-signed EC P-256 certificates for `127.0.0.1`:
 
 | Files | Valid | Used for |
 |---|---|---|

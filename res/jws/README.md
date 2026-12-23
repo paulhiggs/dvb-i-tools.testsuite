@@ -2,7 +2,7 @@
 
 **For testing only. Never use them to sign anything real.** The private key is published here on purpose.
 
-`test-signing.key` (an Ed25519 private key, PKCS#8 PEM) and `test-signing.crt` (its self-signed certificate) let `test-app.ts` sign test responses with a detached JWS in `X-JWS-Signature` (A177r8 clause 7.7.1.2). That way the response signature checks of `lib/jws_checks.mts` can be tested without the network (dvb-i-tools #134):
+`test-signing.key` (an Ed25519 private key, PKCS#8 PEM) and `test-signing.crt` (its self-signed certificate) let `test-app.ts` sign test responses with a detached JWS in `X-JWS-Signature` (A177r8 clause 7.7.1.2). That way the response signature checks of `lib/JWS_checks.mts` can be tested without the network (dvb-i-tools #134):
 
 - the certificate goes in the JWS `x5c` header
 - its SHA-256 fingerprint goes in the `CAFingerprint` of the test service list's `SignaturePolicy`
