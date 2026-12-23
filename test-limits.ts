@@ -10,6 +10,9 @@
  * retrieved. A valid service list just under each limit is validated, with no findings, and one just over it is refused.
  * The lists are of DASH services, made for the test. A list of 10 MB took 85 s to validate before xml-parser-xo 4.1.7,
  * whose parser searched the rest of the document for each token, and takes a few seconds with it.
+ *
+ * A document that is not well formed is refused quickly too (dvb-i-tools #301): before xml-parser-xo 4.1.8, a tag with a long
+ * run of text and no "=" was searched again from each of its characters, so the time was quadratic in its length.
  */
 import { test, describe, before, after } from "node:test"
 import assert from "node:assert/strict"
@@ -59,6 +62,11 @@ function listOf(bytes: number): string {
 	}
 	return `${head}${services.join("")}<!-- ${"x".repeat(bytes - size)} -->${tail}`
 }
+
+// a run of text in a tag, long enough to take several seconds in a quadratic search and a few milliseconds in a linear one, and
+// the time permitted for it, which is far from both so that a slow computer does not fail the test
+const LONG_TAG = 160_000
+const LONG_TAG_LIMIT_MS = 2_000
 
 const options = {
 	nosl: false,
@@ -138,5 +146,19 @@ describe("documents close to the size limits (10 MB)", () => {
 			assert.match(results.parseErr![0], /content size at .*\/v8\/over\.xml over limit: 10485760/)
 			assert.deepEqual(counts(results), [0, 0, 0, 0])
 		})
+	})
+
+	test(`a tag that is not well formed, with ${LONG_TAG} characters and no "=": refused within ${LONG_TAG_LIMIT_MS} ms`, async () => {
+		const start = performance.now()
+		const response = await fetch(`${base}/validate_sl_json?images=no`, {
+			method: "POST",
+			body: `<ServiceList ${"b".repeat(LONG_TAG)}>x</ServiceList>`,
+			headers: { "Content-Type": "application/xml" },
+		})
+		const results = (await response.json()) as Results
+		const elapsed = performance.now() - start
+		assert.equal(response.status, 200)
+		assert.ok(results.fatals > 0, "the document is refused with a fatal finding")
+		assert.ok(elapsed < LONG_TAG_LIMIT_MS, `took ${Math.round(elapsed)} ms`)
 	})
 })
