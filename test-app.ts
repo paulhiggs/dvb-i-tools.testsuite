@@ -1483,7 +1483,9 @@ describe("Web application", () => {
 		})
 		test("the German market says what every MKT code and its image sizes mean, with its page of the DTVP profile (dvb-i-tools #139)", () => {
 			const lib = join(import.meta.dirname, "..", "lib")
-			const codes = new Set(["market_checks.ts", "sl_check.ts"].flatMap((f) => [...readFileSync(join(lib, f), "utf8").matchAll(/"(MKT[0-9]{3})"/g)].map((found) => found[1])))
+			// every module of lib/, as the rules that report them move between modules (dvb-i-tools #328)
+			const modules = readdirSync(lib).filter((f) => f.endsWith(".ts"))
+			const codes = new Set(modules.flatMap((f) => [...readFileSync(join(lib, f), "utf8").matchAll(/"(MKT[0-9]{3})"/g)].map((found) => found[1])))
 			const { findings } = findMarket("DE")!
 			// the codes of the settings that only the Italian market has (dvb-i-tools #143)
 			const ITALIAN = ["MKT017", "MKT018"]
