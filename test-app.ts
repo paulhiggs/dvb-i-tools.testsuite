@@ -19,7 +19,7 @@ import { deflateSync } from "node:zlib"
 import { join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
-import { applyFetchPolicy, checkMarkets, loadConfig, ConfigError } from "../lib/config.ts"
+import { applyFetchPolicy, checkMarkets, flagProblems, loadConfig, ConfigError } from "../lib/config.ts"
 import type { ValidatorConfig } from "../lib/config.ts"
 import {
 	ALL_IN_ONE_CONFIG,
@@ -1695,7 +1695,15 @@ describe("Web application", () => {
 				const at = 'test.json: market "XX"'
 				assert.equal(parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8" }], { flag: "de" })), "test.json")[0].flag, "de")
 				assert.equal(parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8" }])), "test.json")[0].flag, undefined, "a market without a flag")
-				assert.ok(problems(market([{ from: "r8", to: "r8" }], { flag: "xx" }))[0].startsWith(`${at}: the flag "xx" is not in `), "a flag that is not in icon/flags")
+				// whether the file is there is checked by the server (checkMarkets(), flagProblems()), not by parseMarkets() (dvb-i-tools #313)
+				const [withoutFile] = parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8" }], { flag: "xx" })), "test.json")
+				assert.equal(withoutFile.flag, "xx", "a flag that is not in icon/flags is read")
+				const [withFile] = parseMarkets(JSON.stringify(market([{ from: "r8", to: "r8" }], { flag: "de" })), "test.json")
+				assert.deepEqual(flagProblems([withFile]), [])
+				const [missing] = flagProblems([withoutFile, withFile])
+				assert.ok(missing.startsWith('market "XX": the flag "xx" is not in '), missing)
+				assert.equal(flagProblems([withoutFile, withFile]).length, 1)
+				assert.deepEqual(flagProblems(definedMarkets()), [], "every market of markets.json has its flag")
 				for (const flag of ["../de", "de.svg", "", 3])
 					assert.deepEqual(problems(market([{ from: "r8", to: "r8" }], { flag })), [`${at}: flag must be the name of a file of icon/flags, without .svg`], JSON.stringify(flag))
 			})
