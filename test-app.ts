@@ -34,25 +34,25 @@ import {
 	serverOptions,
 } from "../lib/config_file.ts"
 import { ALL_IN_ONE_OPTIONS, CSR_OPTIONS, commandLineOptions } from "../lib/command_line.ts"
-import { DEFAULT_USER_AGENT, NODE_PRODUCT, fetch_options, setSystemSettings } from "../lib/globals.ts"
-import { DEFAULT_USER_AGENT_SETTINGS, defaultUserAgentRevision } from "../lib/user_agent.ts"
-import SLEPR, { DEFAULT_PROCESSING, parse_UAS_loose, SLR_Processing_Modes } from "../lib/slepr.ts"
-import { reportProblem, setProblemReporter } from "../lib/problem_reporter.ts"
-import { LoadCountries, LoadGenres, LoadLanguages } from "../lib/reference_data_loaders.ts"
-import { LoadKnownCustomKeysRegistry } from "../lib/CMCD_custom_keys.ts"
-import { HasProperty, readmyfile } from "../lib/utils.ts"
+import { DEFAULT_USER_AGENT, NODE_PRODUCT, fetch_options, setSystemSettings } from "dvb-i-common/internal/globals.ts"
+import { DEFAULT_USER_AGENT_SETTINGS, defaultUserAgentRevision } from "dvb-i-validator/internal/user_agent.ts"
+import SLEPR, { DEFAULT_PROCESSING, parse_UAS_loose, SLR_Processing_Modes } from "dvb-i-slepr"
+import { reportProblem, setProblemReporter } from "dvb-i-common/internal/problem_reporter.ts"
+import { LoadCountries, LoadGenres, LoadLanguages } from "dvb-i-common/internal/reference_data_loaders.ts"
+import { LoadKnownCustomKeysRegistry } from "dvb-i-validator/internal/CMCD_custom_keys.ts"
+import { HasProperty, readmyfile } from "dvb-i-common/internal/utils.ts"
 import { createServices } from "../lib/services.ts"
-import { createValidator } from "../lib/create_validator.ts"
-import ServiceListCheck from "../lib/sl_check.ts"
-import ContentGuideCheck from "../lib/cg_check.ts"
-import PlaylistCheck from "../lib/playlist_check.ts"
-import ServiceListRegistryCheck from "../lib/slr_check.ts"
-import XmlAitCheck from "../lib/ait_check.ts"
-import { checkImageProperties, reportImage } from "../lib/image_checks.ts"
+import { createValidator } from "dvb-i-validator"
+import ServiceListCheck from "dvb-i-validator/internal/sl_check.ts"
+import ContentGuideCheck from "dvb-i-validator/internal/cg_check.ts"
+import PlaylistCheck from "dvb-i-validator/internal/playlist_check.ts"
+import ServiceListRegistryCheck from "dvb-i-validator/internal/slr_check.ts"
+import XmlAitCheck from "dvb-i-validator/internal/ait_check.ts"
+import { checkImageProperties, reportImage } from "dvb-i-validator/internal/image_checks.ts"
 import { createApp } from "../lib/app.ts"
-import { dvbRatingAge, manifestRatings } from "../lib/manifest_ratings.ts"
-import { Default_SLEPR } from "../lib/validator_data_locations.ts"
-import { currentFetchPolicy, configureFetchPolicy, safeFetch, setDocumentRevision, stopAllValidations, ValidationScope } from "../lib/safe_fetch.ts"
+import { dvbRatingAge, manifestRatings } from "dvb-i-validator/internal/manifest_ratings.ts"
+import { Default_SLEPR } from "../lib/server_root.ts"
+import { currentFetchPolicy, configureFetchPolicy, safeFetch, setDocumentRevision, stopAllValidations, ValidationScope } from "dvb-i-validator/internal/safe_fetch.ts"
 import { html, join as joinHTML, raw, text } from "../lib/HTML.ts"
 import { PAGE_ASSETS } from "../lib/ui.ts"
 import { NO_MARKET_LOGO, flagAsset } from "../lib/market_images.ts"
@@ -60,16 +60,16 @@ import { Script, runInNewContext } from "node:vm"
 import { setFlagsFromString } from "node:v8"
 import { createHash, createPrivateKey, randomBytes, sign, X509Certificate } from "node:crypto"
 import { createServer as createHTTPSServer } from "node:https"
-import ErrorList, { DEBUG, INFORMATION, WARNING } from "../lib/error_list.ts"
-import { ScheduleCoverage } from "../lib/schedule_coverage.ts"
-import { boxSetFormat, boxSetRequest, withBoxSetFormat } from "../lib/box_set_format.ts"
-import { IMAGE_VARIANTS, isImageVariant, urlImageVariant, withImageVariant, withoutImageVariant } from "../lib/image_variants.ts"
+import ErrorList, { DEBUG, INFORMATION, WARNING } from "dvb-i-validator/internal/error_list.ts"
+import { ScheduleCoverage } from "dvb-i-validator/internal/schedule_coverage.ts"
+import { boxSetFormat, boxSetRequest, withBoxSetFormat } from "dvb-i-validator/internal/box_set_format.ts"
+import { IMAGE_VARIANTS, isImageVariant, urlImageVariant, withImageVariant, withoutImageVariant } from "dvb-i-validator/internal/image_variants.ts"
 import { imageChecking, imageVariantOf } from "../lib/routes/request_handling.ts"
-import { measurePixels } from "../lib/image_format.ts"
-import ImageValidator, { requestedWidth } from "../lib/image_validator.ts"
-import { imageCharacteristics, type ImageDetails } from "../lib/image_details.ts"
+import { measurePixels } from "dvb-i-validator/internal/image_format.ts"
+import ImageValidator, { requestedWidth } from "dvb-i-validator/internal/image_validator.ts"
+import { imageCharacteristics, type ImageDetails } from "dvb-i-validator/internal/image_details.ts"
 import { jsonResult } from "../lib/JSON_results.ts"
-import { SchemaLoad } from "../lib/schema_checks.ts"
+import { SchemaLoad } from "dvb-i-validator/internal/schema_checks.ts"
 import {
 	MARKET_DEFAULTS,
 	MarketsError,
@@ -82,12 +82,12 @@ import {
 	marketSettings,
 	marketSeverity,
 	parseMarkets,
-} from "../lib/markets.ts"
+} from "dvb-i-validator/internal/markets.ts"
 import { describeMarket } from "../lib/market_description.ts"
 import { BAN_FILE, DEFAULT_SPAM_ENDPOINTS, LOG_FILE, SpamBlocker, endpointMatches, endpointProblem } from "../lib/spam_disruptions.ts"
-import { A177Revision, TVARevision } from "../lib/revisions.ts"
-import { newestPermitted } from "../lib/market_checks.ts"
-import { offeringMismatch, registryQueryOfURL } from "../lib/slr_query.ts"
+import { A177Revision, TVARevision } from "dvb-i-common/internal/revisions.ts"
+import { newestPermitted } from "dvb-i-validator/internal/market_checks.ts"
+import { offeringMismatch, registryQueryOfURL } from "dvb-i-common/internal/slr_query.ts"
 import { XmlDocument, type XmlElement } from "libxml2-wasm"
 import express from "express"
 
@@ -216,7 +216,8 @@ describe("Web application", () => {
 					)
 		})
 		// the ids of the markets of the repository's markets.json, without the testsuite's own (#213)
-		const repositoryMarkets = () => (JSON.parse(readFileSync(join(import.meta.dirname, "..", "markets.json"), "utf8")) as { id: string }[]).map((m) => m.id.toUpperCase())
+		const repositoryMarkets = () =>
+			(JSON.parse(readFileSync(join(import.meta.dirname, "..", "packages", "validator", "markets.json"), "utf8")) as { id: string }[]).map((m) => m.id.toUpperCase())
 		test("the repository's files give the values coded in the validator, including the User-Agent", () => {
 			for (const [config, settings] of [
 				[ALL_IN_ONE_CONFIG, ALL_IN_ONE_SETTINGS],
@@ -1461,7 +1462,7 @@ describe("Web application", () => {
 		})
 		test("the markets of markets.json", () => {
 			assert.deepEqual(
-				JSON.parse(readFileSync(join(import.meta.dirname, "..", "markets.json"), "utf8")).map((m: { id: string }) => m.id),
+				JSON.parse(readFileSync(join(import.meta.dirname, "..", "packages", "validator", "markets.json"), "utf8")).map((m: { id: string }) => m.id),
 				["DE", "IT", "NZ"]
 			)
 			assert.ok(definedMarkets().some((m) => m.id == "DE"))
@@ -1486,8 +1487,8 @@ describe("Web application", () => {
 			assert.deepEqual(de.settings(A177Revision.unknown).parameters.schedule, { daysBefore: 28, daysAfter: 28 }, "a document whose revision is not known has the A177 baseline")
 		})
 		test("the German market says what every MKT code and its image sizes mean, with its page of the DTVP profile (dvb-i-tools #139)", () => {
-			const lib = join(import.meta.dirname, "..", "lib")
-			// every module of lib/, as the rules that report them move between modules (dvb-i-tools #328)
+			// every module of the validator, as the rules that report them move between modules (dvb-i-tools #328, #313)
+			const lib = join(import.meta.dirname, "..", "packages", "validator", "lib")
 			const modules = readdirSync(lib).filter((f) => f.endsWith(".ts"))
 			const codes = new Set(modules.flatMap((f) => [...readFileSync(join(lib, f), "utf8").matchAll(/"(MKT[0-9]{3})"/g)].map((found) => found[1])))
 			const { findings } = findMarket("DE")!

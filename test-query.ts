@@ -30,7 +30,7 @@ import { join } from "node:path"
 import { loadConfig } from "../lib/config.ts"
 import { createServices } from "../lib/services.ts"
 import { createApp } from "../lib/app.ts"
-import ErrorList from "../lib/error_list.ts"
+import ErrorList from "dvb-i-validator/internal/error_list.ts"
 
 // a service list of A177r6 or earlier has its own Content-Type (A177r8 clause 5.3.5, table 12)
 const URI = (version?: number) =>

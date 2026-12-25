@@ -10,10 +10,10 @@ import { readFileSync } from "fs"
 import { join } from "path"
 import { test, describe } from "node:test"
 
-import { KnownCASystemID, KnownDRMScheme } from "../lib/identifiers.ts"
-import IANALanguages from "../lib/IANA_languages.ts"
-import ClassificationScheme from "../lib/classification_scheme.ts"
-import ISOcountries from "../lib/ISO_countries.ts"
+import { KnownCASystemID, KnownDRMScheme } from "dvb-i-validator/internal/identifiers.ts"
+import IANALanguages from "dvb-i-common/internal/IANA_languages.ts"
+import ClassificationScheme from "dvb-i-common/internal/classification_scheme.ts"
+import ISOcountries from "dvb-i-common/internal/ISO_countries.ts"
 
 import {
 	LoadVideoCodecCS,
@@ -33,11 +33,11 @@ import {
 	LoadRatings,
 	LoadCredits,
 	LoadLinkedApplicationCS,
-} from "../lib/classification_scheme_loaders.ts"
-import { LoadCountries, LoadLanguages, LoadGenres } from "../lib/reference_data_loaders.ts"
-import * as commonLocations from "../lib/data_locations.ts"
-import * as validatorLocations from "../lib/validator_data_locations.ts"
-import { CMCD_custom_stats, LoadKnownCustomKeysRegistry, isKnownCMCDCustomKey, parseCustomKeysRegistry } from "../lib/CMCD_custom_keys.ts"
+} from "dvb-i-validator/internal/classification_scheme_loaders.ts"
+import { LoadCountries, LoadLanguages, LoadGenres } from "dvb-i-common/internal/reference_data_loaders.ts"
+import * as commonLocations from "dvb-i-common/internal/data_locations.ts"
+import * as validatorLocations from "dvb-i-validator/internal/validator_data_locations.ts"
+import { CMCD_custom_stats, LoadKnownCustomKeysRegistry, isKnownCMCDCustomKey, parseCustomKeysRegistry } from "dvb-i-validator/internal/CMCD_custom_keys.ts"
 
 function function_test_hex(parentTest: test.TestContext, fn: (val: number) => boolean, input: number, expected: boolean, skip: boolean = false) {
 	if (skip) parentTest.skip(`skip "0x${input.toString(16)}"`)
@@ -170,9 +170,16 @@ test("Languages", (t) => {
 	} else t.skip(LOAD_FAILED)
 })
 
+// the packages are released with the server, as one version (npm version --workspaces --include-workspace-root), so that the
+// tag that --urls reads is the release of each (issue #313)
+test("The packages have the version of the repository", (t: test.TestContext) => {
+	const version = (...folder: string[]) => JSON.parse(readFileSync(join(import.meta.dirname, "..", ...folder, "package.json"), "utf-8")).version
+	for (const name of ["common", "validator", "slepr"]) t.assert.equal(version("packages", name), version(), `packages/${name}/package.json`)
+})
+
 // --urls reads the files of the repository at the release tag of the running version, not main (issue #313)
 test("Reference data URLs name the release tag", (t: test.TestContext) => {
-	const version = JSON.parse(readFileSync(join(import.meta.dirname, "..", "package.json"), "utf-8")).version
+	const version = JSON.parse(readFileSync(join(import.meta.dirname, "..", "packages", "common", "package.json"), "utf-8")).version
 	const prefix = `https://raw.githubusercontent.com/paulhiggs/dvb-i-tools/v${version}/`
 	t.assert.equal(commonLocations.REPO_RAW, prefix)
 	const urls = [...Object.values(commonLocations), ...Object.values(validatorLocations)]
@@ -181,6 +188,14 @@ test("Reference data URLs name the release tag", (t: test.TestContext) => {
 		.filter((url) => url.startsWith("https://raw.githubusercontent.com/paulhiggs/dvb-i-tools/"))
 	t.assert.ok(urls.length > 10, `only ${urls.length} URLs of the repository`)
 	for (const url of urls) t.assert.ok(url.startsWith(prefix), `${url} does not name the release tag`)
+	// each in the folder of the package that has it (packages/<name>/)
+	for (const [locations, folder] of [
+		[commonLocations, "common"],
+		[validatorLocations, "validator"],
+	] as const)
+		for (const location of Object.values(locations))
+			if (typeof location == "object" && location && "url" in location && typeof location.url == "string" && location.url.startsWith(prefix.replace(/v[^/]+\/$/, "")))
+				t.assert.ok(location.url.startsWith(`${prefix}packages/${folder}/`), `${location.url} is not in the folder of its package, packages/${folder}/, at the release tag`)
 })
 
 describe("Classification Schemes", () => {

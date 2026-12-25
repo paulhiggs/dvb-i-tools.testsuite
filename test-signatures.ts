@@ -25,11 +25,11 @@ import { join } from "node:path"
 import { createPrivateKey, sign, X509Certificate, type KeyObject } from "node:crypto"
 import { XmlDocument } from "libxml2-wasm"
 
-import { evaluateSignature, reportSignature } from "../lib/JWS_checks.ts"
-import { checkConnection } from "../lib/TLS_checks.ts"
-import { hostMatchesCN, type SignaturePolicy } from "../lib/certificate_utils.ts"
-import { configureFetchPolicy, ValidationScope } from "../lib/safe_fetch.ts"
-import ErrorList from "../lib/error_list.ts"
+import { evaluateSignature, reportSignature } from "dvb-i-validator/internal/JWS_checks.ts"
+import { checkConnection } from "dvb-i-validator/internal/TLS_checks.ts"
+import { hostMatchesCN, type SignaturePolicy } from "dvb-i-validator/internal/certificate_utils.ts"
+import { configureFetchPolicy, ValidationScope } from "dvb-i-validator/internal/safe_fetch.ts"
+import ErrorList from "dvb-i-validator/internal/error_list.ts"
 
 const res = (...path: string[]) => readFileSync(join(import.meta.dirname, "res", ...path))
 const certificate = (...path: string[]) => new X509Certificate(res(...path))

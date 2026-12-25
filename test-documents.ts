@@ -18,23 +18,23 @@ import fetchS from "sync-fetch"
 import { xmlRegisterFsInputProviders } from "libxml2-wasm/lib/nodejs.mjs"
 xmlRegisterFsInputProviders()
 
-import { HasProperty } from "../lib/utils.ts"
+import { HasProperty } from "dvb-i-common/internal/utils.ts"
 
-import ErrorList from "../lib/error_list.ts"
+import ErrorList from "dvb-i-validator/internal/error_list.ts"
 
-import ServiceListCheck from "../lib/sl_check.ts"
+import ServiceListCheck from "dvb-i-validator/internal/sl_check.ts"
 const sl_check = new ServiceListCheck({ useURLs: false, async: false, verbose: false })
 
-import PlaylistCheck from "../lib/playlist_check.ts"
+import PlaylistCheck from "dvb-i-validator/internal/playlist_check.ts"
 const pl_check = new PlaylistCheck({ useURLs: false, async: false, verbose: false })
 
-import ContentGuideCheck from "../lib/cg_check.ts"
+import ContentGuideCheck from "dvb-i-validator/internal/cg_check.ts"
 const cg_check = new ContentGuideCheck({ useURLs: false, async: false, verbose: false })
 
-import ServiceListRegistryCheck from "../lib/slr_check.ts"
+import ServiceListRegistryCheck from "dvb-i-validator/internal/slr_check.ts"
 const slr_check = new ServiceListRegistryCheck({ useURLs: false, async: false, verbose: false })
 
-import XmlAitCheck from "../lib/ait_check.ts"
+import XmlAitCheck from "dvb-i-validator/internal/ait_check.ts"
 const ait_check = new XmlAitCheck({ useURLs: false, async: false, verbose: false })
 
 import { TESTSUITE, TEST_GROUPS, documentsOf, readExpectations, checkExpectationComments, readDescription, type ErrorCardinality, type TestGroup } from "./documents.ts"
@@ -42,8 +42,8 @@ import { OUT, testsIndex } from "./tests-index.ts"
 
 // the markets of the testsuite (dvb-i-tools #119), as well as those of markets.json. Their documents are in
 // test-016/<market id>/
-import { addMarkets, parseMarkets } from "../lib/markets.ts"
-import { configureFetchPolicy } from "../lib/safe_fetch.ts"
+import { addMarkets, parseMarkets } from "dvb-i-validator/internal/markets.ts"
+import { configureFetchPolicy } from "dvb-i-validator/internal/safe_fetch.ts"
 const testMarkets = join(TESTSUITE, "res", "markets-test.json")
 addMarkets(parseMarkets(readFileSync(testMarkets, { encoding: "utf8" }), testMarkets))
 
