@@ -36,9 +36,11 @@ import {
 import { ALL_IN_ONE_OPTIONS, CSR_OPTIONS, commandLineOptions } from "../lib/command_line.ts"
 import { DEFAULT_USER_AGENT, NODE_PRODUCT, fetch_options, setSystemSettings } from "../lib/globals.ts"
 import { DEFAULT_USER_AGENT_SETTINGS, defaultUserAgentRevision } from "../lib/user_agent.ts"
-import { parse_UAS_loose } from "../lib/slepr.ts"
-import { SLR_Processing_Modes } from "../lib/slepr.ts"
-import { HasProperty } from "../lib/utils.ts"
+import SLEPR, { DEFAULT_PROCESSING, parse_UAS_loose, SLR_Processing_Modes } from "../lib/slepr.ts"
+import { reportProblem, setProblemReporter } from "../lib/problem_reporter.ts"
+import { LoadCountries, LoadGenres, LoadLanguages } from "../lib/classification_scheme_loaders.ts"
+import { LoadKnownCustomKeysRegistry } from "../lib/CMCD_custom_keys.ts"
+import { HasProperty, readmyfile } from "../lib/utils.ts"
 import { createServices } from "../lib/services.ts"
 import { checkImageProperties, reportImage } from "../lib/image_checks.ts"
 import { createApp } from "../lib/app.ts"
@@ -7815,5 +7817,111 @@ ${adaptationSets.map((ratings, n) => `		<AdaptationSet id="${n + 1}" contentType
 		assert.deepEqual(await ratingCodes(serviceList("/age15.mpd", undefined), false), [])
 		assert.deepEqual(await ratingCodes(serviceList("/age15.mpd", undefined, "2022b", "2022b"), true, false), [], "A177r4")
 		assert.deepEqual(requested, [])
+	})
+})
+
+describe("Quiet loading of the reference data and the registry (dvb-i-tools #313)", () => {
+	// what is written to the console, and given to the problem reporter, while the work runs (synchronously)
+	const captured = (work: () => void): { console: string[]; problems: string[] } => {
+		const output: string[] = [],
+			problems: string[] = []
+		const log = console.log,
+			write = process.stdout.write
+		console.log = (...args: unknown[]) => void output.push(args.join(" "))
+		process.stdout.write = ((chunk: string | Uint8Array) => output.push(String(chunk)) > 0) as typeof process.stdout.write
+		const previous = setProblemReporter((message) => problems.push(message))
+		try {
+			work()
+		} finally {
+			setProblemReporter(previous)
+			console.log = log
+			process.stdout.write = write
+		}
+		return { console: output, problems }
+	}
+
+	test("a registry loads its reference data synchronously and quietly by default", () => {
+		let registry: SLEPR | undefined
+		const { console: output, problems } = captured(() => (registry = new SLEPR(DEFAULT_PROCESSING)))
+		assert.deepEqual(output, [])
+		assert.deepEqual(problems, [])
+		// the data is there when the constructor returns
+		const stats = registry!.stats()
+		assert.ok((stats.numCountries as number) > 200, `${stats.numCountries} countries`)
+		assert.ok((stats.mumGenres as number) > 100, `${stats.mumGenres} genres`)
+		// a query is checked against it
+		assert.equal(registry!.processServiceListRequest({ TargetCountry: "XYZ" }, undefined).status, 400)
+		assert.notEqual(registry!.processServiceListRequest({ TargetCountry: "DEU" }, undefined).status, 400)
+	})
+
+	test("a verbose registry reports the progress of its loading", () => {
+		const { console: output } = captured(() => new SLEPR(DEFAULT_PROCESSING, { verbose: true }))
+		assert.ok(
+			output.some((line) => line.includes("loading countries")),
+			output.join("\n")
+		)
+		assert.ok(
+			output.some((line) => line.includes("loading Genres")),
+			output.join("\n")
+		)
+	})
+
+	test("a registry given its reference data loads none", () => {
+		const countries = LoadCountries({ useURLs: false, async: false, verbose: false })
+		const { console: output } = captured(() => {
+			const registry = new SLEPR(DEFAULT_PROCESSING, {
+				verbose: true,
+				countries,
+				languages: LoadLanguages({ useURLs: false, async: false, verbose: false }),
+				genres: LoadGenres({ useURLs: false, async: false, verbose: false }),
+			})
+			assert.equal(registry.stats().numCountries, countries.count())
+		})
+		assert.deepEqual(output, [])
+	})
+
+	test("a loader that is not verbose writes nothing", () => {
+		const { console: output, problems } = captured(() => {
+			LoadGenres({ useURLs: false, async: false, verbose: false })
+			LoadLanguages({ useURLs: false, async: false, verbose: false })
+			LoadKnownCustomKeysRegistry({ useURLs: false, async: false, verbose: false })
+		})
+		assert.deepEqual(output, [])
+		assert.deepEqual(problems, [])
+	})
+
+	test("a problem goes to the reporter that is set, and not to the console", () => {
+		const missing = join(tmpdir(), `dvb-i-tools-missing-${randomBytes(8).toString("hex")}.xml`)
+		const { console: output, problems } = captured(() => assert.equal(readmyfile(missing, {}), null))
+		assert.deepEqual(output, [])
+		assert.equal(problems.length, 1)
+		assert.ok(problems[0].includes("ENOENT"), problems[0])
+	})
+
+	test("without a reporter, a problem is written to the console", () => {
+		const log = console.log,
+			output: string[] = []
+		console.log = (...args: unknown[]) => void output.push(args.join(" "))
+		const previous = setProblemReporter()
+		try {
+			reportProblem(new Error("the problem"))
+		} finally {
+			setProblemReporter(previous)
+			console.log = log
+		}
+		assert.equal(output.length, 1)
+		assert.ok(output[0].includes("the problem"), output[0])
+	})
+
+	test("setting a reporter gives the one it replaces", () => {
+		const first = () => {},
+			second = () => {}
+		const original = setProblemReporter(first)
+		try {
+			assert.equal(setProblemReporter(second), first)
+			assert.equal(setProblemReporter(original), second)
+		} finally {
+			setProblemReporter(original)
+		}
 	})
 })
