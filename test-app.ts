@@ -42,6 +42,12 @@ import { LoadCountries, LoadGenres, LoadLanguages } from "../lib/classification_
 import { LoadKnownCustomKeysRegistry } from "../lib/CMCD_custom_keys.ts"
 import { HasProperty, readmyfile } from "../lib/utils.ts"
 import { createServices } from "../lib/services.ts"
+import { createValidator } from "../lib/create_validator.ts"
+import ServiceListCheck from "../lib/sl_check.ts"
+import ContentGuideCheck from "../lib/cg_check.ts"
+import PlaylistCheck from "../lib/playlist_check.ts"
+import ServiceListRegistryCheck from "../lib/slr_check.ts"
+import XmlAitCheck from "../lib/ait_check.ts"
 import { checkImageProperties, reportImage } from "../lib/image_checks.ts"
 import { createApp } from "../lib/app.ts"
 import { dvbRatingAge, manifestRatings } from "../lib/manifest_ratings.ts"
@@ -60,7 +66,7 @@ import { boxSetFormat, boxSetRequest, withBoxSetFormat } from "../lib/box_set_fo
 import { IMAGE_VARIANTS, isImageVariant, urlImageVariant, withImageVariant, withoutImageVariant } from "../lib/image_variants.ts"
 import { imageChecking, imageVariantOf } from "../lib/routes/request_handling.ts"
 import { measurePixels } from "../lib/image_format.ts"
-import { requestedWidth } from "../lib/image_validator.ts"
+import ImageValidator, { requestedWidth } from "../lib/image_validator.ts"
 import { imageCharacteristics, type ImageDetails } from "../lib/image_details.ts"
 import { jsonResult } from "../lib/JSON_results.ts"
 import { SchemaLoad } from "../lib/schema_checks.ts"
@@ -8012,5 +8018,86 @@ describe("The registry document of a SLEPR (dvb-i-tools #313)", () => {
 			server.close()
 			rmSync(folder, { recursive: true, force: true })
 		}
+	})
+})
+
+describe("createValidator(), the checkers for an application (dvb-i-tools #313)", () => {
+	const document = readFileSync(join(import.meta.dirname, "test-003", "06-Applications", "0049r8 Service app with deviceType.xml"))
+	const quietly = <T>(work: () => T): { result: T; output: string[] } => {
+		const output: string[] = []
+		const log = console.log,
+			write = process.stdout.write
+		console.log = (...args: unknown[]) => void output.push(args.join(" "))
+		process.stdout.write = ((chunk: string | Uint8Array) => output.push(String(chunk)) > 0) as typeof process.stdout.write
+		try {
+			return { result: work(), output }
+		} finally {
+			console.log = log
+			process.stdout.write = write
+		}
+	}
+
+	test("it creates every checker, and loads quietly", () => {
+		const { result: validator, output } = quietly(() => createValidator())
+		assert.deepEqual(output, [])
+		assert.ok(validator.serviceList instanceof ServiceListCheck)
+		assert.ok(validator.contentGuide instanceof ContentGuideCheck)
+		assert.ok(validator.playlist instanceof PlaylistCheck)
+		assert.ok(validator.registry instanceof ServiceListRegistryCheck)
+		assert.ok(validator.ait instanceof XmlAitCheck)
+		assert.ok(validator.image instanceof ImageValidator)
+		assert.ok(Object.isFrozen(validator))
+	})
+
+	test("its checkers validate a document", async () => {
+		const validator = createValidator()
+		const errs = new ErrorList()
+		// a direct validation without a market has none
+		await validator.serviceList.doValidateServiceList(document, errs, {})
+		assert.equal(errs.numFatals() + errs.numErrors() + errs.numWarnings() + errs.numInformationals(), 0, JSON.stringify(errs.countsSummary()))
+		// and one with a market has its rules
+		const forGermany = new ErrorList()
+		await validator.serviceList.doValidateServiceList(document, forGermany, { market: "DE" })
+		assert.equal(forGermany.market?.id, "DE")
+		const notXML = new ErrorList()
+		await validator.serviceList.doValidateServiceList(Buffer.from("not XML"), notXML, {})
+		assert.ok(notXML.numFatals() > 0)
+	})
+
+	test("it creates only the checkers named", () => {
+		const validator = createValidator({ checkers: { playlist: true, image: true, ait: false } })
+		assert.deepEqual(
+			Object.entries(validator)
+				.filter(([, checker]) => checker != undefined)
+				.map(([name]) => name)
+				.sort(),
+			["image", "playlist"]
+		)
+		assert.deepEqual(
+			Object.entries(createValidator({ checkers: { ait: true } }))
+				.filter(([, checker]) => checker != undefined)
+				.map(([name]) => name),
+			["ait"]
+		)
+	})
+
+	test("a verbose validator reports the progress of its loading", () => {
+		const { output } = quietly(() => createValidator({ checkers: { registry: true }, verbose: true }))
+		assert.ok(
+			output.some((line) => line.includes("loading Genres")),
+			output.join("\n")
+		)
+	})
+
+	test("the reference data given is not loaded again", () => {
+		const languages = LoadLanguages({ useURLs: false, async: false, verbose: false }),
+			countries = LoadCountries({ useURLs: false, async: false, verbose: false }),
+			genres = LoadGenres({ useURLs: false, async: false, verbose: false })
+		const { output } = quietly(() => createValidator({ checkers: { registry: true }, verbose: true, languages, countries, genres }))
+		assert.ok(!output.some((line) => /loading (languages|countries|Genres)/.test(line)), output.join("\n"))
+		assert.ok(
+			output.some((line) => line.includes("loading Ratings")),
+			output.join("\n")
+		)
 	})
 })
