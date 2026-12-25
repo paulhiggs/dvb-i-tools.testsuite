@@ -14,15 +14,12 @@ import ClassificationScheme from "../lib/classification_scheme.ts"
 import ISOcountries from "../lib/ISO_countries.ts"
 
 import {
-	LoadCountries,
-	LoadLanguages,
 	LoadVideoCodecCS,
 	LoadVideoConformanceCS,
 	LoadAudioCodecCS,
 	LoadAudioConformanceCS,
 	LoadAudioPresentationCS,
 	LoadAudioPurpose,
-	LoadGenres,
 	LoadAccessibilityPurpose,
 	LoadSubtitleCarriages,
 	LoadSubtitleCodings,
@@ -35,6 +32,7 @@ import {
 	LoadCredits,
 	LoadLinkedApplicationCS,
 } from "../lib/classification_scheme_loaders.ts"
+import { LoadCountries, LoadLanguages, LoadGenres } from "../lib/reference_data_loaders.ts"
 import { CMCD_custom_stats, LoadKnownCustomKeysRegistry, isKnownCMCDCustomKey, parseCustomKeysRegistry } from "../lib/CMCD_custom_keys.ts"
 
 function function_test_hex(parentTest: test.TestContext, fn: (val: number) => boolean, input: number, expected: boolean, skip: boolean = false) {
