@@ -6,6 +6,8 @@
  *  BSD-2-Clause license, see LICENSE.txt file
  *
  */
+import { readFileSync } from "fs"
+import { join } from "path"
 import { test, describe } from "node:test"
 
 import { KnownCASystemID, KnownDRMScheme } from "../lib/identifiers.ts"
@@ -33,6 +35,8 @@ import {
 	LoadLinkedApplicationCS,
 } from "../lib/classification_scheme_loaders.ts"
 import { LoadCountries, LoadLanguages, LoadGenres } from "../lib/reference_data_loaders.ts"
+import * as commonLocations from "../lib/data_locations.ts"
+import * as validatorLocations from "../lib/validator_data_locations.ts"
 import { CMCD_custom_stats, LoadKnownCustomKeysRegistry, isKnownCMCDCustomKey, parseCustomKeysRegistry } from "../lib/CMCD_custom_keys.ts"
 
 function function_test_hex(parentTest: test.TestContext, fn: (val: number) => boolean, input: number, expected: boolean, skip: boolean = false) {
@@ -164,6 +168,19 @@ test("Languages", (t) => {
 			t.assert.equal(l.count(), "lang=0,sign=0,redun=0", "not empty!")
 		})
 	} else t.skip(LOAD_FAILED)
+})
+
+// --urls reads the files of the repository at the release tag of the running version, not main (issue #313)
+test("Reference data URLs name the release tag", (t: test.TestContext) => {
+	const version = JSON.parse(readFileSync(join(import.meta.dirname, "..", "package.json"), "utf-8")).version
+	const prefix = `https://raw.githubusercontent.com/paulhiggs/dvb-i-tools/v${version}/`
+	t.assert.equal(commonLocations.REPO_RAW, prefix)
+	const urls = [...Object.values(commonLocations), ...Object.values(validatorLocations)]
+		.filter((location) => typeof location == "object" && location && "url" in location && typeof location.url == "string")
+		.map((location) => (location as { url: string }).url)
+		.filter((url) => url.startsWith("https://raw.githubusercontent.com/paulhiggs/dvb-i-tools/"))
+	t.assert.ok(urls.length > 10, `only ${urls.length} URLs of the repository`)
+	for (const url of urls) t.assert.ok(url.startsWith(prefix), `${url} does not name the release tag`)
 })
 
 describe("Classification Schemes", () => {
