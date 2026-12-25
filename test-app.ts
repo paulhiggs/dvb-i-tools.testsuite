@@ -1183,17 +1183,13 @@ describe("Web application", () => {
 		let server: Server,
 			base = ""
 		before(async () => {
-			// the master registry document is held by the module, and is read asynchronously: it is read again here, after the
-			// registries of the other tests have been read
-			csr.loadServiceListRegistry(options.CSRfile)
-			for (let i = 0; i < 100 && !csr.processServiceListRequest({}, undefined).body.includes("standardversion:7"); i++) await sleep(20)
+			assert.ok(await csr.loadServiceListRegistry(options.CSRfile))
 			server = createServer(createApp(config, services))
 			await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
 			base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 		})
 		after(() => {
 			server.close()
-			csr.loadServiceListRegistry(Default_SLEPR.file)
 		})
 
 		test("a query is answered with the registry", () => {
@@ -5292,8 +5288,7 @@ describe("The query of a service list registry response", () => {
 		const withCSR = createServices(loadConfig({ ...defaults, nopl: true, nocg: true, nosl: true }))
 		const csr = withCSR.csr!
 		before(async () => {
-			csr.loadServiceListRegistry(Default_SLEPR.file)
-			for (let i = 0; i < 100 && !csr.processServiceListRequest({}, undefined).body.includes("satip-spacer"); i++) await sleep(20)
+			assert.ok(await csr.loadServiceListRegistry(Default_SLEPR.file))
 		})
 		const queries: Record<string, string | string[]>[] = [
 			{},
@@ -7922,6 +7917,100 @@ describe("Quiet loading of the reference data and the registry (dvb-i-tools #313
 			assert.equal(setProblemReporter(original), second)
 		} finally {
 			setProblemReporter(original)
+		}
+	})
+})
+
+describe("The registry document of a SLEPR (dvb-i-tools #313)", () => {
+	const simple = join(import.meta.dirname, "test-005", "0001r8 - Simple Signature.xml")
+	const minimal = (name: string) =>
+		`<ServiceListEntryPoints xmlns="urn:dvb:metadata:servicelistdiscovery:2024"><ServiceListRegistryEntity><Name>${name}</Name></ServiceListRegistryEntity></ServiceListEntryPoints>`
+	const answer = (registry: SLEPR) => registry.processServiceListRequest({}, undefined).body
+
+	test("each registry answers from its own document", async () => {
+		const first = new SLEPR(DEFAULT_PROCESSING),
+			second = new SLEPR(DEFAULT_PROCESSING)
+		assert.ok(await first.loadServiceListRegistry(simple))
+		assert.ok(await second.loadServiceListRegistry(Default_SLEPR.file))
+		assert.ok(answer(first).includes("standardversion:7"))
+		assert.ok(!answer(first).includes("satip-spacer"))
+		assert.ok(answer(second).includes("satip-spacer"))
+	})
+
+	test("the document has been read when the promise resolves", async () => {
+		const registry = new SLEPR(DEFAULT_PROCESSING)
+		assert.equal(registry.loaded, false)
+		const loading = registry.loadServiceListRegistry(simple)
+		assert.ok(loading instanceof Promise)
+		assert.equal(await loading, true)
+		assert.equal(registry.loaded, true)
+		assert.equal(registry.stats().SLRfile, simple)
+		assert.equal(registry.stats().SLRreadError, "")
+	})
+
+	test("a document that cannot be read resolves false, is reported, and leaves an empty registry", async () => {
+		const missing = join(tmpdir(), `dvb-i-tools-missing-${randomBytes(8).toString("hex")}.xml`)
+		const registry = new SLEPR(DEFAULT_PROCESSING),
+			problems: string[] = []
+		const previous = setProblemReporter((message) => problems.push(message))
+		let read: boolean
+		try {
+			read = await registry.loadServiceListRegistry(missing)
+		} finally {
+			setProblemReporter(previous)
+		}
+		assert.equal(read, false)
+		assert.equal(problems.length, 1)
+		assert.ok(problems[0].includes("ENOENT"), problems[0])
+		assert.equal(registry.stats().SLRreadError, problems[0])
+		const response = registry.processServiceListRequest({}, undefined)
+		assert.equal(response.status, 200)
+		assert.ok(response.body.includes("<Name>EMPTY</Name>"), response.body)
+	})
+
+	test("a document can be given instead of read", () => {
+		const registry = new SLEPR(DEFAULT_PROCESSING)
+		registry.useServiceListRegistry(minimal("Given"), "given.xml")
+		assert.equal(registry.loaded, true)
+		assert.equal(registry.stats().SLRfile, "given.xml")
+		assert.ok(answer(registry).includes("<Name>Given</Name>"), answer(registry))
+	})
+
+	test("only the last load is kept", async () => {
+		const registry = new SLEPR(DEFAULT_PROCESSING)
+		const earlier = registry.loadServiceListRegistry(Default_SLEPR.file)
+		const later = registry.loadServiceListRegistry(simple)
+		assert.equal(await later, true)
+		assert.equal(await earlier, false)
+		assert.ok(answer(registry).includes("standardversion:7"))
+		assert.ok(!answer(registry).includes("satip-spacer"))
+		// a document given replaces a load in progress
+		const replaced = registry.loadServiceListRegistry(Default_SLEPR.file)
+		registry.useServiceListRegistry(minimal("Given"))
+		assert.equal(await replaced, false)
+		assert.ok(answer(registry).includes("<Name>Given</Name>"), answer(registry))
+	})
+
+	test("/reload answers once the changed document has been read", async () => {
+		const folder = mkdtempSync(join(tmpdir(), "dvb-i-tools-reload-"))
+		const file = join(folder, "registry.xml")
+		writeFileSync(file, minimal("Before"))
+		const config = loadConfig({ ...defaults, nopl: true, nocg: true, noslr: true, nosl: true, CSRfile: file })
+		const services = createServices(config)
+		const server = createServer(createApp(config, services))
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+		try {
+			const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+			assert.ok(await services.csr!.loadServiceListRegistry(file))
+			assert.ok((await (await fetch(`${base}/query`)).text()).includes("<Name>Before</Name>"))
+			writeFileSync(file, minimal("After"))
+			assert.equal((await fetch(`${base}/reload`)).status, 200)
+			// no wait: the reload has finished when it is answered
+			assert.ok((await (await fetch(`${base}/query`)).text()).includes("<Name>After</Name>"))
+		} finally {
+			server.closeAllConnections()
+			server.close()
+			rmSync(folder, { recursive: true, force: true })
 		}
 	})
 })
