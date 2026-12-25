@@ -26,12 +26,10 @@ import type { AddressInfo } from "node:net"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { setTimeout as sleep } from "node:timers/promises"
 
 import { loadConfig } from "../lib/config.ts"
 import { createServices } from "../lib/services.ts"
 import { createApp } from "../lib/app.ts"
-import { Default_SLEPR } from "../lib/data_locations.ts"
 import ErrorList from "../lib/error_list.ts"
 
 // a service list of A177r6 or earlier has its own Content-Type (A177r8 clause 5.3.5, table 12)
@@ -105,9 +103,7 @@ describe("the query parameters of the registry", () => {
 	let server: Server,
 		base = ""
 	before(async () => {
-		// the master registry document is held by the module and read asynchronously: read it again, after any other test's
-		services.csr!.loadServiceListRegistry(registryFile)
-		for (let i = 0; i < 100 && !services.csr!.processServiceListRequest({}, undefined).body.includes("query-alpha-de"); i++) await sleep(20)
+		assert.ok(await services.csr!.loadServiceListRegistry(registryFile))
 		server = createServer(createApp(config, services))
 		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
 		base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -115,7 +111,6 @@ describe("the query parameters of the registry", () => {
 	after(() => {
 		server.closeAllConnections()
 		server.close()
-		services.csr!.loadServiceListRegistry(Default_SLEPR.file)
 		rmSync(folder, { recursive: true, force: true })
 	})
 
