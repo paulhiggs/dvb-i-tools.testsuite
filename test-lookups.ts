@@ -37,6 +37,7 @@ import {
 import { LoadCountries, LoadLanguages, LoadGenres } from "dvb-i-common/internal/reference_data_loaders.ts"
 import * as commonLocations from "dvb-i-common/internal/data_locations.ts"
 import * as validatorLocations from "dvb-i-validator/internal/validator_data_locations.ts"
+import { Default_SLEPR } from "../lib/server_root.ts"
 import { CMCD_custom_stats, LoadKnownCustomKeysRegistry, isKnownCMCDCustomKey, parseCustomKeysRegistry } from "dvb-i-validator/internal/CMCD_custom_keys.ts"
 
 function function_test_hex(parentTest: test.TestContext, fn: (val: number) => boolean, input: number, expected: boolean, skip: boolean = false) {
@@ -170,32 +171,39 @@ test("Languages", (t) => {
 	} else t.skip(LOAD_FAILED)
 })
 
-// the packages are released with the server, as one version (npm version --workspaces --include-workspace-root), so that the
-// tag that --urls reads is the release of each (issue #313)
-test("The packages have the version of the repository", (t: test.TestContext) => {
-	const version = (...folder: string[]) => JSON.parse(readFileSync(join(import.meta.dirname, "..", ...folder, "package.json"), "utf-8")).version
-	for (const name of ["common", "validator", "slepr"]) t.assert.equal(version("packages", name), version(), `packages/${name}/package.json`)
+const manifest = (...folder: string[]) => JSON.parse(readFileSync(join(import.meta.dirname, "..", ...folder, "package.json"), "utf-8"))
+
+// each package has its own version (Changesets, issue #313), and the others depend on dvb-i-common at its version, which
+// npx changeset version keeps so (updateInternalDependencies)
+test("The packages depend on dvb-i-common at its version", (t: test.TestContext) => {
+	const common = manifest("packages", "common").version
+	for (const name of ["validator", "slepr"]) t.assert.equal(manifest("packages", name).dependencies["dvb-i-common"], `^${common}`, `packages/${name}/package.json`)
 })
 
-// --urls reads the files of the repository at the release tag of the running version, not main (issue #313)
+// --urls reads the files of the repository at a release tag, not main (issue #313): each package its own, in its folder, at the
+// tag of its version (<name>@<version>), and the server its registry document at v<version>
 test("Reference data URLs name the release tag", (t: test.TestContext) => {
-	const version = JSON.parse(readFileSync(join(import.meta.dirname, "..", "packages", "common", "package.json"), "utf-8")).version
-	const prefix = `https://raw.githubusercontent.com/paulhiggs/dvb-i-tools/v${version}/`
-	t.assert.equal(commonLocations.REPO_RAW, prefix)
-	const urls = [...Object.values(commonLocations), ...Object.values(validatorLocations)]
-		.filter((location) => typeof location == "object" && location && "url" in location && typeof location.url == "string")
-		.map((location) => (location as { url: string }).url)
-		.filter((url) => url.startsWith("https://raw.githubusercontent.com/paulhiggs/dvb-i-tools/"))
-	t.assert.ok(urls.length > 10, `only ${urls.length} URLs of the repository`)
-	for (const url of urls) t.assert.ok(url.startsWith(prefix), `${url} does not name the release tag`)
-	// each in the folder of the package that has it (packages/<name>/)
+	const REPOSITORY = "https://raw.githubusercontent.com/paulhiggs/dvb-i-tools/"
+	const urls = (locations: object) =>
+		Object.values(locations)
+			.filter((location) => typeof location == "object" && location && "url" in location && typeof location.url == "string")
+			.map((location) => (location as { url: string }).url)
+			.filter((url) => url.startsWith(REPOSITORY))
+	let count = 0
 	for (const [locations, folder] of [
 		[commonLocations, "common"],
 		[validatorLocations, "validator"],
-	] as const)
-		for (const location of Object.values(locations))
-			if (typeof location == "object" && location && "url" in location && typeof location.url == "string" && location.url.startsWith(prefix.replace(/v[^/]+\/$/, "")))
-				t.assert.ok(location.url.startsWith(`${prefix}packages/${folder}/`), `${location.url} is not in the folder of its package, packages/${folder}/, at the release tag`)
+	] as const) {
+		const { name, version } = manifest("packages", folder)
+		const prefix = `${REPOSITORY}${name}@${version}/packages/${folder}/`
+		for (const url of urls(locations)) {
+			t.assert.ok(url.startsWith(prefix), `${url} is not in the folder of its package at the tag of its version, ${prefix}`)
+			count++
+		}
+	}
+	t.assert.ok(count > 10, `only ${count} URLs of the repository`)
+	t.assert.equal(Default_SLEPR.url, `${REPOSITORY}v${manifest().version}/registries/slepr-main.xml`)
+	t.assert.equal(commonLocations.repositoryFiles("v1.2.3", "registries/"), `${REPOSITORY}v1.2.3/registries/`)
 })
 
 describe("Classification Schemes", () => {
