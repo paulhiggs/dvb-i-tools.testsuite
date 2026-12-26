@@ -2986,6 +2986,14 @@ describe("Web application", () => {
 				assert.equal(JSON.stringify(json(one).codeCounts), JSON.stringify({ fatals: {}, errors: { VCG002: 1 }, warnings: {}, informationals: {}, suppressed: {} }))
 				assert.equal(JSON.stringify(json(more).codeCounts), JSON.stringify({ fatals: {}, errors: { VCG002: 2 }, warnings: {}, informationals: { I1: 1 }, suppressed: {} }))
 			})
+			test("a code named __proto__ is counted like any other", () => {
+				const a = summary("a")
+				for (const code of ["X", "__proto__", "__proto__"]) a.addError({ code, message: "m" })
+				assert.deepEqual(Object.fromEntries(a.codesReported("errors")), { X: 1, ["__proto__"]: 2 })
+				assert.equal(a.numErrors(), 3)
+				assert.equal(Object.getPrototypeOf({}), Object.prototype)
+				assert.equal(JSON.stringify(JSON.parse(JSON.stringify(a)).codeCounts.errors), '{"X":1,"__proto__":2}')
+			})
 			test("a full list has its own arrays", () => {
 				const a = new ErrorList(),
 					b = ErrorList.withMarkup()
