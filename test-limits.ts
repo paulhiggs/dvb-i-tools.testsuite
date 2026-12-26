@@ -22,8 +22,8 @@ import type { AddressInfo } from "node:net"
 import { loadConfig } from "../lib/config.ts"
 import { createServices } from "../lib/services.ts"
 import { createApp } from "../lib/app.ts"
-import { configureFetchPolicy } from "../lib/safe_fetch.ts"
-import { Default_SLEPR } from "../lib/validator_data_locations.ts"
+import { configureFetchPolicy } from "dvb-i-validator/internal/safe_fetch.ts"
+import { Default_SLEPR } from "../lib/server_root.ts"
 
 const MB = 1024 * 1024
 

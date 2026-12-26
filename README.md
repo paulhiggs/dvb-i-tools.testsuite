@@ -3,6 +3,8 @@ Test suite for [paulhiggs/dvb-i-tools](https://github.com/paulhiggs/dvb-i-tools)
 
 The testsuite is for regression testing of the validator: a test fails when the findings of a document change.
 
+The tests import the packages of dvb-i-tools by name, `dvb-i-validator/internal/error_list.ts` for example, and the modules of its server from `../lib/` ([dvb-i-tools #313](https://github.com/paulhiggs/dvb-i-tools/issues/313)). The packages run from their TypeScript sources with `node --conditions=source`, which the test scripts of dvb-i-tools give: run a test file on its own with `node --conditions=source test-documents.ts`.
+
 ## The test documents
 
 Each `test-NNN/` directory holds the documents of one kind, and `TEST_GROUPS` in [documents.ts](documents.ts) gives the validator of each directory, with the request type of a content guide, the role of an XML AIT, or the market. [test-documents.ts](test-documents.ts) validates every `.xml` document of these directories, and compares the findings with those the document expects. [TESTS.md](TESTS.md) lists every document, with its description and the findings it expects, and the documents that expect each code.

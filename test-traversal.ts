@@ -23,9 +23,9 @@ import type { AddressInfo } from "node:net"
 
 import { loadConfig } from "../lib/config.ts"
 import { createServices } from "../lib/services.ts"
-import { Default_SLEPR } from "../lib/validator_data_locations.ts"
-import { configureFetchPolicy } from "../lib/safe_fetch.ts"
-import ErrorList from "../lib/error_list.ts"
+import { Default_SLEPR } from "../lib/server_root.ts"
+import { configureFetchPolicy } from "dvb-i-validator/internal/safe_fetch.ts"
+import ErrorList from "dvb-i-validator/internal/error_list.ts"
 
 const services = createServices(
 	loadConfig({
