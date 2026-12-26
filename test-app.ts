@@ -5893,7 +5893,8 @@ describe("Default market", () => {
 
 // the User-Agent of the requests of a validation (dvb-i-tools #208)
 describe("User-Agent", () => {
-	const VERSION = JSON.parse(readFileSync(join(import.meta.dirname, "..", "package.json"), "utf-8")).version
+	// the software version is the validator's: the version of the package dvb-i-validator, not of the server (dvb-i-tools #313)
+	const VERSION = JSON.parse(readFileSync(join(import.meta.dirname, "..", "packages", "validator", "package.json"), "utf-8")).version
 	const HARDWARE = DEFAULT_USER_AGENT_SETTINGS.hardwareVersion
 	const PLAIN = `DVB-I validator ${NODE_PRODUCT}`
 	const uas = (revision: string, { vendor = "PaulHiggs", model = "DVB-I-Validator", hardware = HARDWARE, family = "DVB-I Tools" } = {}) =>
