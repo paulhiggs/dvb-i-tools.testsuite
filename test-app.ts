@@ -51,7 +51,8 @@ import XmlAitCheck from "dvb-i-validator/internal/ait_check.ts"
 import { checkImageProperties, reportImage } from "dvb-i-validator/internal/image_checks.ts"
 import { createApp } from "../lib/app.ts"
 import { dvbRatingAge, manifestRatings } from "dvb-i-validator/internal/manifest_ratings.ts"
-import { Default_SLEPR } from "../lib/server_root.ts"
+import { Default_SLEPR, SERVER_ROOT } from "../lib/server_root.ts"
+import { NOT_INSTALLED, packageVersions } from "../lib/package_versions.ts"
 import { currentFetchPolicy, configureFetchPolicy, safeFetch, setDocumentRevision, stopAllValidations, ValidationScope } from "dvb-i-validator/internal/safe_fetch.ts"
 import { html, join as joinHTML, raw, text } from "../lib/HTML.ts"
 import { PAGE_ASSETS } from "../lib/ui.ts"
@@ -435,9 +436,47 @@ describe("Web application", () => {
 						page.includes("<tr><td>fetch.userAgent</td><td>(set)</td></tr>")
 				)
 				for (const hidden of ["Secret agent", "server.key", "/hidden", "secret", folder]) assert.ok(!page.includes(hidden), hidden)
+				// the Application table gives the versions of the packages too (dvb-i-tools #313)
+				const version = (file: string) => JSON.parse(readFileSync(join(SERVER_ROOT, file), "utf-8")).version
+				assert.ok(page.includes(`<tr><td>dvb-i-validator</td><td>${version("packages/validator/package.json")}</td></tr>`))
+				assert.ok(page.includes(`<tr><td>express</td><td>${version("node_modules/express/package.json")}</td></tr>`))
 			} finally {
 				app.close()
 			}
+		})
+		// the Application table of /stats (dvb-i-tools #313)
+		describe("The versions of the packages", () => {
+			const version = (file: string) => JSON.parse(readFileSync(join(SERVER_ROOT, file), "utf-8")).version
+			const dependencies = (file: string): string[] => Object.keys(JSON.parse(readFileSync(join(SERVER_ROOT, file), "utf-8")).dependencies ?? {})
+			test("those of dvb-i-tools come first, at the versions of their folders", () => {
+				const versions = packageVersions()
+				assert.deepEqual(Object.keys(versions).slice(0, 3), ["dvb-i-common", "dvb-i-validator", "dvb-i-slepr"])
+				for (const name of ["common", "validator", "slepr"]) assert.equal(versions[`dvb-i-${name}`], version(`packages/${name}/package.json`), name)
+			})
+			test("then every npm package that the server or a package depends on at run time, as installed, in alphabetical order", () => {
+				const versions = packageVersions()
+				const expected = [...new Set(["package.json", "packages/common/package.json", "packages/validator/package.json", "packages/slepr/package.json"].flatMap(dependencies))]
+					.filter((name) => !name.startsWith("dvb-i-"))
+					.sort()
+				assert.deepEqual(Object.keys(versions).slice(3), expected)
+				for (const name of ["express", "sharp", "libxml2-wasm", "@datastructures-js/binary-search-tree"])
+					assert.equal(versions[name], version(`node_modules/${name}/package.json`), name)
+				assert.ok(!Object.keys(versions).some((name) => ["eslint", "typescript", "prettier"].includes(name)), "no development dependency")
+			})
+			test("a package that is not installed is shown as such", () => {
+				const root = mkdtempSync(join(tmpdir(), "dvb-i-versions-"))
+				try {
+					writeFileSync(join(root, "package.json"), JSON.stringify({ name: "t", dependencies: { "dvb-i-validator": "*", "no-such-package-for-dvb-i-tools": "*" } }))
+					assert.deepEqual(packageVersions(root), {
+						"dvb-i-common": NOT_INSTALLED,
+						"dvb-i-validator": NOT_INSTALLED,
+						"dvb-i-slepr": NOT_INSTALLED,
+						"no-such-package-for-dvb-i-tools": NOT_INSTALLED,
+					})
+				} finally {
+					rmSync(root, { recursive: true, force: true })
+				}
+			})
 		})
 		test("the User-Agent and the size limit of a document are those configured", async () => {
 			let agent: string | undefined
