@@ -53,7 +53,16 @@ import { createApp } from "../lib/app.ts"
 import { dvbRatingAge, manifestRatings } from "dvb-i-validator/internal/manifest_ratings.ts"
 import { Default_SLEPR, SERVER_ROOT } from "../lib/server_root.ts"
 import { NOT_INSTALLED, packageVersions } from "../lib/package_versions.ts"
-import { currentFetchPolicy, configureFetchPolicy, safeFetch, setDocumentRevision, stopAllValidations, ValidationScope } from "dvb-i-validator/internal/safe_fetch.ts"
+import {
+	currentFetchPolicy,
+	configureFetchPolicy,
+	lookupPermittedAddress,
+	resolveHostsWith,
+	safeFetch,
+	setDocumentRevision,
+	stopAllValidations,
+	ValidationScope,
+} from "dvb-i-validator/internal/safe_fetch.ts"
 import { html, join as joinHTML, raw, text } from "../lib/HTML.ts"
 import { PAGE_ASSETS } from "../lib/ui.ts"
 import { NO_MARKET_LOGO, flagAsset } from "../lib/market_images.ts"
@@ -8156,5 +8165,113 @@ describe("createValidator(), the checkers for an application (dvb-i-tools #313)"
 			output.some((line) => line.includes("loading Ratings")),
 			output.join("\n")
 		)
+	})
+})
+
+// the private addresses that a retrieval reaches through a host name or a redirect (dvb-i-tools #364). The names are given
+// addresses by resolveHostsWith(), as a test cannot change DNS
+describe("private addresses reached through names and redirects (dvb-i-tools #364)", () => {
+	const RESOLVED: Record<string, { address: string; family: number }[]> = {
+		"private.test": [{ address: "127.0.0.1", family: 4 }],
+		"loopback6.test": [{ address: "::1", family: 6 }],
+		"metadata.test": [{ address: "169.254.169.254", family: 4 }],
+		"mixed.test": [
+			{ address: "93.184.215.14", family: 4 },
+			{ address: "10.1.2.3", family: 4 },
+		],
+		"public.test": [
+			{ address: "93.184.215.14", family: 4 },
+			{ address: "2606:2800:21f:cb07:6820:80da:af6b:8b2c", family: 6 },
+		],
+	}
+	let server: Server, port: number
+	let requests = 0
+	before(async () => {
+		resolveHostsWith(async (hostname) => RESOLVED[hostname] ?? [])
+		server = createServer((req, res) => {
+			requests++
+			const hops = Number(new URL(req.url ?? "/", "http://x").searchParams.get("hops") ?? 0)
+			if (req.url?.startsWith("/to-ftp")) res.writeHead(302, { location: "ftp://example.com/document.xml" }).end()
+			else if (req.url?.startsWith("/to-invalid")) res.writeHead(302, { location: "http://[" }).end()
+			else if (hops > 0) res.writeHead(hops % 2 ? 301 : 307, { location: `/loop?hops=${hops - 1}` }).end()
+			else res.end("<document/>")
+		})
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+		port = (server.address() as AddressInfo).port
+	})
+	after(() => {
+		resolveHostsWith()
+		configureFetchPolicy({ allowPrivateAddresses: false })
+		server.close()
+	})
+
+	test("a name that resolves to a private address is refused, and is not connected to", async () => {
+		configureFetchPolicy({ allowPrivateAddresses: false })
+		const before = requests
+		const { response, error } = await safeFetch(`http://private.test:${port}/document.xml`)
+		assert.equal(response, undefined)
+		assert.equal(error, "retrieval from local or private addresses is not permitted (private.test is 127.0.0.1)")
+		assert.equal(requests, before, "the server was not reached")
+	})
+
+	test("the same name is retrieved when private addresses are allowed", async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		try {
+			const { response, error } = await safeFetch(`http://private.test:${port}/document.xml`)
+			assert.equal(error, undefined)
+			assert.equal(response?.status, 200)
+			assert.equal(response?.text(), "<document/>")
+		} finally {
+			configureFetchPolicy({ allowPrivateAddresses: false })
+		}
+	})
+
+	test("a name with a private address among its public ones, an IPv6 loopback or the cloud metadata address is refused", async () => {
+		for (const [name, address] of [
+			["mixed.test", "10.1.2.3"],
+			["loopback6.test", "::1"],
+			["metadata.test", "169.254.169.254"],
+		]) {
+			const { error } = await safeFetch(`http://${name}:${port}/document.xml`)
+			assert.equal(error, `retrieval from local or private addresses is not permitted (${name} is ${address})`)
+		}
+	})
+
+	test("the lookup of a connection gives the public addresses of a name, of the family asked for", async () => {
+		const lookup = (hostname: string, options: object) =>
+			new Promise<{ error: NodeJS.ErrnoException | null; address: unknown; family?: number }>((resolve) =>
+				lookupPermittedAddress(hostname, options, (error, address, family) => resolve({ error, address, family }))
+			)
+		assert.deepEqual(await lookup("public.test", { all: true }), { error: null, address: RESOLVED["public.test"], family: undefined })
+		assert.deepEqual(await lookup("public.test", {}), { error: null, address: "93.184.215.14", family: 4 })
+		assert.deepEqual(await lookup("public.test", { family: 6 }), { error: null, address: "2606:2800:21f:cb07:6820:80da:af6b:8b2c", family: 6 })
+		assert.equal((await lookup("private.test", { family: 6 })).error?.code, "EPRIVATEADDRESS", "a private address of another family is refused too")
+		assert.equal((await lookup("unknown.test", {})).error?.code, "ENOTFOUND")
+	})
+
+	test("redirects are followed one at a time, and the URL of the response is the last", async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		try {
+			const { response, error } = await safeFetch(`http://127.0.0.1:${port}/loop?hops=3`)
+			assert.equal(error, undefined)
+			assert.equal(response?.text(), "<document/>")
+			assert.equal(response?.url, `http://127.0.0.1:${port}/loop?hops=0`)
+			const tooMany = await safeFetch(`http://127.0.0.1:${port}/loop?hops=21`)
+			assert.equal(tooMany.error, `more than 20 redirects retrieving http://127.0.0.1:${port}/loop?hops=21`)
+		} finally {
+			configureFetchPolicy({ allowPrivateAddresses: false })
+		}
+	})
+
+	test("each redirect is checked as a URL is: one that is not http(s), or not a URL, is refused", async () => {
+		configureFetchPolicy({ allowPrivateAddresses: true })
+		try {
+			const ftp = await safeFetch(`http://127.0.0.1:${port}/to-ftp`)
+			assert.equal(ftp.error, `http://127.0.0.1:${port}/to-ftp redirects to ftp://example.com/document.xml: ftp://example.com/document.xml is not an HTTP(S) URL`)
+			const invalid = await safeFetch(`http://127.0.0.1:${port}/to-invalid`)
+			assert.equal(invalid.error, `http://127.0.0.1:${port}/to-invalid redirects to http://[, which is not a valid URL`)
+		} finally {
+			configureFetchPolicy({ allowPrivateAddresses: false })
+		}
 	})
 })
