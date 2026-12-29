@@ -9,13 +9,13 @@
 	<Service version="1">
 		<UniqueIdentifier>tag:dvb.org,2026:A177r8</UniqueIdentifier>
 		<ServiceInstance>
-			<SubscriptionPackage xml:lang="en-UK">Gold</SubscriptionPackage>
+			<SubscriptionPackage xml:lang="en-GB">Gold</SubscriptionPackage>
 		</ServiceInstance>
 		<ServiceName>Color Television</ServiceName>
 		<ProviderName>Color Television Company</ProviderName>
 	</Service>
 	<SubscriptionPackageList>
 		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
-		<SubscriptionPackage xml:lang="en-UK">Gold</SubscriptionPackage>
+		<SubscriptionPackage xml:lang="en-GB">Gold</SubscriptionPackage>
 	</SubscriptionPackageList>	
 </ServiceList>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: language tags of the form of BCP 47 whose language, region or script subtag is not in the IANA Language Subtag Registry, including the ISO 639-2 code eng, which BCP 47 gives as en, are warned (LANG001, IETF BCP 47 clause 2.2.9) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Language tags</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<SubscriptionPackageList>
+		<!-- dvb-i-tools.expect warnings: [{"code":"LANG001"}] -->
+		<SubscriptionPackage xml:lang="xx">Package 1</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"LANG001"}] -->
+		<SubscriptionPackage xml:lang="eng">Package 2</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}, {"code":"LANG001"}] -->
+		<SubscriptionPackage xml:lang="en-UK">Package 3</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}, {"code":"LANG001"}] -->
+		<SubscriptionPackage xml:lang="en-Abcd">Package 4</SubscriptionPackage>
+	</SubscriptionPackageList>
+</ServiceList>

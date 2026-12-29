@@ -8,7 +8,7 @@
 	<LCNTableList>
 		<LCNTable version="82">
 			<!-- dvb-i-tools.expect errors: [{"code":"SL248"}], warnings: [{"code":"SL244"}] -->
-			<SubscriptionPackage xml:lang="eng">Gold</SubscriptionPackage>
+			<SubscriptionPackage xml:lang="en">Gold</SubscriptionPackage>
 			<LCN channelNumber="1" serviceRef="tag:dvb.org,2026-62:svc1"/>
 		</LCNTable>
 	</LCNTableList>

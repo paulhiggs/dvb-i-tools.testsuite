@@ -12,6 +12,6 @@
 		<!-- dvb-i-tools.expect warnings: [{"code":"SL170-2-100b"}] -->
 		<ServiceDescription xml:lang="en-US">Programs for Color Televisions</ServiceDescription>
 		<!-- dvb-i-tools.expect warnings: [{"code":"SL170-2-100b"}] -->
-		<ServiceDescription xml:lang="en-UK">Programmes for Colour Televisions</ServiceDescription>
+		<ServiceDescription xml:lang="en-GB">Programmes for Colour Televisions</ServiceDescription>
 	</Service>
 </ServiceList>

@@ -9,6 +9,7 @@
 import { test, describe } from "node:test"
 
 import { BCP47_Language_Tag } from "dvb-i-common/internal/pattern_checks.ts"
+import { LoadLanguages } from "dvb-i-common"
 
 function expression_test(parentTest: test.TestContext, re: RegExp, input: string, expected: boolean, skip: boolean = false) {
 	if (skip) parentTest.skip(`skip "${input}"`)
@@ -136,5 +137,115 @@ describe("Languages", () => {
 		expression_test_groups(t, re, "sr-Latn", (res: RegExpGroups) => match(t, res, { language: "sr", script: "Latn" }))
 		expression_test_groups(t, re, "hy-Latn-IT-arevela", (res: RegExpGroups) => match(t, res, { language: "hy", script: "Latn", region: "IT", variant: "arevela" }))
 		expression_test_groups(t, re, "zh-TW", (res: RegExpGroups) => match(t, res, { language: "zh", region: "TW" }))
+	})
+})
+
+// the language tags checked against the IANA Language Subtag Registry of the repository (dvb-i-tools #375)
+describe("IANA Language Subtag Registry", () => {
+	const languages = LoadLanguages({ useURLs: false, async: false, verbose: false })
+	// each finding as kind:type:subtag, with ->preferred or [prefixes]
+	const summary = (tag: string): string[] =>
+		languages.checkTag(tag).findings.map((f) => `${f.kind}:${f.type}:${f.subtag}${f.preferred ? `->${f.preferred}` : ""}${f.prefixes ? `[${f.prefixes.join(",")}]` : ""}`)
+	const valid = (t: test.TestContext, tags: string[]) => {
+		for (const tag of tags)
+			t.test(tag, (s) => {
+				const check = languages.checkTag(tag)
+				s.assert.equal(check.wellFormed, true)
+				s.assert.equal(check.valid, true)
+				s.assert.deepEqual(summary(tag), [])
+			})
+	}
+
+	test("valid tags with no findings", (t) =>
+		valid(t, [
+			"en",
+			"de",
+			"qaa",
+			"qtz",
+			"en-GB",
+			"en-gb",
+			"EN-GB",
+			"de-AT",
+			"sr-Latn",
+			"zh-Hant",
+			"es-419",
+			"en-ZZ",
+			"en-QM",
+			"de-CH-1996",
+			"sl-rozaj-biske",
+			"de-DE-u-co-phonebk",
+			"en-US-x-private",
+			"x-private",
+			"de-Latn-AT-1996-u-co-phonebk-x-abc",
+		]))
+
+	test("subtags that are not registered", (t) => {
+		const invalid = (tag: string, expected: string[]) =>
+			t.test(tag, (s) => {
+				s.assert.equal(languages.checkTag(tag).valid, false)
+				s.assert.deepEqual(summary(tag), expected)
+			})
+		invalid("xx", ["unregistered:language:xx"])
+		invalid("eng", ["unregistered:language:eng"])
+		invalid("fra", ["unregistered:language:fra"])
+		invalid("qza", ["unregistered:language:qza"])
+		invalid("en-UK", ["unregistered:region:UK"])
+		invalid("en-Abcd", ["unregistered:script:Abcd"])
+		invalid("en-abcde", ["unregistered:variant:abcde"])
+		invalid("de-1996-1996", ["repeated:variant:1996"])
+		invalid("en-a-bbb-a-ccc", ["repeated:singleton:a"])
+	})
+
+	test("prefixes", (t) => {
+		const prefix = (tag: string, expected: string[]) =>
+			t.test(tag, (s) => {
+				// a variant without its prefix is still valid (RFC 5646 clause 2.2.9), and is reported
+				s.assert.equal(languages.checkTag(tag).valid, true)
+				s.assert.deepEqual(summary(tag), expected)
+			})
+		prefix("en-1996", ["prefix:variant:1996[de]"])
+		prefix("sl-biske", ["prefix:variant:biske[sl-rozaj]"])
+		prefix("de-CH-1996", [])
+		prefix("sl-rozaj-biske", [])
+	})
+
+	test("deprecated, preferred and grandfathered", (t) => {
+		const noted = (tag: string, expected: string[], registeredTag?: string) =>
+			t.test(tag, (s) => {
+				const check = languages.checkTag(tag)
+				s.assert.equal(check.valid, true)
+				s.assert.equal(check.registeredTag, registeredTag)
+				s.assert.deepEqual(summary(tag), expected)
+			})
+		noted("in", ["deprecated:language:in->id"])
+		noted("iw", ["deprecated:language:iw->he"])
+		noted("sgn-GB", ["deprecated:redundant:sgn-GB->bfi"], "redundant")
+		noted("zh-yue", ["deprecated:redundant:zh-yue->yue"], "redundant")
+		noted("i-klingon", ["deprecated:grandfathered:i-klingon->tlh"], "grandfathered")
+		noted("I-KLINGON", ["deprecated:grandfathered:I-KLINGON->tlh"], "grandfathered")
+		noted("i-default", ["grandfathered:grandfathered:i-default"], "grandfathered")
+		// a redundant tag that is not deprecated is valid, with nothing to report
+		noted("sr-Latn", [], "redundant")
+	})
+
+	test("tags that are not well formed", (t) => {
+		for (const tag of ["", "en-", "-en", "en--GB", "x", "en-x", "toolongtag9", "en-a", "1234", "en-GB-!"])
+			t.test(JSON.stringify(tag), (s) => {
+				const check = languages.checkTag(tag)
+				s.assert.equal(check.wellFormed, false)
+				s.assert.equal(check.valid, false)
+			})
+	})
+
+	test("isKnown()", (t) => {
+		const known = (tag: string, resp: number, pref?: string) => t.test(tag, (s) => s.assert.deepEqual(languages.isKnown(tag), pref ? { resp, pref } : { resp }))
+		known("de-AT", languages.languageKnown)
+		known("en-gb", languages.languageKnown)
+		known("en-US-x-private", languages.languageKnown)
+		known("xx", languages.languageUnknown)
+		known("en-UK", languages.languageUnknown)
+		known("sr-Latn", languages.languageRedundant)
+		known("sgn-GB", languages.languageRedundant, "bfi")
+		known("i-klingon", languages.languageRedundant, "tlh")
 	})
 })
