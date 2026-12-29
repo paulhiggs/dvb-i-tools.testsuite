@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: language tags of a primary language subtag that the IANA Language Subtag Registry has, including one of its private use range qaa..qtz, are accepted with no finding (IETF BCP 47 clause 2.2.9) -->
+<!-- dvb-i-tools.expect "no errors" -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Language tags</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<SubscriptionPackageList>
+		<SubscriptionPackage xml:lang="en">Package 1</SubscriptionPackage>
+		<SubscriptionPackage xml:lang="de">Package 2</SubscriptionPackage>
+		<SubscriptionPackage xml:lang="fr">Package 3</SubscriptionPackage>
+		<SubscriptionPackage xml:lang="qaa">Package 4</SubscriptionPackage>
+		<SubscriptionPackage xml:lang="qtz">Package 5</SubscriptionPackage>
+	</SubscriptionPackageList>
+</ServiceList>

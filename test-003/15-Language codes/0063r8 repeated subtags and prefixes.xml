@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: language tags with a repeated variant or extension singleton, which are not valid (IETF BCP 47 clause 2.2.9), and with a variant that is not used after its prefix (IETF BCP 47 clause 2.2.5), are warned (LANG001) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Language tags</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<SubscriptionPackageList>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}, {"code":"LANG001"}] -->
+		<SubscriptionPackage xml:lang="de-1996-1996">Package 1</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}, {"code":"LANG001"}] -->
+		<SubscriptionPackage xml:lang="en-a-bbb-a-ccc">Package 2</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}, {"code":"LANG001"}] -->
+		<SubscriptionPackage xml:lang="en-1996">Package 3</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}, {"code":"LANG001"}] -->
+		<SubscriptionPackage xml:lang="sl-biske">Package 4</SubscriptionPackage>
+	</SubscriptionPackageList>
+</ServiceList>

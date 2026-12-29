@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: deprecated language subtags (in, iw) and tags (sgn-GB, i-klingon), an extended language subtag with a preferred value (zh-yue) and a grandfathered tag that is not deprecated (i-default) are valid, and are reported with the preferred value of the IANA Language Subtag Registry, if any (LANG002, IETF BCP 47 clauses 2.2.8, 3.1.6 and 3.1.7) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Language tags</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<SubscriptionPackageList>
+		<!-- dvb-i-tools.expect informationals: [{"code":"LANG002"}] -->
+		<SubscriptionPackage xml:lang="in">Package 1</SubscriptionPackage>
+		<!-- dvb-i-tools.expect informationals: [{"code":"LANG002"}] -->
+		<SubscriptionPackage xml:lang="iw">Package 2</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}], informationals: [{"code":"LANG002"}] -->
+		<SubscriptionPackage xml:lang="sgn-GB">Package 3</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}], informationals: [{"code":"LANG002"}] -->
+		<SubscriptionPackage xml:lang="i-klingon">Package 4</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}], informationals: [{"code":"LANG002"}] -->
+		<SubscriptionPackage xml:lang="zh-yue">Package 5</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}], informationals: [{"code":"LANG002"}] -->
+		<SubscriptionPackage xml:lang="i-default">Package 6</SubscriptionPackage>
+	</SubscriptionPackageList>
+</ServiceList>

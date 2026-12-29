@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- dvb-i-tools.description: invalid legacy CaptionLanguage and SignLanguage (A177r1 clause 6.10.16, table 62): a language with a region, no @closed, a closed sign language that is not a sign language -->
+<!-- dvb-i-tools.description: invalid legacy CaptionLanguage and SignLanguage (A177r1 clause 6.10.16, table 62): a language with a region, no @closed, a closed sign language that is not a sign language, nor a language subtag of the IANA Language Subtag Registry (LANG001, IETF BCP 47 clause 2.2.9) -->
 <TVAMain xmlns="urn:tva:metadata:2023" xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xml:lang="en" xsi:schemaLocation="urn:tva:metadata:2023 ../../schemas/tva_metadata_3-1_2023.xsd">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">
@@ -79,7 +79,7 @@
 					<Genre href="urn:fvc:metadata:cs:FEPGAvailabilityCS:2014-10:fepg_unavailable" type="other"/>
 					<!-- dvb-i-tools.expect warnings:[{"code":"ID021-100b"}], errors:[{"code":"ID022-2"}] -->
 					<CaptionLanguage>en-GB</CaptionLanguage>
-					<!-- dvb-i-tools.expect errors:[{"code":"ID032-1"},{"code":"ID033"}] -->
+					<!-- dvb-i-tools.expect errors:[{"code":"ID032-1"},{"code":"ID033"}], warnings:[{"code":"LANG001"}] -->
 					<SignLanguage closed="true">xyz</SignLanguage>
 					<AVAttributes>
 						<AudioAttributes>

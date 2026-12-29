@@ -7,6 +7,6 @@
 	<ProviderName>Regression Test</ProviderName>
 	<SubscriptionPackageList>
 		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
-		<SubscriptionPackage xml:lang="en-UK">Gold</SubscriptionPackage>
+		<SubscriptionPackage xml:lang="en-GB">Gold</SubscriptionPackage>
 	</SubscriptionPackageList>	
 </ServiceList>

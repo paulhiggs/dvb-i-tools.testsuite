@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- dvb-i-tools.description: a ProgramInformationTable@xml:lang with a region subtag (en-UK), where only the primary language subtag should be given (A184 clause 4.14), which is a warning -->
+<!-- dvb-i-tools.description: a ProgramInformationTable@xml:lang with a region subtag (en-GB), where only the primary language subtag should be given (A184 clause 4.14), which is a warning -->
 <TVAMain xmlns="urn:tva:metadata:2027" 
 		xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
 		xmlns:xsd="http://www.w3.org/2001/XMLSchema" xml:lang="en">
 	<ProgramDescription>
 		<!-- dvb-i-tools.expect warnings:[{"code":"PI103-2-100b"}] -->
-		<ProgramInformationTable xml:lang="en-UK">
+		<ProgramInformationTable xml:lang="en-GB">
 			<ProgramInformation programId="crid://channel7.co.uk/b01myjsy">
 				<BasicDescription>
 					<Title type="main">Bargain Hunt</Title>

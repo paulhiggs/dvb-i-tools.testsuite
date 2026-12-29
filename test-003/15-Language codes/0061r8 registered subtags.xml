@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: language tags whose script, region and variant subtags are in the IANA Language Subtag Registry (a UN M.49 region, a private use region, a variant after its prefix, an extension and private use) are valid (IETF BCP 47 clause 2.2.9), and are only warned for having more than the primary language subtag (A184 clause 4.14) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Language tags</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<SubscriptionPackageList>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="en-GB">Package 1</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="sr-Latn">Package 2</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="es-419">Package 3</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="en-ZZ">Package 4</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="de-CH-1996">Package 5</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="sl-rozaj-biske">Package 6</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="de-DE-u-co-phonebk">Package 7</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="en-US-x-private">Package 8</SubscriptionPackage>
+	</SubscriptionPackageList>
+</ServiceList>

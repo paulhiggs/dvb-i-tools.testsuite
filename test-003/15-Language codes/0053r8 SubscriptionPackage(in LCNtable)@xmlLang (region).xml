@@ -8,7 +8,7 @@
 	<LCNTableList>
 		<LCNTable version="999">
 			<!-- dvb-i-tools.expect warnings: [{"code":"SL245-100b"}, {"code":"SL244"}] -->
-			<SubscriptionPackage xml:lang="en-UK">Gold</SubscriptionPackage>
+			<SubscriptionPackage xml:lang="en-GB">Gold</SubscriptionPackage>
 			<LCN channelNumber="1" serviceRef="tag:dvb.org,2026:A177r8"/>
 		</LCNTable>
 	</LCNTableList>
@@ -20,6 +20,6 @@
 	</Service>
 	<SubscriptionPackageList>
 		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
-		<SubscriptionPackage xml:lang="en-UK">Gold</SubscriptionPackage>
+		<SubscriptionPackage xml:lang="en-GB">Gold</SubscriptionPackage>
 	</SubscriptionPackageList>	
 </ServiceList>
