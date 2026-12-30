@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- dvb-i-tools.description: language tags are compared without regard to case (IETF BCP 47 clause 2.1.1), so a secondary Title and a short Synopsis whose languages only differ in case (fr and FR) are given twice in a language (A177r8 clause 6.10.5). A secondary Title with the main Title of its language in another case (de and DE) is legitimate -->
+<!-- dvb-i-tools.description: language tags are compared without regard to case (IETF BCP 47 clause 2.1.1), so a secondary Title and short and long Synopsis elements whose languages only differ in case (fr and FR) are given twice in a language (A177r8 clause 6.10.5). A secondary Title with the main Title of its language in another case (de and DE) is legitimate -->
 <TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">
@@ -16,6 +16,9 @@
 					<Synopsis length="short" xml:lang="fr">Un court synopsis.</Synopsis>
 					<!-- dvb-i-tools.expect errors:[{"code":"BD022-16"}] -->
 					<Synopsis length="short" xml:lang="FR">Un autre court synopsis.</Synopsis>
+					<Synopsis length="long" xml:lang="fr">Un long synopsis.</Synopsis>
+					<!-- dvb-i-tools.expect errors:[{"code":"BD022-18"}] -->
+					<Synopsis length="long" xml:lang="FR">Un autre long synopsis.</Synopsis>
 				</BasicDescription>
 			</ProgramInformation>
 		</ProgramInformationTable>
