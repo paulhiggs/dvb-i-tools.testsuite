@@ -133,7 +133,7 @@ describe("Languages", () => {
 		expression_test_groups(t, re, "en-US-boont", (res: RegExpGroups) => match(t, res, { language: "en", region: "US", variant: "boont" }))
 
 		expression_test_groups(t, re, "mn-Cyrl-MN", (res: RegExpGroups) => match(t, res, { language: "mn", script: "Cyrl", region: "MN" }))
-		expression_test_groups(t, re, "mn-cyrl-MN", should_fail)
+		expression_test_groups(t, re, "mn-cyrl-MN", (res: RegExpGroups) => match(t, res, { language: "mn", script: "cyrl", region: "MN" }))
 
 		expression_test_groups(t, re, "x-fr-CH", (res: RegExpGroups) => match(t, res, { privateUse1: "x-fr-CH" }))
 
