@@ -7592,7 +7592,7 @@ describe("A service list and its registry offering", () => {
 	<ProviderOffering>
 		<Provider><Name>Regression Test</Name></Provider>
 		<ServiceListOffering>
-			${(offering.names ?? [NAME]).map((name) => `<dt:ServiceListName${name.startsWith("de:") ? ' xml:lang="de"' : ""}>${name.replace(/^de:/, "")}</dt:ServiceListName>`).join("")}
+			${(offering.names ?? [NAME]).map((name) => `<dt:ServiceListName${/^(de|EN):/.test(name) ? ` xml:lang="${name.slice(0, 2)}"` : ""}>${name.replace(/^(de|EN):/, "")}</dt:ServiceListName>`).join("")}
 			<dt:ServiceListURI contentType="application/xml"${offering.standardVersion ? ` standardVersion="urn:dvb:metadata:dvbi:standardversion:${offering.standardVersion}"` : ""}>
 				<dt:URI>${base}${path}</dt:URI>
 			</dt:ServiceListURI>
@@ -7629,6 +7629,8 @@ describe("A service list and its registry offering", () => {
 		assert.deepEqual(await sloCodes("/v8/sl.xml", { names: ["Another name"] }), ["SLO002"])
 		// in a language that the service list has no Name in
 		assert.deepEqual(await sloCodes("/v8/sl.xml", { names: [NAME, `de:${NAME}`] }), ["SLO002"])
+		// languages are compared without regard to case (RFC 5646 clause 2.1.1, issue #375)
+		assert.deepEqual(await sloCodes("/v8/sl.xml", { names: [`EN:${NAME}`] }), [])
 	})
 	test("a @standardVersion that is not the revision of the service list is SLO003", async () => {
 		assert.deepEqual(await sloCodes("/v8/sl.xml", { id: ID, standardVersion: 7 }), ["SLO003"])
