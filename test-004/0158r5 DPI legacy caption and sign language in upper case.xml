@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- dvb-i-tools.description: a legacy CaptionLanguage and SignLanguage in upper case (EN and SGN) are legitimate (A177r1 clause 6.10.16, table 62), as language tags are compared without regard to case (IETF BCP 47 clause 2.1.1) -->
+<!-- dvb-i-tools.expect "no errors" -->
 <TVAMain xmlns="urn:tva:metadata:2023" xmlns:mpeg7="urn:tva:mpeg7:2008" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xml:lang="en" xsi:schemaLocation="urn:tva:metadata:2023 ../../schemas/tva_metadata_3-1_2023.xsd">
 	<ProgramDescription>
 		<ProgramInformationTable xml:lang="en">
