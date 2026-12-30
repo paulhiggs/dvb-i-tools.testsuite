@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: language tags are well formed and valid in any case (IETF BCP 47 clause 2.1.1), so a primary language subtag in upper case is accepted with no finding, and tags with region or script subtags that are not in the recommended case (de-at, DE-AT, EN-gb, zh-hant, SR-LATN-rs) are only warned for having more than the primary language subtag (A184 clause 4.14). A grandfathered tag is recognized in any case too (LANG002) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2026" id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en">
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Language tags</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<SubscriptionPackageList>
+		<SubscriptionPackage xml:lang="DE">Package 1</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="de-AT">Package 2</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="de-at">Package 3</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="DE-AT">Package 4</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="EN-gb">Package 5</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="zh-hant">Package 6</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}] -->
+		<SubscriptionPackage xml:lang="SR-LATN-rs">Package 7</SubscriptionPackage>
+		<!-- dvb-i-tools.expect warnings: [{"code":"SL064-100b"}], informationals: [{"code":"LANG002"}] -->
+		<SubscriptionPackage xml:lang="I-Klingon">Package 8</SubscriptionPackage>
+	</SubscriptionPackageList>
+</ServiceList>

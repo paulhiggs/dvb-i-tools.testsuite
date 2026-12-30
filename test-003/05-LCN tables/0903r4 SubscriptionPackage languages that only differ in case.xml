@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a SubscriptionPackage given twice in an LCNTable, in languages that only differ in case (DE and de), is a duplicate (A177r8 clause 5.5.12, table 25), as language tags are compared without regard to case (IETF BCP 47 clause 2.1.1). The first is legitimate, as it is declared in the SubscriptionPackageList with its language in another case (A177r8 clause 5.1.5) -->
+<ServiceList xmlns="urn:dvb:metadata:servicediscovery:2022b" xmlns:tva="urn:tva:metadata:2019" version="1" xml:lang="en">
+	<Name>Issue 109 service list</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<SubscriptionPackageList>
+		<SubscriptionPackage xml:lang="de">Gold</SubscriptionPackage>
+	</SubscriptionPackageList>
+	<LCNTableList>
+		<LCNTable>
+			<SubscriptionPackage xml:lang="DE">Gold</SubscriptionPackage>
+			<!-- dvb-i-tools.expect errors:[{"code":"SL247"}] -->
+			<SubscriptionPackage xml:lang="de">Gold</SubscriptionPackage>
+			<LCN channelNumber="1" serviceRef="tag:dvb.org,2026:issue109:1"/>
+		</LCNTable>
+	</LCNTableList>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:issue109:1</UniqueIdentifier>
+		<ServiceInstance>
+			<DisplayName>Linear Service</DisplayName>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/dash+xml">
+					<URI>https://www.broadcaster.com/mpd/linear.mpd</URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>Service 1</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

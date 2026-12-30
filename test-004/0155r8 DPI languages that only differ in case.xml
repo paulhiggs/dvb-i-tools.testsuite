@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: language tags are compared without regard to case (IETF BCP 47 clause 2.1.1), so a secondary Title and short and long Synopsis elements whose languages only differ in case (fr and FR) are given twice in a language (A177r8 clause 6.10.5). A secondary Title with the main Title of its language in another case (de and DE) is legitimate -->
+<TVAMain xmlns="urn:tva:metadata:2027" xmlns:mpeg7="urn:tva:mpeg7:2008" xml:lang="en">
+	<ProgramDescription>
+		<ProgramInformationTable xml:lang="en">
+			<ProgramInformation programId="crid://dvb.org/metadata/programmes/issue375">
+				<BasicDescription>
+					<Title type="main">Issue 375</Title>
+					<Title type="main" xml:lang="fr">Numéro 375</Title>
+					<Title type="secondary" xml:lang="fr">Épisode 1</Title>
+					<!-- dvb-i-tools.expect errors:[{"code":"BD021-13"}] -->
+					<Title type="secondary" xml:lang="FR">Épisode un</Title>
+					<Title type="main" xml:lang="de">Ausgabe 375</Title>
+					<Title type="secondary" xml:lang="DE">Folge 1</Title>
+					<Synopsis length="medium">A medium synopsis.</Synopsis>
+					<Synopsis length="short" xml:lang="fr">Un court synopsis.</Synopsis>
+					<!-- dvb-i-tools.expect errors:[{"code":"BD022-16"}] -->
+					<Synopsis length="short" xml:lang="FR">Un autre court synopsis.</Synopsis>
+					<Synopsis length="long" xml:lang="fr">Un long synopsis.</Synopsis>
+					<!-- dvb-i-tools.expect errors:[{"code":"BD022-18"}] -->
+					<Synopsis length="long" xml:lang="FR">Un autre long synopsis.</Synopsis>
+				</BasicDescription>
+			</ProgramInformation>
+		</ProgramInformationTable>
+		<ProgramLocationTable xml:lang="en">
+			<OnDemandProgram serviceIDRef="tag:dvb.org,2026:issue375">
+				<Program crid="crid://dvb.org/metadata/programmes/issue375"/>
+				<ProgramURL contentType="application/vnd.dvb.ait+xml">https://dvb.org/issue375/ait.aitx</ProgramURL>
+				<InstanceDescription>
+					<Genre href="urn:fvc:metadata:cs:MediaAvailabilityCS:2014-07:media_available" type="other"/>
+					<Genre href="urn:fvc:metadata:cs:FEPGAvailabilityCS:2014-10:fepg_unavailable" type="other"/>
+				</InstanceDescription>
+				<PublishedDuration>PT1H</PublishedDuration>
+				<StartOfAvailability>2026-01-01T00:00:00Z</StartOfAvailability>
+				<EndOfAvailability>2027-01-01T00:00:00Z</EndOfAvailability>
+				<DeliveryMode>streaming</DeliveryMode>
+				<Free value="true"/>
+			</OnDemandProgram>
+		</ProgramLocationTable>
+	</ProgramDescription>
+</TVAMain>

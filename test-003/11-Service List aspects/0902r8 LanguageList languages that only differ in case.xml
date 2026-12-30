@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- dvb-i-tools.description: a language given twice in the LanguageList, in another case (en and EN), is a duplicate (A177r8 clause 5.5.1, table 14), as language tags are compared without regard to case (IETF BCP 47 clause 2.1.1). An AudioLanguage that is in the LanguageList in another case (FR and fr) is legitimate -->
+<ServiceList id="tag:dvb.org,2026:A177r8" version="1" xml:lang="en"
+	xmlns="urn:dvb:metadata:servicediscovery:2026" 
+	xmlns:dt="urn:dvb:metadata:servicediscovery-types:2026"
+	xmlns:tva="urn:tva:metadata:2027"
+>
+	<StandardVersion>urn:dvb:metadata:dvbi:standardversion:8</StandardVersion>
+	<Name>Service List Name</Name>
+	<ProviderName>Regression Test</ProviderName>
+	<LanguageList>
+		<Language>en</Language>
+		<Language>fr</Language>
+		<!-- dvb-i-tools.expect errors: [{"code":"SL032"}] -->
+		<Language>EN</Language>
+	</LanguageList>
+	<Service version="1">
+		<UniqueIdentifier>tag:dvb.org,2026:0031r8</UniqueIdentifier>
+		<ServiceInstance>
+			<ContentAttributes>
+				<AudioAttributes>
+					<tva:AudioLanguage>en</tva:AudioLanguage>
+				</AudioAttributes>
+				<AudioAttributes>
+					<tva:AudioLanguage>FR</tva:AudioLanguage>
+				</AudioAttributes>
+			</ContentAttributes>
+			<DASHDeliveryParameters>
+				<UriBasedLocation contentType="application/vnd.dvb.dash-playlist+xml">
+					<dt:URI>http://www.playlist_provider.com/playlists/MyPlaylist.xml</dt:URI>
+				</UriBasedLocation>
+			</DASHDeliveryParameters>
+		</ServiceInstance>
+		<ServiceName>DASH playlist</ServiceName>
+		<ProviderName>Regression Test</ProviderName>
+	</Service>
+</ServiceList>

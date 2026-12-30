@@ -31,7 +31,8 @@ function expression_test_groups(parentTest: test.TestContext, re: RegExp, input:
 
 describe("Languages", () => {
 	test("Simple", (t) => {
-		const re = new RegExp(`^${BCP47_Language_Tag}$`)
+		// a tag is well formed in any case (RFC 5646 clause 2.1.1, dvb-i-tools #375), as ValidateLanguage() tests it
+		const re = new RegExp(`^${BCP47_Language_Tag}$`, "i")
 
 		expression_test(t, re, "", false)
 
@@ -43,7 +44,8 @@ describe("Languages", () => {
 		expression_test(t, re, "zh-Hant-CN-x-private1", true)
 		expression_test(t, re, "zh-Hant-CN", true)
 		expression_test(t, re, "zh-Hant", true)
-		expression_test(t, re, "zh-hant", false)
+		expression_test(t, re, "zh-hant", true)
+		expression_test(t, re, "ZH-HANT-cn", true)
 		expression_test(t, re, "zh", true)
 
 		expression_test(t, re, "zh-Hant-CN-x-", false)
@@ -53,6 +55,10 @@ describe("Languages", () => {
 
 		expression_test(t, re, "de", true)
 		expression_test(t, re, "de-CH", true)
+		expression_test(t, re, "de-AT", true)
+		expression_test(t, re, "de-at", true)
+		expression_test(t, re, "DE-AT", true)
+		expression_test(t, re, "I-KLINGON", true)
 		expression_test(t, re, "de-CH-1901", true)
 		expression_test(t, re, "es-419", true)
 		expression_test(t, re, "es-4192", true)
@@ -70,7 +76,7 @@ describe("Languages", () => {
 	})
 
 	test("Groups", (t) => {
-		const re = new RegExp(`^${BCP47_Language_Tag}$`)
+		const re = new RegExp(`^${BCP47_Language_Tag}$`, "i")
 
 		const should_fail = (res: unknown | null) => res == null
 
@@ -98,7 +104,9 @@ describe("Languages", () => {
 
 		expression_test_groups(t, re, "zh-Hant", (res: RegExpGroups) => match(t, res, { language: "zh", script: "Hant" }))
 
-		expression_test_groups(t, re, "zh-hant", should_fail)
+		expression_test_groups(t, re, "zh-hant", (res: RegExpGroups) => match(t, res, { language: "zh", script: "hant" }))
+
+		expression_test_groups(t, re, "de-at", (res: RegExpGroups) => match(t, res, { language: "de", region: "at" }))
 
 		expression_test_groups(t, re, "zh", (res: RegExpGroups) => match(t, res, { language: "zh" }))
 
@@ -125,7 +133,7 @@ describe("Languages", () => {
 		expression_test_groups(t, re, "en-US-boont", (res: RegExpGroups) => match(t, res, { language: "en", region: "US", variant: "boont" }))
 
 		expression_test_groups(t, re, "mn-Cyrl-MN", (res: RegExpGroups) => match(t, res, { language: "mn", script: "Cyrl", region: "MN" }))
-		expression_test_groups(t, re, "mn-cyrl-MN", should_fail)
+		expression_test_groups(t, re, "mn-cyrl-MN", (res: RegExpGroups) => match(t, res, { language: "mn", script: "cyrl", region: "MN" }))
 
 		expression_test_groups(t, re, "x-fr-CH", (res: RegExpGroups) => match(t, res, { privateUse1: "x-fr-CH" }))
 
